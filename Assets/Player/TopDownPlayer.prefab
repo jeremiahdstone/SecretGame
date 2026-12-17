@@ -212,9 +212,9 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.1}
-  m_Size: {x: 0.6, y: 0.7}
-  m_Direction: 0
+  m_Offset: {x: -0.03781412, y: -0.3531363}
+  m_Size: {x: 0.53439385, y: 0.30621955}
+  m_Direction: 1
 --- !u!114 &1674100004546215165
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -266,6 +266,12 @@ MonoBehaviour:
   attackDuration: 0.4
   attackHitDelay: 0.15
   attackCooldown: 0.6
+  hitJoltSpeed: 4.5
+  hitJoltDuration: 0.18
+  hitStunDuration: 1
+  hitWobbleDuration: 0.75
+  hitWobbleDegrees: 8
+  hitWobbleVibrato: 4
 --- !u!114 &4413253923758105236
 MonoBehaviour:
   m_ObjectHideFlags: 0

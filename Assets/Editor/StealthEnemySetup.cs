@@ -1,6 +1,7 @@
 using System;
 using Pathfinding;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,6 +18,7 @@ public static class StealthEnemySetup
 
     public static GameObject EnsurePrefab()
     {
+        UpgradeDiveAnimator(AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Player/TopDownPlayer.controller"));
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (existing != null)
         {
@@ -57,6 +59,31 @@ public static class StealthEnemySetup
         finally { UnityEngine.Object.DestroyImmediate(enemy); }
     }
 
+    public static void UpgradeDiveAnimator(AnimatorController controller)
+    {
+        if (controller == null)
+            return;
+        var machine = controller.layers[0].stateMachine;
+        string[] names = { "EnemyDiveForward", "EnemyDiveRight", "EnemyDiveBack", "EnemyDiveLeft" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Player/{names[i]}.anim");
+            if (clip == null)
+                continue;
+            AnimatorState state = null;
+            foreach (var child in machine.states)
+                if (child.state.name == names[i])
+                    state = child.state;
+            if (state == null)
+                state = machine.AddState(names[i], new Vector3(1000f, 50f + i * 100f));
+            state.motion = clip;
+            state.speed = 0f;
+            state.speedParameterActive = false;
+            EditorUtility.SetDirty(state);
+        }
+        EditorUtility.SetDirty(controller);
+    }
+
     [MenuItem("Tools/Stealth Enemies/Configure 2D Navigation")]
     public static void ConfigureNavigation()
     {
@@ -95,7 +122,9 @@ public static class StealthEnemySetup
             ? new Vector3(camera.orthographicSize * camera.aspect * 2f, camera.orthographicSize * 2f, 1f)
             : new Vector3(20f, 20f, 1f);
         var bounds = new Bounds(center, size);
-        float radius = 0.45f;
+        var footprint = new Bounds();
+        bool hasFootprint = false;
+        float clearancePadding = 0f;
         Physics2D.SyncTransforms();
         foreach (var collider in UnityEngine.Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
         {
@@ -115,8 +144,15 @@ public static class StealthEnemySetup
             bounds.Encapsulate(enemy.transform.position);
             var collider = enemy.GetComponent<Collider2D>();
             if (collider != null)
-                radius = Mathf.Max(radius, collider.bounds.extents.magnitude +
-                    Vector2.Distance(collider.bounds.center, enemy.transform.position));
+            {
+                var relativeBounds = new Bounds(collider.bounds.center - enemy.transform.position, collider.bounds.size);
+                if (hasFootprint)
+                    footprint.Encapsulate(relativeBounds);
+                else
+                    footprint = relativeBounds;
+                hasFootprint = true;
+                clearancePadding = Mathf.Max(clearancePadding, settings.FindProperty("obstaclePadding").floatValue);
+            }
             var points = settings.FindProperty("patrolPoints");
             for (int i = 0; i < points.arraySize; i++)
                 if (points.GetArrayElementAtIndex(i).objectReferenceValue is Transform point)
@@ -125,7 +161,7 @@ public static class StealthEnemySetup
         foreach (var habitat in UnityEngine.Object.FindObjectsByType<FrogWanderArea>(FindObjectsSortMode.None))
             bounds.Encapsulate(habitat.Bounds);
         bounds.Expand(new Vector3(10f, 10f, 0f));
-        const float nodeSize = 0.25f;
+        const float nodeSize = StealthNavigationClearance.NodeSize;
         grid.name = "Stealth Enemy Navigation";
         grid.center = new Vector3(bounds.center.x, bounds.center.y, 0f);
         grid.rotation = new Vector3(-90f, 0f, 0f);
@@ -135,20 +171,71 @@ public static class StealthEnemySetup
         grid.erodeIterations = 0;
         grid.collision.use2D = true;
         grid.collision.heightCheck = false;
-        grid.collision.collisionCheck = true;
+        // The enemy navigation helper checks the footprint and offset, including edges.
+        grid.collision.collisionCheck = false;
         grid.collision.type = Pathfinding.ColliderType.Sphere;
         grid.collision.mask = obstacleMask;
-        // Extra half-cell diagonal clearance protects the swept collider between node centers.
-        grid.collision.diameter = 2f * (radius + 0.03f + nodeSize * 0.707107f) / nodeSize;
+        grid.collision.diameter = 1f;
+        var clearance = new StealthNavigationClearance();
+        if (!hasFootprint)
+        {
+            // With no scene enemies, use the prefab's authored capsule footprint.
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var capsule = prefab.GetComponent<CapsuleCollider2D>();
+            Vector2 scale = prefab.transform.lossyScale;
+            scale = new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+            footprint = new Bounds(Vector2.Scale(capsule.offset, scale), Vector2.Scale(capsule.size, scale));
+            clearancePadding = new SerializedObject(prefab.GetComponent<StealthEnemyAI>()).FindProperty("obstaclePadding").floatValue;
+        }
+        clearance.Configure(footprint.size, footprint.center, clearancePadding, obstacleMask);
+        StealthNavigationClearance.RegisterCallbacks();
         astar.scanOnStartup = true;
         astar.data.cacheStartup = false;
         astar.Scan();
+        astar.AddWorkItem(context =>
+        {
+            clearance.RebuildGrid(grid);
+            context.EnsureValidFloodFill();
+        });
+        astar.FlushWorkItems();
         astar.data.SetData(astar.data.SerializeGraphs());
         EditorUtility.SetDirty(astar);
         EditorSceneManager.MarkSceneDirty(astar.gameObject.scene);
         AssetDatabase.SaveAssets();
         Selection.activeGameObject = astar.gameObject;
-        Debug.Log("2D navigation scanned. Obstacle-layer Collider2D objects block routes. Save the scene; rerun after changing walls or patrol bounds.");
+        Debug.Log("Dense 2D navigation scanned with enemy collider footprints. Save the scene; rerun after changing walls, enemy colliders, or patrol bounds.");
+        ValidatePatrolRoutes(astar, grid);
+    }
+
+    private static void ValidatePatrolRoutes(AstarPath astar, GridGraph grid)
+    {
+        var constraint = NNConstraint.Default;
+        constraint.graphMask = GraphMask.FromGraph(grid);
+        int checkedPoints = 0;
+        int blockedPoints = 0;
+        foreach (var enemy in UnityEngine.Object.FindObjectsByType<StealthEnemyAI>(FindObjectsSortMode.None))
+        {
+            var settings = new SerializedObject(enemy);
+            var points = settings.FindProperty("patrolPoints");
+            float snap = settings.FindProperty("destinationSnapDistance").floatValue;
+            var start = astar.GetNearest(enemy.transform.position, constraint);
+            for (int i = 0; i < points.arraySize; i++)
+            {
+                var point = points.GetArrayElementAtIndex(i).objectReferenceValue as Transform;
+                if (point == null)
+                    continue;
+                checkedPoints++;
+                var end = astar.GetNearest(point.position, constraint);
+                if (start.node != null && end.node != null &&
+                    Vector2.Distance(start.position, enemy.transform.position) <= snap + 0.001f &&
+                    Vector2.Distance(end.position, point.position) <= snap + 0.001f &&
+                    PathUtilities.IsPathPossible(start.node, end.node))
+                    continue;
+                blockedPoints++;
+                Debug.LogWarning($"{enemy.name} cannot reach {point.name}: check this waypoint and corridor width against the enemy's ground collider.", point);
+            }
+        }
+        Debug.Log($"Patrol route check: {checkedPoints - blockedPoints}/{checkedPoints} waypoints reachable on the scanned grid.");
     }
 
     private static void Create(bool patrol)
@@ -204,6 +291,13 @@ public class StealthEnemyInspector : Editor
         var enemy = (StealthEnemyAI)target;
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Current State", enemy.CurrentState.ToString());
+        if (enemy.CurrentState == StealthEnemyAI.State.Suspicious)
+            EditorGUILayout.LabelField("Investigating", enemy.LastKnownPlayerPosition.ToString());
+        if (enemy.HasTeamAlert)
+        {
+            EditorGUILayout.ObjectField("Reported Player", enemy.TeamReportedPlayer, typeof(Transform), true);
+            EditorGUILayout.LabelField("Reported Position", enemy.TeamReportedPosition.ToString());
+        }
         if (enemy.CurrentState == StealthEnemyAI.State.Incapacitated)
             EditorGUILayout.LabelField("Recovery In", $"{enemy.IncapacitationTimeRemaining:0.0} s");
         if (enemy.CurrentState == StealthEnemyAI.State.RetrievingFrog)

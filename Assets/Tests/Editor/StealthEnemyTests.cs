@@ -60,12 +60,19 @@ public class StealthEnemyTests
     }
 
     private StealthEnemyAI MakeEnemy(Vector2 position, StealthEnemyAI.Routine routine = StealthEnemyAI.Routine.Guarding,
-        Transform[] points = null, StealthEnemyAI.Direction direction = StealthEnemyAI.Direction.Up)
+        Transform[] points = null, StealthEnemyAI.Direction direction = StealthEnemyAI.Direction.Up, bool capsuleCollider = false)
     {
         var instance = MakeObject("Test Enemy", position);
         instance.SetActive(false);
         instance.AddComponent<Rigidbody2D>();
-        instance.AddComponent<CircleCollider2D>().radius = 0.25f;
+        if (capsuleCollider)
+        {
+            var collider = instance.AddComponent<CapsuleCollider2D>();
+            collider.size = new Vector2(0.6f, 0.7f);
+            collider.offset = new Vector2(0f, -0.1f);
+        }
+        else
+            instance.AddComponent<CircleCollider2D>().radius = 0.25f;
         instance.AddComponent<SpriteRenderer>();
         instance.AddComponent<Animator>().runtimeAnimatorController =
             AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Player/TopDownPlayer.controller");
@@ -83,6 +90,10 @@ public class StealthEnemyTests
         settings.FindProperty("searchDuration").floatValue = 0.4f;
         settings.FindProperty("alertCooldown").floatValue = 0.3f;
         settings.FindProperty("waypointPause").floatValue = 0.06f;
+        // Existing perception/navigation tests isolate chasing from the attack lifecycle.
+        settings.FindProperty("diveRange").floatValue = 0f;
+        // Individual AI tests isolate perception from local team communication.
+        settings.FindProperty("enableTeamwork").boolValue = false;
         if (points != null)
         {
             var property = settings.FindProperty("patrolPoints");
@@ -511,6 +522,297 @@ public class StealthEnemyTests
     }
 
     [UnityTest]
+    public IEnumerator DetectionBarsShowIndependentProgressAndFadeAfterLeavingSight()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var first = MakeEnemy(origin);
+        var second = MakeEnemy(origin + Vector2.right * 20f);
+        var firstTarget = MakeObject("First Player", origin + Vector2.up * 3f);
+        var secondTarget = MakeObject("Second Player", origin + new Vector2(20f, 3f));
+        first.PlayerTarget = firstTarget.transform;
+        second.PlayerTarget = secondTarget.transform;
+        secondTarget.SetActive(false);
+        foreach (var enemy in new[] { first, second })
+        {
+            var settings = new SerializedObject(enemy);
+            settings.FindProperty("nearDetectionTime").floatValue = 1f;
+            settings.FindProperty("farDetectionTime").floatValue = 1f;
+            settings.FindProperty("suspicionDecay").floatValue = 0.5f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+        yield return Ticks(15);
+        var firstBar = first.transform.Find("Detection Bar");
+        Assert.That(firstBar, Is.Not.Null);
+        Assert.That(firstBar.gameObject.activeInHierarchy, Is.True);
+        float pixel = 1f / first.GetComponent<SpriteRenderer>().sprite.pixelsPerUnit;
+        float border = (firstBar.Find("Background").localScale.y - firstBar.Find("Fill").localScale.y) * 0.5f;
+        Assert.That(border, Is.EqualTo(pixel).Within(0.0001f), "The outline must be one full sprite pixel.");
+        Assert.That(firstBar.position.y, Is.GreaterThan(first.GetComponent<SpriteRenderer>().bounds.max.y));
+        Assert.That(second.Suspicion, Is.Zero);
+        float before = first.Suspicion;
+        float widthBefore = firstBar.Find("Fill").localScale.x;
+
+        firstTarget.SetActive(false);
+        secondTarget.SetActive(true);
+        yield return Ticks(5);
+        Assert.That(first.Suspicion, Is.GreaterThan(0f).And.LessThan(before));
+        Assert.That(firstBar.gameObject.activeInHierarchy, Is.True, "Keep the bar visible during decay.");
+        Assert.That(firstBar.Find("Fill").localScale.x, Is.GreaterThan(0f).And.LessThan(widthBefore));
+        var secondBar = second.transform.Find("Detection Bar");
+        Assert.That(secondBar, Is.Not.Null);
+        Assert.That(secondBar, Is.Not.SameAs(firstBar));
+        Assert.That(second.Suspicion, Is.GreaterThan(0f).And.LessThan(first.Suspicion));
+
+        float remaining = first.Suspicion;
+        firstTarget.SetActive(true);
+        yield return Ticks(3);
+        Assert.That(first.Suspicion, Is.GreaterThan(remaining), "Re-entering sight must build on retained awareness.");
+        firstTarget.SetActive(false);
+        secondTarget.SetActive(false);
+        yield return Ticks(45);
+        Assert.That(first.Suspicion, Is.Zero);
+        Assert.That(firstBar.gameObject.activeInHierarchy, Is.False);
+        Assert.That(secondBar.gameObject.activeInHierarchy, Is.False);
+
+        firstTarget.SetActive(true);
+        yield return Ticks(3);
+        Assert.That(firstBar.gameObject.activeInHierarchy, Is.True);
+        first.Incapacitate(0.2f);
+        yield return null;
+        Assert.That(firstBar.gameObject.activeInHierarchy, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator FullDetectionDecaysThroughSearchAndReturnInsteadOfResetting()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var target = MakeObject("Player", origin + Vector2.up * 3f);
+        enemy.PlayerTarget = target.transform;
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("suspicionDecay").floatValue = 0.5f;
+        settings.FindProperty("chaseSpeed").floatValue = 0f;
+        settings.FindProperty("searchSpeed").floatValue = 0f;
+        settings.FindProperty("investigationTimeout").floatValue = 0.2f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return Ticks(30);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(enemy.Suspicion, Is.EqualTo(1f));
+        target.SetActive(false);
+        yield return Ticks(13);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Searching));
+        Assert.That(enemy.Suspicion, Is.GreaterThan(0.8f).And.LessThan(1f));
+        var bar = enemy.transform.Find("Detection Bar");
+        Assert.That(bar.gameObject.activeInHierarchy, Is.True);
+        float duringSearch = enemy.Suspicion;
+        yield return Ticks(15);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+        Assert.That(enemy.Suspicion, Is.GreaterThan(0f).And.LessThan(duringSearch),
+            "Finishing a search and returning home must not clear remaining detection.");
+        Assert.That(enemy.TrackedPlayer, Is.SameAs(target.transform));
+        yield return Ticks(80);
+        Assert.That(enemy.Suspicion, Is.Zero);
+        Assert.That(bar.gameObject.activeInHierarchy, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator SuspiciousEnemyPausesInvestigatesObservedPositionAndCanFullyDetect()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var target = MakeObject("Partially Seen Player", origin + Vector2.up * 2f);
+        enemy.PlayerTarget = target.transform;
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("nearDetectionTime").floatValue = 2f;
+        settings.FindProperty("farDetectionTime").floatValue = 2f;
+        settings.FindProperty("suspicionDecay").floatValue = 0.5f;
+        settings.FindProperty("suspiciousThreshold").floatValue = 0.2f;
+        settings.FindProperty("suspiciousPauseDuration").floatValue = 0.3f;
+        settings.FindProperty("suspiciousLookDuration").floatValue = 0.25f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Suspicious);
+        Assert.That(enemy.Suspicion, Is.GreaterThanOrEqualTo(0.2f).And.LessThan(1f));
+        Assert.That(enemy.GetComponent<Rigidbody2D>().linearVelocity, Is.EqualTo(Vector2.zero));
+        Assert.That(enemy.FacingDirection, Is.EqualTo(Vector2.up));
+        Assert.That(enemy.IsAlerted, Is.False, "Partial detection must not immediately use full-alert recognition speed.");
+        Assert.That(enemy.HearSound(origin), Is.False);
+        yield return Ticks(5);
+        Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, origin), Is.LessThan(0.01f));
+        Vector2 observedPosition = enemy.LastKnownPlayerPosition;
+        target.SetActive(false);
+        target.transform.position = origin + Vector2.right * 20f;
+        yield return Ticks(20);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Suspicious));
+        Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo(observedPosition));
+        Assert.That(enemy.GetComponent<Rigidbody2D>().position.y, Is.GreaterThan(origin.y + 0.1f));
+        Assert.That(enemy.IsDiving, Is.False);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Guarding);
+        float returnDeadline = Time.time + 3f;
+        while (Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, origin) > 0.11f && Time.time < returnDeadline)
+            yield return null;
+        yield return Ticks(2);
+        target.transform.position = origin + Vector2.up * 2f;
+        target.SetActive(true);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        Assert.That(enemy.Suspicion, Is.EqualTo(1f));
+    }
+
+    [UnityTest]
+    public IEnumerator SuspiciousGuardRecognizesReportedPlayerQuicklyBeforeJoiningPursuit()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var source = MakeEnemy(origin);
+        var ally = MakeEnemy(origin + Vector2.right);
+        var target = MakeObject("Pursued Player", origin + Vector2.up * 3f).transform;
+        source.PlayerTarget = ally.PlayerTarget = target;
+        ConfigureTeamGuard(source, 10f);
+        ConfigureTeamGuard(ally, 1f);
+        yield return Ticks(25);
+        Assert.That(ally.CurrentState, Is.EqualTo(StealthEnemyAI.State.Suspicious));
+        Assert.That(ally.Suspicion, Is.GreaterThan(0.4f).And.LessThan(0.8f));
+        ConfigureTeamGuard(ally, 10f);
+        var settings = new SerializedObject(ally);
+        settings.FindProperty("diveRange").floatValue = 3.5f;
+        settings.FindProperty("divePursuitDelay").floatValue = 0.6f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        ConfigureTeamGuard(source, 0.05f);
+        float deadline = Time.time + 1f;
+        while (!ally.HasTeamAlert && Time.time < deadline)
+            yield return null;
+        Assert.That(ally.HasTeamAlert, Is.True);
+        Assert.That(ally.TeamReportedPlayer, Is.SameAs(target));
+        Assert.That(ally.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.Chasing), "A report must still require the ally's own recognition.");
+        yield return Ticks(12);
+        Assert.That(ally.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(ally.TrackedPlayer, Is.SameAs(target));
+        Assert.That(ally.IsDiving, Is.False, "Joining a chase must still respect the pursuit delay.");
+    }
+
+    [UnityTest]
+    public IEnumerator HiddenPlayerReportStartsInvestigationWithoutInventingSightings()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var source = MakeEnemy(origin);
+        var ally = MakeEnemy(origin + Vector2.right, direction: StealthEnemyAI.Direction.Right);
+        var target = MakeObject("Pursued Player", origin + Vector2.up * 3f);
+        source.PlayerTarget = ally.PlayerTarget = target.transform;
+        ConfigureTeamGuard(source, 0.05f);
+        ConfigureTeamGuard(ally, 10f);
+        var settings = new SerializedObject(ally);
+        settings.FindProperty("visionRange").floatValue = 0.1f;
+        settings.FindProperty("closeVisionRange").floatValue = 0f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return Ticks(6);
+        Assert.That(ally.HasTeamAlert, Is.True);
+        Assert.That(ally.CurrentState, Is.EqualTo(StealthEnemyAI.State.Searching));
+        Assert.That(ally.LastSeenTime, Is.EqualTo(-1f));
+        Assert.That(ally.Suspicion, Is.Zero);
+        Vector2 reported = ally.TeamReportedPosition;
+        Assert.That(ally.SearchOrigin, Is.EqualTo(reported));
+        target.SetActive(false);
+        target.transform.position = origin + Vector2.right * 20f;
+        yield return Ticks(15);
+        Assert.That(ally.TeamReportedPosition, Is.EqualTo(reported));
+        Assert.That(ally.SearchOrigin, Is.EqualTo(reported));
+        Assert.That(ally.LastSeenTime, Is.EqualTo(-1f));
+        Assert.That(ally.LastKnownPlayerPosition, Is.EqualTo(Vector2.zero));
+        Assert.That(ally.CurrentState, Is.EqualTo(StealthEnemyAI.State.Searching));
+        Assert.That(ally.GetComponent<Rigidbody2D>().position.y, Is.GreaterThan(origin.y + 0.1f));
+    }
+
+    [UnityTest]
+    public IEnumerator TeamAlertsRespectWallsRangeAndIncapacitation()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var source = MakeEnemy(origin);
+        var blocked = MakeEnemy(origin + Vector2.right * 2f, direction: StealthEnemyAI.Direction.Left);
+        var distant = MakeEnemy(origin + Vector2.right * 10f);
+        var downed = MakeEnemy(origin + Vector2.right * 0.5f);
+        var target = MakeObject("Pursued Player", origin + Vector2.up * 3f).transform;
+        foreach (var enemy in new[] { source, blocked, distant, downed })
+        {
+            ConfigureTeamGuard(enemy, enemy == source ? 0.05f : 10f);
+            enemy.PlayerTarget = target;
+        }
+        var wall = MakeObject("Communication Blocker", origin + Vector2.right).AddComponent<BoxCollider2D>();
+        wall.size = new Vector2(0.1f, 10f);
+        Physics2D.SyncTransforms();
+        downed.Incapacitate(2f);
+        yield return Ticks(8);
+        Assert.That(source.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(blocked.HasTeamAlert, Is.False);
+        Assert.That(distant.HasTeamAlert, Is.False);
+        Assert.That(downed.HasTeamAlert, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator TeamReportDoesNotCombineSuspicionFromDifferentPlayers()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var source = MakeEnemy(origin);
+        var ally = MakeEnemy(origin + Vector2.right);
+        var firstPlayer = MakeObject("Own Suspected Player", origin + new Vector2(1f, 3f)).transform;
+        var otherPlayer = MakeObject("Ally's Pursued Player", origin + Vector2.up * 3f).transform;
+        source.PlayerTarget = otherPlayer;
+        ally.PlayerTarget = firstPlayer;
+        ConfigureTeamGuard(source, 10f);
+        ConfigureTeamGuard(ally, 1f);
+        yield return Ticks(25);
+        Assert.That(ally.TrackedPlayer, Is.SameAs(firstPlayer));
+        ConfigureTeamGuard(ally, 10f);
+        ally.PlayerTarget = null;
+        ConfigureTeamGuard(source, 0.05f);
+        yield return Ticks(8);
+        Assert.That(source.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(ally.TrackedPlayer, Is.SameAs(firstPlayer));
+        Assert.That(ally.HasTeamAlert, Is.False);
+        Assert.That(ally.Suspicion, Is.LessThan(0.8f));
+        Assert.That(ally.CurrentState, Is.EqualTo(StealthEnemyAI.State.Suspicious));
+    }
+
+    [UnityTest]
+    public IEnumerator RepeatedTeamCallsDoNotRestartAnUnchangedInvestigation()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var source = MakeEnemy(origin);
+        var ally = MakeEnemy(origin + Vector2.right * 0.5f);
+        var target = MakeObject("Pursued Player", origin + Vector2.up * 0.5f).transform;
+        source.PlayerTarget = ally.PlayerTarget = target;
+        ConfigureTeamGuard(source, 0.05f);
+        ConfigureTeamGuard(ally, 10f);
+        var settings = new SerializedObject(ally);
+        settings.FindProperty("visionRange").floatValue = 0.1f;
+        settings.FindProperty("closeVisionRange").floatValue = 0f;
+        settings.FindProperty("teamInvestigationDuration").floatValue = 0.4f;
+        // Stop outside the tiny sight radius so this remains a report-only investigation.
+        settings.FindProperty("arrivalDistance").floatValue = 0.3f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var sourceSettings = new SerializedObject(source);
+        // Keep the approaching ally from obscuring the sender's sight in this countdown test.
+        sourceSettings.FindProperty("visionBlockingLayers").intValue = 0;
+        sourceSettings.ApplyModifiedPropertiesWithoutUndo();
+        yield return Ticks(6);
+        Assert.That(ally.HasTeamAlert, Is.True);
+        yield return Ticks(70);
+        Assert.That(source.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(ally.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.Searching));
+        Assert.That(ally.HasTeamAlert, Is.True);
+        Assert.That(ally.LastSeenTime, Is.EqualTo(-1f));
+    }
+
+    private static void ConfigureTeamGuard(StealthEnemyAI enemy, float detectionTime)
+    {
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("enableTeamwork").boolValue = true;
+        settings.FindProperty("nearDetectionTime").floatValue = detectionTime;
+        settings.FindProperty("farDetectionTime").floatValue = detectionTime;
+        settings.FindProperty("chaseSpeed").floatValue = 0f;
+        settings.FindProperty("suspiciousMoveSpeed").floatValue = 0f;
+        settings.FindProperty("teamAlertRepeatInterval").floatValue = 0.1f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    [UnityTest]
     public IEnumerator ClosePlayersRaiseSuspicionFasterAndDetectionStartsChase()
     {
         Vector2 origin = new Vector2(1000f, 1000f);
@@ -747,6 +1049,8 @@ public class StealthEnemyTests
         }
         Assert.That(enemy.SearchDestinations[0].x, Is.GreaterThan(anchor.x),
             "The first search point should favour the last observed movement direction.");
+        Assert.That(enemy.HasRecentlySearched(anchor), Is.True);
+        Vector2 firstDestination = enemy.SearchDestinations[0];
         Vector2 firstFacing = enemy.FacingDirection;
         bool turnedWhileStopped = false;
         bool moved = false;
@@ -762,6 +1066,46 @@ public class StealthEnemyTests
         Assert.That(turnedWhileStopped, Is.True);
         Assert.That(moved, Is.True);
         Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo(anchor));
+        yield return Ticks(30);
+        Assert.That(enemy.HasRecentlySearched(firstDestination), Is.True, "Arriving at a search point should remember the inspection.");
+        enemy.Incapacitate(0.1f);
+        yield return WaitForSearchArrival(enemy);
+        foreach (var point in enemy.SearchDestinations)
+            Assert.That(enemy.HasRecentlySearched(point), Is.False, "A new search should avoid recently checked open locations.");
+    }
+
+    [UnityTest]
+    public IEnumerator SearchFavorsReachablePositionsBehindNearbyCover()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var wall = MakeObject("Nearby Hiding Cover", origin + new Vector2(1.5f, 4f)).AddComponent<BoxCollider2D>();
+        wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        wall.size = new Vector2(0.3f, 2f);
+        Physics2D.SyncTransforms();
+        astar.Scan(testGraph);
+        var enemy = MakeEnemy(origin);
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("searchPointCount").intValue = 4;
+        settings.FindProperty("searchRadius").floatValue = 3f;
+        settings.FindProperty("searchDuration").floatValue = 4f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var target = MakeObject("Player", origin + Vector2.up * 4f);
+        enemy.PlayerTarget = target.transform;
+        yield return Ticks(30);
+        target.transform.position += Vector3.right * 0.3f;
+        yield return Ticks(2);
+        Vector2 lastSeen = enemy.LastKnownPlayerPosition;
+        target.SetActive(false);
+        yield return WaitForSearchArrival(enemy);
+        Assert.That(enemy.SearchDestinations.Count, Is.GreaterThan(0));
+        Vector2 first = enemy.SearchDestinations[0];
+        Assert.That(first.x, Is.GreaterThan(lastSeen.x));
+        Assert.That(Physics2D.Linecast(lastSeen, first, LayerMask.GetMask("Obstacle")).collider, Is.SameAs(wall),
+            "The observed escape direction should lead the search around nearby cover.");
+        var constraint = NNConstraint.Default;
+        constraint.graphMask = GraphMask.FromGraph(testGraph);
+        Assert.That(PathUtilities.IsPathPossible(astar.GetNearest(lastSeen, constraint).node,
+            astar.GetNearest(first, constraint).node), Is.True);
     }
 
     [UnityTest]
@@ -893,6 +1237,187 @@ public class StealthEnemyTests
     }
 
     [UnityTest]
+    public IEnumerator DenseFootprintNavigationPassesNarrowCorridorWithoutTouchingWalls()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var left = MakeObject("Left Corridor Wall", origin + Vector2.left * 1.4f).AddComponent<BoxCollider2D>();
+        var right = MakeObject("Right Corridor Wall", origin + Vector2.right * 1.4f).AddComponent<BoxCollider2D>();
+        foreach (var wall in new[] { left, right })
+        {
+            wall.size = new Vector2(2f, 20f);
+            wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        }
+        testGraph.center = origin + Vector2.right * (StealthNavigationClearance.NodeSize * 0.5f);
+        int cells = Mathf.RoundToInt(12f / StealthNavigationClearance.NodeSize);
+        testGraph.SetDimensions(cells, cells, StealthNavigationClearance.NodeSize);
+        testGraph.collision.collisionCheck = false;
+        astar.Scan(testGraph);
+        var clearance = new StealthNavigationClearance();
+        clearance.Configure(new Vector2(0.6f, 0.7f), new Vector2(0f, -0.1f), 0.03f, LayerMask.GetMask("Obstacle"));
+        astar.AddWorkItem(() => clearance.RebuildGrid(testGraph));
+        astar.FlushWorkItems();
+        var destination = MakeObject("Far End Of Corridor", origin + Vector2.up * 4f).transform;
+        var enemy = MakeEnemy(origin + Vector2.down * 4f, StealthEnemyAI.Routine.Patrolling, new[] { destination }, capsuleCollider: true);
+        float deadline = Time.time + 7f;
+        while (Time.time < deadline)
+        {
+            yield return null;
+            Assert.That(enemy.GetComponent<Collider2D>().Distance(left).isOverlapped, Is.False);
+            Assert.That(enemy.GetComponent<Collider2D>().Distance(right).isOverlapped, Is.False);
+            if (Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, destination.position) < 0.15f)
+                break;
+        }
+        Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, destination.position), Is.LessThan(0.15f),
+            "A 0.6-unit-wide enemy must be able to traverse this 0.8-unit corridor.");
+    }
+
+    [UnityTest]
+    public IEnumerator FootprintNavigationClosesCorridorTooNarrowForTheCollider()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var wall = MakeObject("Too Narrow Corridor Wall", origin + Vector2.right * (side * 1.275f)).AddComponent<BoxCollider2D>();
+            wall.size = new Vector2(2f, 20f);
+            wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        }
+        testGraph.center = origin + Vector2.right * (StealthNavigationClearance.NodeSize * 0.5f);
+        int cells = Mathf.RoundToInt(12f / StealthNavigationClearance.NodeSize);
+        testGraph.SetDimensions(cells, cells, StealthNavigationClearance.NodeSize);
+        testGraph.collision.collisionCheck = false;
+        astar.Scan(testGraph);
+        var clearance = new StealthNavigationClearance();
+        clearance.Configure(new Vector2(0.6f, 0.7f), new Vector2(0f, -0.1f), 0.03f, LayerMask.GetMask("Obstacle"));
+        astar.AddWorkItem(() => clearance.RebuildGrid(testGraph));
+        astar.FlushWorkItems();
+        Assert.That(testGraph.nodes[(testGraph.depth / 2) * testGraph.width + testGraph.width / 2].Walkable, Is.False,
+            "A 0.55-unit gap must remain closed to the 0.6-unit-wide enemy.");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator PatrolUsesNearbyWalkableEndpointThenContinuesToNextWaypoint()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var wall = MakeObject("Wall Beside Waypoint", origin + Vector2.up * 3f).AddComponent<BoxCollider2D>();
+        wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        wall.size = new Vector2(3f, 0.1f);
+        Physics2D.SyncTransforms();
+        astar.Scan(testGraph);
+        var projectedPoint = MakeObject("Waypoint In Navigation Clearance", origin + Vector2.up * 2.75f).transform;
+        var nextPoint = MakeObject("Next Waypoint", origin + Vector2.right * 4f).transform;
+        var constraint = NNConstraint.Default;
+        constraint.graphMask = GraphMask.FromGraph(testGraph);
+        Vector2 endpoint = astar.GetNearest(projectedPoint.position, constraint).position;
+        Assert.That(Vector2.Distance(endpoint, projectedPoint.position), Is.GreaterThan(0.11f).And.LessThan(0.75f));
+        var enemy = MakeEnemy(origin, StealthEnemyAI.Routine.Patrolling, new[] { projectedPoint, nextPoint });
+        bool approachedProjectedPoint = false;
+        float deadline = Time.time + 7f;
+        while (Time.time < deadline)
+        {
+            yield return null;
+            Vector2 position = enemy.GetComponent<Rigidbody2D>().position;
+            approachedProjectedPoint |= position.y > origin.y + 2f;
+            Assert.That(enemy.GetComponent<Collider2D>().Distance(wall).isOverlapped, Is.False);
+            if (approachedProjectedPoint && Vector2.Distance(position, nextPoint.position) < 0.15f)
+                break;
+        }
+        Assert.That(approachedProjectedPoint, Is.True);
+        Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, nextPoint.position), Is.LessThan(0.15f),
+            "Reaching the projected endpoint must complete the waypoint instead of waiting for the original off-grid point.");
+    }
+
+    [UnityTest]
+    public IEnumerator SearchCanFinishAtProjectedLastKnownPositionAndReturnHome()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var wall = MakeObject("Wall Near Last Sighting", origin + Vector2.up * 3f).AddComponent<BoxCollider2D>();
+        wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        wall.size = new Vector2(3f, 0.1f);
+        Physics2D.SyncTransforms();
+        astar.Scan(testGraph);
+        var target = MakeObject("Player Beside Wall", origin + Vector2.up * 2.75f);
+        var enemy = MakeEnemy(origin);
+        enemy.PlayerTarget = target.transform;
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("chaseSpeed").floatValue = 0f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return Ticks(30);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Vector2 rememberedPosition = target.transform.position;
+        target.SetActive(false);
+        yield return WaitForSearchArrival(enemy);
+        Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo(rememberedPosition));
+        Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, rememberedPosition), Is.GreaterThan(0.11f));
+        Assert.That(enemy.GetComponent<Collider2D>().Distance(wall).isOverlapped, Is.False);
+        float deadline = Time.time + 5f;
+        while (enemy.CurrentState != StealthEnemyAI.State.Guarding && Time.time < deadline)
+            yield return null;
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+        Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, origin), Is.LessThan(0.12f));
+    }
+
+    [UnityTest]
+    public IEnumerator PatrolSkipsPhysicallyBlockedWaypointWhenGraphHasNotBeenUpdated()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var first = MakeObject("Initially Reachable Waypoint", origin + Vector2.up * 3f).transform;
+        var second = MakeObject("Alternative Waypoint", origin + Vector2.right * 4f).transform;
+        var enemy = MakeEnemy(origin, StealthEnemyAI.Routine.Patrolling, new[] { first, second });
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("navigationStallTimeout").floatValue = 0.3f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        float deadline = Time.time + 3f;
+        while (enemy.GetComponent<Rigidbody2D>().position.y < origin.y + 0.3f && Time.time < deadline)
+            yield return null;
+        Assert.That(enemy.GetComponent<Rigidbody2D>().position.y, Is.GreaterThanOrEqualTo(origin.y + 0.3f));
+        var wall = MakeObject("New Wall Missing From Graph", origin + Vector2.up * 1.5f).AddComponent<BoxCollider2D>();
+        wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        wall.size = new Vector2(6f, 0.1f);
+        Physics2D.SyncTransforms();
+        deadline = Time.time + 7f;
+        while (Time.time < deadline)
+        {
+            yield return null;
+            Assert.That(enemy.GetComponent<Collider2D>().Distance(wall).isOverlapped, Is.False);
+            if (Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, second.position) < 0.15f)
+                break;
+        }
+        Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, second.position), Is.LessThan(0.15f),
+            "A stalled patrol must skip its blocked waypoint and continue to another one.");
+        Assert.That(enemy.IsWaypointBlacklisted(first), Is.True);
+    }
+
+    [UnityTest]
+    public IEnumerator BlockedWaypointCooldownExpiresAndMovingWaypointClearsIt()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var wall = MakeObject("Disconnected Patrol Area", origin + Vector2.up * 3f).AddComponent<BoxCollider2D>();
+        wall.gameObject.layer = LayerMask.NameToLayer("Obstacle");
+        wall.size = new Vector2(200f, 1f);
+        Physics2D.SyncTransforms();
+        astar.Scan(testGraph);
+        var first = MakeObject("Unreachable Waypoint A", origin + Vector2.up * 6f).transform;
+        var second = MakeObject("Unreachable Waypoint B", origin + Vector2.up * 7f).transform;
+        var reachable = MakeObject("Reachable Waypoint", origin + Vector2.right * 2f).transform;
+        var enemy = MakeEnemy(origin, StealthEnemyAI.Routine.Patrolling, new[] { first, second, reachable });
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("blockedWaypointRetryDelay").floatValue = 0.8f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        float deadline = Time.time + 0.6f;
+        while ((!enemy.IsWaypointBlacklisted(first) || !enemy.IsWaypointBlacklisted(second)) && Time.time < deadline)
+            yield return null;
+        Assert.That(enemy.IsWaypointBlacklisted(first), Is.True);
+        Assert.That(enemy.IsWaypointBlacklisted(second), Is.True);
+        Assert.That(enemy.IsWaypointBlacklisted(reachable), Is.False);
+        first.position = origin + Vector2.left * 2f;
+        Assert.That(enemy.IsWaypointBlacklisted(first), Is.False, "A moved waypoint should be eligible immediately.");
+        enemy.enabled = false;
+        yield return Ticks(45);
+        Assert.That(enemy.IsWaypointBlacklisted(second), Is.False, "The cooldown must expire without permanently banning the waypoint.");
+    }
+
+    [UnityTest]
     public IEnumerator UnreachableDestinationDoesNotFallBackToStraightLineMovement()
     {
         Vector2 origin = new Vector2(1000f, 1000f);
@@ -906,6 +1431,169 @@ public class StealthEnemyTests
         yield return Ticks(30);
         Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, origin), Is.LessThan(0.01f));
         Assert.That(enemy.GetComponent<Animator>().GetBool("IsMoving"), Is.False);
+    }
+
+    private void EnableDive(StealthEnemyAI enemy)
+    {
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("diveRange").floatValue = 3f;
+        settings.FindProperty("diveRecoveryDuration").floatValue = 0.4f;
+        settings.FindProperty("diveCooldown").floatValue = 2f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static IEnumerator WaitForDiveState(StealthEnemyAI enemy, StealthEnemyAI.State state)
+    {
+        float deadline = Time.time + 3f;
+        while (enemy.CurrentState != state && Time.time < deadline)
+            yield return null;
+        Assert.That(enemy.CurrentState, Is.EqualTo(state));
+    }
+
+    [UnityTest]
+    public IEnumerator DiveRequiresEstablishedPursuitAndResetsAfterLosingThePlayer()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var target = MakeObject("Nearby Player", origin + Vector2.up * 2f);
+        enemy.PlayerTarget = target.transform;
+        EnableDive(enemy);
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("divePursuitDelay").floatValue = 0.6f;
+        settings.FindProperty("chaseSpeed").floatValue = 0.5f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+
+        yield return Ticks(5);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Suspicious));
+        Assert.That(enemy.Suspicion, Is.GreaterThan(0f));
+        Assert.That(enemy.IsDiving, Is.False, "Proximity and partial suspicion must not trigger a dive.");
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        yield return Ticks(5);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing),
+            "Detection must lead to pursuit before a dive is allowed.");
+
+        target.SetActive(false);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Searching);
+        target.SetActive(true);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        yield return Ticks(20);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing),
+            "A new pursuit must not inherit time accumulated before losing the player.");
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Diving);
+    }
+
+    [UnityTest]
+    public IEnumerator DiveUsesFourClipsSlidesHoldsFinalFrameAndResumesWithCooldown()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        Vector2[] directions = { Vector2.down, Vector2.right, Vector2.up, Vector2.left };
+        string[] names = { "EnemyDiveForward", "EnemyDiveRight", "EnemyDiveBack", "EnemyDiveLeft" };
+        for (int i = 0; i < directions.Length; i++)
+        {
+            Vector2 start = origin + Vector2.right * (i * 12f);
+            var enemy = MakeEnemy(start, direction: (StealthEnemyAI.Direction)i);
+            var target = MakeObject("Dive Target", start + directions[i] * 2f).transform;
+            enemy.PlayerTarget = target;
+            EnableDive(enemy);
+            yield return WaitForDiveState(enemy, StealthEnemyAI.State.Diving);
+            Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName(names[i]), Is.True);
+            Assert.That(enemy.HearSound(start), Is.False);
+            yield return WaitForDiveState(enemy, StealthEnemyAI.State.Sliding);
+            Vector2 landing = enemy.GetComponent<Rigidbody2D>().position;
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Player/{names[i]}.anim");
+            var keys = AnimationUtility.GetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"));
+            var lastSprite = keys[keys.Length - 1].value;
+            Assert.That(enemy.GetComponent<SpriteRenderer>().sprite, Is.SameAs(lastSprite));
+            yield return WaitForDiveState(enemy, StealthEnemyAI.State.RecoveringFromDive);
+            Assert.That(Vector2.Dot(enemy.GetComponent<Rigidbody2D>().position - landing, directions[i]), Is.GreaterThan(0.1f));
+            yield return Ticks(2);
+            Vector2 resting = enemy.GetComponent<Rigidbody2D>().position;
+            yield return Ticks(5);
+            Assert.That(enemy.GetComponent<Rigidbody2D>().position, Is.EqualTo(resting));
+            Assert.That(enemy.GetComponent<SpriteRenderer>().sprite, Is.SameAs(lastSprite));
+            // Put the target back in front before getting up, so recovery resumes chasing.
+            target.position = resting + directions[i];
+            yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+            Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName(names[i]), Is.False);
+            yield return Ticks(10);
+            Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+            enemy.enabled = false;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator DiveHitDropsHalfOnceAndLeavesOtherPlayersStackAlone()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab");
+        var player = Object.Instantiate(prefab, origin + Vector2.up * 2f, Quaternion.identity, root.transform);
+        player.GetComponent<PlayerInput>().DeactivateInput();
+        var carry = player.GetComponent<PlayerFrogCarry>();
+        for (int i = 0; i < 5; i++)
+        {
+            MakeFrog((Vector2)player.transform.position + Vector2.right * 0.7f, null);
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+        }
+        // A second player behind the victim must not be hit by the same tackle.
+        var other = Object.Instantiate(prefab, origin + Vector2.up * 3.5f, Quaternion.identity, root.transform);
+        other.GetComponent<PlayerInput>().DeactivateInput();
+        MakeFrog((Vector2)other.transform.position + Vector2.right * 0.7f, null);
+        var otherCarry = other.GetComponent<PlayerFrogCarry>();
+        Assert.That(otherCarry.TryPickUpNearest(), Is.True);
+        yield return Ticks(20);
+        var enemy = MakeEnemy(origin);
+        enemy.PlayerTarget = player.transform;
+        EnableDive(enemy);
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("diveSpeed").floatValue = 100f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        float playerNearEdge = player.GetComponent<Collider2D>().bounds.min.y;
+        float hitDeadline = Time.time + 3f;
+        while (carry.Count == 5 && Time.time < hitDeadline)
+            yield return null;
+        Assert.That(carry.Count, Is.EqualTo(2));
+        Assert.That(player.GetComponent<Movement>().IsHitReacting, Is.True);
+        Assert.That(player.GetComponent<Rigidbody2D>().linearVelocity.y, Is.GreaterThan(0f));
+        Assert.That(other.GetComponent<Movement>().IsHitReacting, Is.False);
+        yield return Ticks(2);
+        Vector2 stoppedAtContact = enemy.GetComponent<Rigidbody2D>().position;
+        Assert.That(enemy.GetComponent<Collider2D>().bounds.max.y, Is.LessThanOrEqualTo(playerNearEdge + 0.01f),
+            "Even a fast dive must stop before entering the player's collider.");
+        Assert.That(enemy.GetComponent<Rigidbody2D>().linearVelocity, Is.EqualTo(Vector2.zero));
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.RecoveringFromDive);
+        Assert.That(enemy.GetComponent<Rigidbody2D>().position, Is.EqualTo(stoppedAtContact));
+        Assert.That(carry.Count, Is.EqualTo(2));
+        Assert.That(otherCarry.Count, Is.EqualTo(1));
+        yield return Ticks(8);
+        Assert.That(carry.Count, Is.EqualTo(2), "Contact must only remove frogs once per dive.");
+    }
+
+    [UnityTest]
+    public IEnumerator DiveCanBeDodgedStopsAtWallsAndCanBeInterrupted()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var target = MakeObject("Dodge Target", origin + Vector2.up * 2f).transform;
+        enemy.PlayerTarget = target;
+        EnableDive(enemy);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Diving);
+        Vector2 launchPosition = enemy.GetComponent<Rigidbody2D>().position;
+        target.position += Vector3.right * 3f;
+        var wall = MakeObject("Dive Wall", launchPosition + Vector2.up).AddComponent<BoxCollider2D>();
+        wall.size = new Vector2(4f, 0.1f);
+        Physics2D.SyncTransforms();
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.RecoveringFromDive);
+        var body = enemy.GetComponent<Rigidbody2D>();
+        Assert.That(body.position.x, Is.EqualTo(origin.x).Within(0.01f), "A dive must keep its launch direction.");
+        Assert.That(body.position.y, Is.LessThan(launchPosition.y + 0.72f));
+        Assert.That(enemy.GetComponent<Collider2D>().Distance(wall).isOverlapped, Is.False);
+        enemy.Incapacitate(0.2f);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Incapacitated));
+        yield return Ticks(15);
+        Assert.That(enemy.IsDiving, Is.False);
+        Assert.That(body.constraints, Is.EqualTo(RigidbodyConstraints2D.FreezeRotation));
+        enemy.enabled = false;
+        Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
     }
 
     [Test]

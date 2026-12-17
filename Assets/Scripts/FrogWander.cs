@@ -58,6 +58,7 @@ public class FrogWander : MonoBehaviour
     private Vector3 settleOffset;
     private Vector3 dropTarget;
     private bool animatorEnabledBeforeCarry;
+    private Quaternion rotationBeforeCarry;
 
     public bool IsHopping { get; private set; }
     public FrogWanderArea WanderArea { get => wanderArea; set => wanderArea = value; }
@@ -103,6 +104,7 @@ public class FrogWander : MonoBehaviour
         carriedExtents = groundCollider.bounds.extents;
         carriedColliderOffset = (Vector2)groundCollider.bounds.center - body.position;
         groundZ = transform.position.z;
+        rotationBeforeCarry = transform.rotation;
         previousSimulated = body.simulated;
         FinishHop();
         animatorEnabledBeforeCarry = animator != null && animator.enabled;
@@ -136,6 +138,7 @@ public class FrogWander : MonoBehaviour
     {
         if (!carried || reservationOwner != owner)
             return false;
+        transform.rotation = rotationBeforeCarry;
         if (animate)
         {
             dropTarget = new Vector3(position.x, position.y, groundZ);
@@ -151,6 +154,12 @@ public class FrogWander : MonoBehaviour
         if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Drop || carryMotion == CarryMotion.Pickup)
             return;
         BeginCarryMotion(CarryMotion.Settle, settleTweenDuration);
+    }
+
+    public void SetCarryWobble(float degrees, Object owner)
+    {
+        if (carried && reservationOwner == owner && carryMotion != CarryMotion.Drop)
+            transform.rotation = Quaternion.Euler(0f, 0f, degrees) * rotationBeforeCarry;
     }
 
     private Vector3 CarryRootPosition()
@@ -228,6 +237,7 @@ public class FrogWander : MonoBehaviour
     {
         KillCarryTween();
         RestoreCarryIdleFrame();
+        transform.rotation = rotationBeforeCarry;
         transform.position = new Vector3(position.x, position.y, groundZ);
         body.position = position;
         body.simulated = previousSimulated;

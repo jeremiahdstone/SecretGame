@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,6 +18,17 @@ public class Movement : MonoBehaviour
     [SerializeField, Min(0f)] private float attackHitDelay = 0.15f;
     [SerializeField, Min(0f)] private float attackCooldown = 0.6f;
 
+    [Header("Hit reaction")]
+    [Tooltip("Initial knockback speed when an enemy dive connects.")]
+    [SerializeField, Min(0f)] private float hitJoltSpeed = 4.5f;
+    [Tooltip("Time for the initial knockback to slow to a stop.")]
+    [SerializeField, Min(0f)] private float hitJoltDuration = 0.18f;
+    [Tooltip("Seconds without movement, attacks, pickup, or drop after a hit.")]
+    [SerializeField, Min(0f)] private float hitStunDuration = 1f;
+    [SerializeField, Min(0f)] private float hitWobbleDuration = 0.75f;
+    [SerializeField, Range(0f, 30f)] private float hitWobbleDegrees = 8f;
+    [SerializeField, Min(1)] private int hitWobbleVibrato = 4;
+
     private static readonly int FacingX = Animator.StringToHash("FacingX");
     private static readonly int FacingY = Animator.StringToHash("FacingY");
     private static readonly int Moving = Animator.StringToHash("IsMoving");
@@ -32,11 +44,24 @@ public class Movement : MonoBehaviour
     private float nextAttackTime;
     private bool attackHitApplied;
     private static readonly int Attacking = Animator.StringToHash("IsAttacking");
+    private static readonly int AttackState = Animator.StringToHash("Base Layer.Attack");
     private Vector2 facing = Vector2.down;
+    private Vector2 hitJoltDirection;
+    private float hitJoltRemaining;
+    private float hitStunRemaining;
+    private Tween hitShakeTween;
+    private SpriteRenderer playerSprite;
+    private SpriteRenderer shakeSprite;
+    private bool spriteWasHidden;
+    private bool usingShakeSprite;
 
     public Vector2 MoveInput { get; private set; }
     public Vector2 FacingDirection => facing;
     public bool IsSprinting { get; private set; }
+    public bool IsStunned => hitStunRemaining > 0f;
+    public bool IsHitReacting => IsStunned || hitJoltRemaining > 0f;
+    public float HitWobbleAngle => usingShakeSprite && shakeSprite != null
+        ? Mathf.DeltaAngle(0f, shakeSprite.transform.localEulerAngles.z) : 0f;
     public float CurrentSpeed => walkSpeed * (IsSprinting ? sprintMultiplier : 1f);
 
     private void Awake()
@@ -44,6 +69,7 @@ public class Movement : MonoBehaviour
         body = GetComponent<Rigidbody2D>();
         playerInput = GetComponent<PlayerInput>();
         animator = GetComponent<Animator>();
+        playerSprite = GetComponent<SpriteRenderer>();
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
         if (GetComponent<PlayerFrogCarry>() == null)
@@ -72,15 +98,8 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (attackRemaining > 0f)
+        if (IsHitReacting)
         {
-            attackRemaining = Mathf.Max(0f, attackRemaining - Time.deltaTime);
-            if (!attackHitApplied && attackRemaining <= Mathf.Max(0f, attackDuration - attackHitDelay))
-            {
-                attackHitApplied = true;
-                if (playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices)
-                    ApplyTakedown();
-            }
             MoveInput = Vector2.zero;
             IsSprinting = false;
             UpdateAnimator();
@@ -107,13 +126,29 @@ public class Movement : MonoBehaviour
         }
 
         if (playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices &&
-            attackAction != null && attackAction.WasPressedThisFrame() && Time.time >= nextAttackTime)
+            attackAction != null && attackAction.WasPressedThisFrame() &&
+            (attackRemaining > 0f || Time.time >= nextAttackTime))
         {
             attackRemaining = attackDuration;
             nextAttackTime = Time.time + Mathf.Max(attackDuration, attackCooldown);
             attackHitApplied = false;
-            MoveInput = Vector2.zero;
-            IsSprinting = false;
+            UpdateAnimator();
+            if (animator.runtimeAnimatorController != null && animator.HasState(0, AttackState))
+            {
+                // Explicitly replay only on a new press; the bool transition must not loop itself.
+                animator.Play(AttackState, 0, 0f);
+                animator.Update(0f);
+            }
+        }
+        else if (attackRemaining > 0f)
+        {
+            attackRemaining = Mathf.Max(0f, attackRemaining - Time.deltaTime);
+            if (!attackHitApplied && attackRemaining <= Mathf.Max(0f, attackDuration - attackHitDelay))
+            {
+                attackHitApplied = true;
+                if (playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices)
+                    ApplyTakedown();
+            }
         }
         UpdateAnimator();
     }
@@ -137,14 +172,118 @@ public class Movement : MonoBehaviour
             nearest.Incapacitate();
     }
 
+    /// <summary>Recoils, wobbles, and briefly stuns the player, cancelling the current attack.</summary>
+    public void ApplyHitJolt(Vector2 direction)
+    {
+        if (!isActiveAndEnabled)
+            return;
+        hitJoltDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : -facing;
+        hitJoltRemaining = hitJoltSpeed > 0f ? hitJoltDuration : 0f;
+        hitStunRemaining = Mathf.Max(hitStunRemaining, hitStunDuration);
+        attackRemaining = 0f;
+        MoveInput = Vector2.zero;
+        IsSprinting = false;
+        body.linearVelocity = hitJoltRemaining > 0f ? hitJoltDirection * hitJoltSpeed : Vector2.zero;
+        UpdateAnimator();
+        StartHitShake();
+    }
+
+    public Vector3 HitVisualPosition(Vector3 position)
+    {
+        Vector3 local = transform.InverseTransformPoint(position);
+        return transform.TransformPoint(Quaternion.Euler(0f, 0f, HitWobbleAngle) * local);
+    }
+
+    private void StartHitShake()
+    {
+        StopHitShake();
+        if (playerSprite == null || hitWobbleDuration <= 0f || hitWobbleDegrees <= 0f)
+            return;
+        if (shakeSprite == null)
+        {
+            // The animator and Rigidbody2D share the root. Render a temporary copy so
+            // the shake can move the art without disturbing physics or animated sprites.
+            var visual = new GameObject("Hit Wobble Visual");
+            visual.layer = gameObject.layer;
+            visual.transform.SetParent(transform, false);
+            shakeSprite = visual.AddComponent<SpriteRenderer>();
+        }
+        spriteWasHidden = playerSprite.forceRenderingOff;
+        usingShakeSprite = true;
+        playerSprite.forceRenderingOff = true;
+        SyncShakeSprite();
+        hitShakeTween = shakeSprite.transform.DOPunchRotation(new Vector3(0f, 0f, hitWobbleDegrees),
+                hitWobbleDuration, hitWobbleVibrato, 0.8f)
+            .SetEase(Ease.Linear)
+            .SetTarget(this)
+            .OnComplete(() =>
+            {
+                hitShakeTween = null;
+                StopHitShake();
+            });
+    }
+
+    private void LateUpdate()
+    {
+        if (hitShakeTween != null)
+            SyncShakeSprite();
+    }
+
+    private void SyncShakeSprite()
+    {
+        // Animator sprite changes remain authoritative while the visual copy is shaking.
+        shakeSprite.sprite = playerSprite.sprite;
+        shakeSprite.color = playerSprite.color;
+        shakeSprite.flipX = playerSprite.flipX;
+        shakeSprite.flipY = playerSprite.flipY;
+        shakeSprite.sharedMaterials = playerSprite.sharedMaterials;
+        shakeSprite.sortingLayerID = playerSprite.sortingLayerID;
+        shakeSprite.sortingOrder = playerSprite.sortingOrder;
+        shakeSprite.spriteSortPoint = playerSprite.spriteSortPoint;
+        shakeSprite.maskInteraction = playerSprite.maskInteraction;
+        shakeSprite.drawMode = playerSprite.drawMode;
+        shakeSprite.size = playerSprite.size;
+        shakeSprite.enabled = playerSprite.enabled && !spriteWasHidden;
+    }
+
+    private void StopHitShake()
+    {
+        if (hitShakeTween != null)
+            hitShakeTween.Kill(false);
+        hitShakeTween = null;
+        if (shakeSprite != null)
+        {
+            shakeSprite.enabled = false;
+            shakeSprite.transform.localPosition = Vector3.zero;
+            shakeSprite.transform.localRotation = Quaternion.identity;
+            if (usingShakeSprite && playerSprite != null)
+                playerSprite.forceRenderingOff = spriteWasHidden;
+        }
+        usingShakeSprite = false;
+    }
+
     private void FixedUpdate()
     {
-        body.linearVelocity = MoveInput * CurrentSpeed;
+        hitStunRemaining = Mathf.Max(0f, hitStunRemaining - Time.fixedDeltaTime);
+        if (hitJoltRemaining > 0f)
+        {
+            float remaining = Mathf.Max(0f, hitJoltRemaining - Time.fixedDeltaTime);
+            // Average the decaying speed over this tick, including a partial final tick.
+            float travel = hitJoltSpeed * (hitJoltRemaining * hitJoltRemaining - remaining * remaining)
+                / (2f * hitJoltDuration);
+            body.linearVelocity = hitJoltDirection * (travel / Time.fixedDeltaTime);
+            hitJoltRemaining = remaining;
+            return;
+        }
+        body.linearVelocity = IsStunned ? Vector2.zero : MoveInput * CurrentSpeed;
     }
 
     private void OnDisable()
     {
+        StopHitShake();
         attackRemaining = 0f;
+        hitJoltRemaining = 0f;
+        hitStunRemaining = 0f;
         MoveInput = Vector2.zero;
         IsSprinting = false;
         if (body != null)

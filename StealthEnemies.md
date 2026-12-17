@@ -12,6 +12,10 @@ Select an enemy and tune **Stealth Enemy AI** in the Inspector:
 - **Patrol Points** are visited in order, looping with **Waypoint Pause** at each
   point. The patroller creation command supplies four movable scene waypoints.
   Keep waypoint objects outside the moving enemy's hierarchy.
+  Failed or stalled waypoints enter a temporary blacklist for **Blocked Waypoint
+  Retry Delay** (8 seconds), including during return-to-patrol selection. Other
+  points remain eligible. If all are blocked, the enemy looks around while waiting
+  to retry. Moving a blocked waypoint immediately clears its cooldown.
 - **Vision Range** and **Vision Angle** define the cone. Vision follows the same
   strictly left/right/up/down direction as the animator, even during diagonal
   movement. Select the enemy to see its cone and patrol route in the Scene view.
@@ -19,6 +23,28 @@ Select an enemy and tune **Stealth Enemy AI** in the Inspector:
   takes. Detection time increases linearly with distance. Partial suspicion falls
   by **Suspicion Decay** per second when sight is lost. Suspicion must reach 100%
   before chasing starts; it is shown live in the Inspector in Play Mode.
+- At **Suspicious Threshold** (30%), the enemy pauses for **Suspicious Pause
+  Duration** (0.4 seconds), turns toward its last sighting, and shows a question
+  reaction. It then approaches cautiously at **Suspicious Move Speed** (1.2),
+  stopping at **Suspicious Stop Distance** (0.8). Losing sight freezes the target
+  position. On arriving or abandoning a blocked approach, it looks around for
+  **Suspicious Look Duration** (1.5 seconds), then resumes its routine. **Suspicious
+  Travel Timeout** (4 seconds) limits the approach. Full detection interrupts this
+  stage and starts pursuit; suspicion alone cannot trigger a dive.
+- Each enemy automatically shows a small **Detection Bar** above its head while
+  it has any detection progress. It fills from yellow to red, reaching full at
+  detection. The bar remains visible while awareness fades out of sight, then
+  hides when empty or incapacitated. **Show Detection Bar**, **Detection Bar
+  Offset**, **Detection Bar Size**, and its colors tune the display. Existing
+  scene enemies receive the display at runtime without prefab or Canvas setup.
+  The outline is one full sprite pixel thick. Bar dimensions round to whole
+  sprite pixels, with a minimum height of four pixels to keep the fill readable.
+- Losing sight gradually reduces detection at **Suspicion Decay** per second,
+  including after full detection and during chase grace, dives, searching, and
+  returning. Entering search or resuming a routine does not reset the level.
+  Seeing the same player again builds from the remaining amount; a player still
+  being actively chased restores full detection when seen. Each enemy has its
+  own meter. At the default decay of 0.5, a full meter takes two seconds to empty.
 - **Vision Blocking Layers** selects solid colliders that obstruct sight.
   Trigger volumes, the enemy's own collider, and the player's colliders do not
   obstruct sight. The player's transform is the point tested for visibility.
@@ -30,18 +56,46 @@ Select an enemy and tune **Stealth Enemy AI** in the Inspector:
   of the player's position, last observed movement direction, and sighting time
   only when they can actually see the player. Breaking sight freezes this evidence.
 
+Nearby guards cooperate through **Teamwork** settings. A pursuing enemy shares
+the player's identity, last observed position, and observed escape direction at
+**Team Alert Repeat Interval** (0.5 seconds), while its sighting is still recent.
+Within **Team Alert Range** (5 units), an ally must see the pursuing enemy or hear
+its call within **Team Call Range** (2.5 units). Solid walls block communication.
+Incapacitated enemies and enemies already pursuing a player ignore reports.
+
+A guard already suspicious of that same player gets **Team Recognition Time**
+(0.2 seconds) assistance while seeing the player itself. It must finish its own
+recognition before chasing, and its usual pursuit delay still applies before a
+dive. Calm guards become alerted and turn toward the report. An ally unable to
+see the player investigates the reported position at search speed, then searches
+for **Team Investigation Duration** (4 seconds). Reports do not change the ally's
+own last-seen evidence or track hidden movement. Different players' meters do
+not combine, and guards with their own visible suspect keep their current focus.
+
+**Team Alert Memory** (5 seconds) limits the recognition assistance. Repeated
+reports of the same position do not restart an investigation; a movement of
+**Team Report Refresh Distance** (0.75 units) warrants a new destination. Only
+enemies with their own recently observed pursuit can broadcast, so an unseen
+player report cannot cascade into a chain of automatic chases. **Enable Teamwork**
+can disable communication per enemy.
+
 After detection, the enemy follows this sequence:
 
-1. **Chasing:** pursue the visible player. **Lost Sight Grace Period** (0.4 seconds)
-   tolerates brief interruptions while continuing toward the last observed position.
+1. **Chasing:** pursue the visible player. **Lost Sight Grace Period** (2.5 seconds)
+   keeps pursuit active after losing sight while continuing toward the last observed position.
    Seeing the player again resets the grace period. Hidden movement is never tracked.
 2. **Searching, approaching:** path to the last known position, using **Search Speed**.
    The search countdown has not started yet. **Investigation Timeout** (20 seconds)
    limits attempts to reach an inaccessible or blocked last known position.
 3. **Searching, sweeping:** on arrival, start **Search Duration** (12 seconds), pause
    to look around, then visit up to **Search Point Count** (4) distinct reachable
-   destinations within **Search Radius** (3 units). The first destination favours
-   the last observed movement direction. Remaining locations fan out from there.
+   destinations within **Search Radius** (3 units). The planner scores reachable
+   corners, junctions, dead ends, and locations behind cover. Its first destination
+   strongly favors the last observed movement direction, then spreads subsequent
+   checks across different locations. **Checked Search Memory** (20 seconds)
+   prevents repeated checks of recently inspected, mutually visible locations,
+   including across searches. Positions hidden behind a wall from a checked
+   location remain eligible. Timed-out destinations are not marked inspected.
    Each **Search Point Pause** rotates the gaze in cardinal steps at **Scan Turn
    Interval**. **Search Point Travel Timeout** skips a destination that becomes
    blocked. If there are no suitable points, the enemy scans in place for the
@@ -50,6 +104,60 @@ After detection, the enemy follows this sequence:
    at the current patrol waypoint. Enemies can reacquire the player during this trip.
 5. **Guarding/patrolling, alerted:** keep heightened perception for **Alert Cooldown**
    (15 seconds) after returning, then restore normal detection settings.
+
+While chasing a visible player within **Dive Range** (2.5 units), an enemy commits
+to a straight dive toward the player's position at launch. Players can dodge;
+the dive does not steer. Set Dive Range to zero to disable attacks. **Dive Speed**
+defaults to 6 units/second. Solid obstacles stop both the dive and its slide.
+**Dive Pursuit Delay** (0.35 seconds) requires an established chase before diving;
+being nearby, suspicious, or generally alerted is insufficient. The pursuit timer
+resets whenever chasing ends, including searching, incapacitation, or disabling
+the enemy. Even a zero delay requires entering pursuit before attempting a dive.
+A successful tackle stops at the first player's contact point, including at high
+dive speeds. The enemy finishes its landing and recovery in place instead of
+passing through the player or sliding into players behind them. Missed dives
+retain their normal landing slide.
+
+The shared animator includes `EnemyDiveForward` (down), `EnemyDiveRight`,
+`EnemyDiveBack` (up), and `EnemyDiveLeft`. The AI samples the six frames at the
+clip's authored frame rate. The final faceplant starts a decelerating slide using
+**Dive Slide Speed** (3) and **Dive Slide Duration** (0.3 seconds), then holds that
+sprite while stationary for **Dive Recovery Duration** (0.8 seconds). Dive states
+have zero animator playback speed because the AI advances their time directly.
+On getting up, the enemy resumes chasing a visible player or searches its last
+known position if sight has been lost. **Dive Cooldown** (1.5 seconds) limits how
+soon it can dive again after recovering. Incapacitation interrupts the attack.
+
+Contact during the dive or slide knocks the top half of the hit player's frog
+stack onto available nearby ground, rounding the loss up for odd counts (five
+frogs becomes two; one becomes zero). A tackle hits its first victim once.
+Frog drops preserve the surviving stack, avoid walls and other drop landings,
+and use the existing drop animation and restored ground physics. Stationary
+recovery does not hit players. Input bindings are unaffected.
+
+A dive hit also jolts the player in the impact direction, even with an empty frog
+stack. On the player's **Movement** component, **Hit Reaction > Hit Jolt Speed**
+(4.5) and **Hit Jolt Duration** (0.18 seconds) tune the shove. Rigidbody2D collisions
+stop it at walls. **Hit Stun Duration** (1 second) independently blocks movement,
+sprinting, attacks, pickup, and drop after impact. The initial shove slows to a
+stop, then the player remains stationary for the rest of the stun. A hit cancels
+the current takedown. Control returns to the player's existing actions afterward.
+Disabling Movement clears the reaction.
+
+The same hit uses DOTween **DOPunchRotation** to wobble the player sprite and
+remaining frog stack from side to side. **Hit Wobble Duration** (0.75 seconds),
+**Hit Wobble Degrees** (8), and **Hit Wobble Vibrato** (4) on Movement tune the
+effect. The head support follows the tilted player, and each carried frog leans
+with it. The player's collider follows its normal knockback path. Dropped frogs
+return to their original rotation. Repeated hits restart the wobble; completion
+or disabling Movement restores the original rendering and stack orientation.
+
+Players can keep moving and sprinting during their own attacks. Pressing their
+existing **Attack** action again while an attack is active immediately restarts
+the animation and hit-delay timer, even during attack cooldown. The interrupted
+swing's pending hit is cancelled; each restarted swing applies at most one hit.
+Holding the action does not repeatedly restart it. **Attack Cooldown** still
+applies when starting an attack after the previous swing has finished.
 
 While chasing, searching, returning, or cooling down, **Alerted Vision Angle**
 (150 degrees) and **Alerted Vision Range Multiplier** (1.2) widen perception.
@@ -121,9 +229,14 @@ Configure 2D Navigation**, then save the scene. This command upgrades existing
 enemy prefabs with a Seeker, adds missing Seekers to scene enemies, and creates
 or reuses an A* Grid Graph named **Stealth Enemy Navigation**. It configures:
 
-- An XY grid with 0.25-unit nodes, eight connections, and corner cutting disabled.
-- 2D collision testing against the **Obstacle** layer, with height testing off.
-- Collision clearance based on enemy colliders plus padding and a grid margin.
+- An XY grid with 0.25-unit nodes, eight connections, and corner
+  cutting disabled.
+- Navigation code in the existing enemy script checks enemy collider footprints
+  against the **Obstacle** layer, with height testing off. It hooks into scans and
+  graph updates automatically; no additional component or script import is needed.
+- Clearance uses the actual collider bounds, offset, and obstacle padding. Node
+  connections are swept for clearance instead of inflating a large circle around
+  every node. Narrow corridors that fit the enemy can remain walkable.
 - Bounds covering the camera, obstacles, enemies, patrol points, and frog habitats, with extra
   room around the edges. Expand the grid manually for larger playable spaces.
 - Scanning on startup so the scene's current Obstacle colliders are included.
@@ -142,6 +255,18 @@ arrival precision. Enemies wait while their first path is calculated or when no
 valid route exists; they do not fall back to walking straight through obstacles.
 During searches, routes follow remembered evidence and sampled reachable points.
 The hidden player's current transform never supplies a navigation destination.
+
+**Destination Snap Distance** (0.75 units) allows a waypoint or remembered search
+position slightly outside the walkable grid to finish at its nearby valid path
+endpoint. Arrival uses that endpoint; the original waypoint and player evidence
+remain unchanged. Larger projections and disconnected routes are rejected.
+**Navigation Stall Timeout** (2 seconds) detects a destination where the enemy
+stops moving. Patrollers skip that waypoint and try the next one, including when
+returning after a chase. Stalled search destinations are abandoned rather than
+holding up the enemy. Guards unable to return look around and retry. If every
+patrol point is unreachable, the enemy looks around while retrying selection;
+it never bypasses wall collisions. Place waypoints on the walkable graph and
+rescan after changing obstacles to make all routes available again.
 
 Use **Tools > Stealth Enemies > Run AI Integration Tests** to check suspicion,
 distance, sight blocking, cardinal vision, patrols, search timing and destinations,

@@ -53,6 +53,7 @@ public static class TopDownPlayerSetup
         }
 
         FrogInteractionSetup.UpgradeAnimator(controller);
+        StealthEnemySetup.UpgradeDiveAnimator(controller);
         string prefabPath = Root + "/TopDownPlayer.prefab";
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         if (prefab == null)

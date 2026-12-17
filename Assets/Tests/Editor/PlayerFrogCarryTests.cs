@@ -148,6 +148,249 @@ public class PlayerFrogCarryTests
     }
 
     [UnityTest]
+    public IEnumerator HitDropsTopHalfRoundedUpAndRestoresGroundFrogs()
+    {
+        for (int count = 0; count <= 5; count++)
+        {
+            Vector2 origin = new Vector2(1000f + count * 10f, 1000f);
+            var carry = MakePlayer(origin).GetComponent<PlayerFrogCarry>();
+            var frogs = new FrogWander[count];
+            for (int i = 0; i < count; i++)
+            {
+                frogs[i] = MakeFrog(origin + Vector2.down * 0.7f);
+                Assert.That(carry.TryPickUpNearest(), Is.True);
+            }
+            yield return Ticks(20);
+            Assert.That(carry.DropHalfFromHit(Vector2.right), Is.EqualTo((count + 1) / 2));
+            Assert.That(carry.Count, Is.EqualTo(count / 2));
+            yield return Ticks(25);
+            for (int i = 0; i < count; i++)
+            {
+                Assert.That(frogs[i].IsCarried, Is.EqualTo(i < count / 2));
+                Assert.That(frogs[i].GetComponent<Rigidbody2D>().simulated, Is.EqualTo(i >= count / 2));
+            }
+            Assert.That(carry.GetComponent<Animator>().GetBool("IsHoldingFrog"), Is.EqualTo(count / 2 > 0));
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HitJoltOverridesHeldMovementThenReturnsControlAndClearsOnDisable()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        var player = MakePlayer(origin, firstPad);
+        yield return null;
+        var moveControl = player.actions.FindAction("Player/Move").controls
+            .OfType<Vector2Control>().First(control => control.device == firstPad);
+        InputSystem.QueueDeltaStateEvent(moveControl, Vector2.left);
+        yield return Ticks(3);
+        var movement = player.GetComponent<Movement>();
+        var body = player.GetComponent<Rigidbody2D>();
+        Assert.That(movement.MoveInput.x, Is.LessThan(-0.9f));
+        Vector2 impactPosition = body.position;
+
+        // An empty-handed player must still recoil, even while holding movement into the hit.
+        Assert.That(player.GetComponent<PlayerFrogCarry>().Count, Is.Zero);
+        movement.ApplyHitJolt(Vector2.right);
+        yield return Ticks(3);
+        Assert.That(movement.IsHitReacting, Is.True);
+        Assert.That(movement.MoveInput, Is.EqualTo(Vector2.zero));
+        Assert.That(body.linearVelocity.x, Is.GreaterThan(0f));
+        Assert.That(body.position.x, Is.GreaterThan(impactPosition.x + 0.1f));
+        yield return Ticks(12);
+        Assert.That(movement.IsStunned, Is.True, "Stun must outlast the initial knockback.");
+        Assert.That(movement.MoveInput, Is.EqualTo(Vector2.zero));
+        Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
+        var attack = player.actions.FindAction("Player/Attack").controls
+            .OfType<ButtonControl>().First(control => control.device == firstPad);
+        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        yield return Ticks(3);
+        Assert.That(player.GetComponent<Animator>().GetBool("IsAttacking"), Is.False);
+        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        yield return Ticks(37);
+        Assert.That(movement.IsHitReacting, Is.False);
+        Assert.That(movement.MoveInput.x, Is.LessThan(-0.9f));
+        Assert.That(body.linearVelocity.x, Is.LessThan(0f));
+
+        movement.ApplyHitJolt(Vector2.up);
+        movement.enabled = false;
+        Assert.That(movement.IsHitReacting, Is.False);
+        Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
+        InputSystem.QueueDeltaStateEvent(moveControl, Vector2.zero);
+        movement.enabled = true;
+        yield return Ticks(3);
+        Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
+    }
+
+    [UnityTest]
+    public IEnumerator HitJoltStopsAtSolidWalls()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var wall = new GameObject("Knockback Wall");
+        wall.transform.SetParent(root.transform);
+        wall.transform.position = origin + Vector2.right * 0.5f;
+        var wallCollider = wall.AddComponent<BoxCollider2D>();
+        wallCollider.size = new Vector2(0.1f, 3f);
+        Physics2D.SyncTransforms();
+        yield return null;
+
+        player.GetComponent<Movement>().ApplyHitJolt(Vector2.right);
+        yield return Ticks(15);
+        var body = player.GetComponent<Rigidbody2D>();
+        Assert.That(body.position.x, Is.GreaterThan(origin.x));
+        Assert.That(body.position.x, Is.LessThan(origin.x + 0.23f));
+        Assert.That(player.GetComponent<Collider2D>().Distance(wallCollider).isOverlapped, Is.False);
+        Assert.That(player.GetComponent<Movement>().IsStunned, Is.True);
+        yield return Ticks(45);
+        Assert.That(player.GetComponent<Movement>().IsHitReacting, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator HitWobbleTiltsPlayerAndSurvivingStackThenRestoresRenderingAndRotations()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var movement = player.GetComponent<Movement>();
+        var settings = new SerializedObject(movement);
+        settings.FindProperty("hitJoltSpeed").floatValue = 0f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var carry = player.GetComponent<PlayerFrogCarry>();
+        var frogs = new FrogWander[4];
+        for (int i = 0; i < frogs.Length; i++)
+        {
+            frogs[i] = MakeFrog(origin + Vector2.down * 0.7f);
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+        }
+        yield return Ticks(20);
+        Quaternion playerRotation = player.transform.rotation;
+        movement.ApplyHitJolt(Vector2.right);
+        Assert.That(carry.DropHalfFromHit(Vector2.right), Is.EqualTo(2));
+        Assert.That(carry.TryDropBottom(), Is.False);
+        Assert.That(carry.TryPickUpNearest(), Is.False);
+        var visual = player.transform.Find("Hit Wobble Visual");
+        Assert.That(visual, Is.Not.Null);
+        float largestAngle = 0f;
+        float smallestAngle = 0f;
+        float wobbleDeadline = Time.time + 0.7f;
+        float realtimeDeadline = Time.realtimeSinceStartup + 3f;
+        // Observe the rendered effect while the real DOTween and carry LateUpdates run.
+        while (Time.time < wobbleDeadline && Time.realtimeSinceStartup < realtimeDeadline)
+        {
+            yield return null;
+            if (!visual.GetComponent<SpriteRenderer>().enabled)
+                break;
+            float angle = movement.HitWobbleAngle;
+            largestAngle = Mathf.Max(largestAngle, angle);
+            smallestAngle = Mathf.Min(smallestAngle, angle);
+            Assert.That(visual.GetComponent<SpriteRenderer>().enabled, Is.True);
+            Assert.That(player.GetComponent<SpriteRenderer>().forceRenderingOff, Is.True);
+            Assert.That(player.transform.rotation, Is.EqualTo(playerRotation));
+            Assert.That(Vector2.Distance(player.GetComponent<Rigidbody2D>().position, origin), Is.LessThan(0.01f));
+            foreach (var frog in carry.Frogs)
+                Assert.That(Mathf.DeltaAngle(0f, frog.transform.eulerAngles.z), Is.EqualTo(angle).Within(0.01f));
+        }
+        Assert.That(largestAngle, Is.GreaterThan(1f), "The player and stack must visibly lean.");
+        Assert.That(smallestAngle, Is.LessThan(-0.2f), "The wobble must swing back in the opposite direction.");
+        yield return Ticks(8);
+        Assert.That(movement.HitWobbleAngle, Is.Zero);
+        Assert.That(player.GetComponent<SpriteRenderer>().forceRenderingOff, Is.False);
+        Assert.That(visual.GetComponent<SpriteRenderer>().enabled, Is.False);
+        foreach (var frog in frogs)
+            Assert.That(Quaternion.Angle(frog.transform.rotation, Quaternion.identity), Is.LessThan(0.01f));
+
+        movement.ApplyHitJolt(Vector2.right);
+        yield return Ticks(3);
+        movement.enabled = false;
+        yield return null;
+        Assert.That(movement.IsStunned, Is.False);
+        Assert.That(movement.HitWobbleAngle, Is.Zero);
+        Assert.That(player.GetComponent<SpriteRenderer>().forceRenderingOff, Is.False);
+        foreach (var frog in carry.Frogs)
+            Assert.That(Quaternion.Angle(frog.transform.rotation, Quaternion.identity), Is.LessThan(0.01f));
+    }
+
+    [UnityTest]
+    public IEnumerator AttacksAllowMovementAndNewPressRestartsAnimationDuringCooldown()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        var player = MakePlayer(origin, firstPad);
+        var settings = new SerializedObject(player.GetComponent<Movement>());
+        settings.FindProperty("attackDuration").floatValue = 1f;
+        settings.FindProperty("attackCooldown").floatValue = 10f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return null;
+        var move = player.actions.FindAction("Player/Move").controls
+            .OfType<Vector2Control>().First(control => control.device == firstPad);
+        var sprint = player.actions.FindAction("Player/Sprint").controls
+            .OfType<ButtonControl>().First(control => control.device == firstPad);
+        var attack = player.actions.FindAction("Player/Attack").controls
+            .OfType<ButtonControl>().First(control => control.device == firstPad);
+        InputSystem.QueueDeltaStateEvent(move, Vector2.right);
+        InputSystem.QueueDeltaStateEvent(sprint, 1f);
+        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        yield return Ticks(3);
+        var movement = player.GetComponent<Movement>();
+        var body = player.GetComponent<Rigidbody2D>();
+        var animator = player.GetComponent<Animator>();
+        Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"), Is.True);
+        Assert.That(movement.MoveInput.x, Is.GreaterThan(0.9f));
+        Assert.That(movement.IsSprinting, Is.True);
+        Assert.That(body.linearVelocity.x, Is.EqualTo(movement.CurrentSpeed).Within(0.02f));
+        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        yield return Ticks(7);
+        float beforeRestart = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+        Vector2 beforePosition = body.position;
+        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        yield return null;
+        yield return null;
+        float afterRestart = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+        Assert.That(afterRestart, Is.LessThan(beforeRestart), "A new press must restart the active attack despite its cooldown.");
+        yield return Ticks(4);
+        Assert.That(animator.GetCurrentAnimatorStateInfo(0).normalizedTime, Is.GreaterThan(afterRestart + 0.05f),
+            "Holding Attack must let the restarted animation advance.");
+        Assert.That(body.position.x, Is.GreaterThan(beforePosition.x + 0.1f));
+        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        InputSystem.QueueDeltaStateEvent(move, Vector2.zero);
+        InputSystem.QueueDeltaStateEvent(sprint, 0f);
+        yield return Ticks(60);
+        Assert.That(animator.GetBool("IsAttacking"), Is.False);
+        Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
+    }
+
+    [UnityTest]
+    public IEnumerator RestartingAttackCancelsTheInterruptedSwingsPendingHit()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        var player = MakePlayer(origin, firstPad);
+        var settings = new SerializedObject(player.GetComponent<Movement>());
+        settings.FindProperty("attackDuration").floatValue = 1f;
+        settings.FindProperty("attackHitDelay").floatValue = 0.5f;
+        settings.FindProperty("attackCooldown").floatValue = 10f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var enemyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Enemies/StealthEnemy.prefab");
+        var enemy = Object.Instantiate(enemyPrefab, origin + Vector2.down * 0.8f, Quaternion.identity, root.transform)
+            .GetComponent<StealthEnemyAI>();
+        yield return null;
+        var attack = player.actions.FindAction("Player/Attack").controls
+            .OfType<ButtonControl>().First(control => control.device == firstPad);
+        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        yield return Ticks(8);
+        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        yield return Ticks(2);
+        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        yield return Ticks(18);
+        Assert.That(enemy.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.Incapacitated),
+            "The cancelled swing must not hit at its original deadline.");
+        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        yield return Ticks(12);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Incapacitated),
+            "The restarted swing must still apply its own hit after its new delay.");
+    }
+
+    [UnityTest]
     public IEnumerator GamepadPickupAndDropRemainSpecificToEachPlayer()
     {
         Vector2 origin = new Vector2(1000f, 1000f);

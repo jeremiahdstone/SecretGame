@@ -24,7 +24,14 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public int Count => stack.Count;
     public IReadOnlyList<FrogWander> Frogs => stack;
-    public Vector3 HeadSupportPosition => headAnchor != null ? headAnchor.position : transform.TransformPoint(headOffset);
+    public Vector3 HeadSupportPosition
+    {
+        get
+        {
+            Vector3 point = headAnchor != null ? headAnchor.position : transform.TransformPoint(headOffset);
+            return movement != null ? movement.HitVisualPosition(point) : point;
+        }
+    }
 
     private Vector2 Position => body != null ? body.position : (Vector2)transform.position;
 
@@ -49,7 +56,7 @@ public class PlayerFrogCarry : MonoBehaviour
     private void Update()
     {
         PruneStack();
-        if (!input.inputIsActive || input.hasMissingRequiredDevices)
+        if (!input.inputIsActive || input.hasMissingRequiredDevices || (movement != null && movement.IsStunned))
             return;
         if (drop != null && drop.WasPressedThisFrame())
         {
@@ -62,7 +69,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryPickUpNearest()
     {
-        if (!isActiveAndEnabled)
+        if (!isActiveAndEnabled || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         FrogWander nearest = null;
@@ -100,6 +107,8 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryDropBottom()
     {
+        if (movement != null && movement.IsStunned)
+            return false;
         PruneStack();
         if (stack.Count == 0)
             return false;
@@ -110,6 +119,27 @@ public class PlayerFrogCarry : MonoBehaviour
         RemoveAt(0);
         RefreshStack(true);
         return true;
+    }
+
+    /// <summary>Knocks the top half off the stack, rounding up for an odd count.</summary>
+    public int DropHalfFromHit(Vector2 direction)
+    {
+        PruneStack();
+        int count = (stack.Count + 1) / 2;
+        int dropped = 0;
+        for (int i = stack.Count - 1; i >= 0 && dropped < count; i--)
+        {
+            // Fan frogs around the impact direction. Placement also reserves other drop landings.
+            Vector2 scatter = Quaternion.Euler(0f, 0f, dropped * 137.5f) * direction;
+            if (!FrogPlacement.TryFindDropPosition(stack[i], Position, scatter, dropDistance, out Vector2 point))
+                continue;
+            if (!stack[i].PutDown(point, this))
+                continue;
+            RemoveAt(i);
+            dropped++;
+        }
+        RefreshStack(true);
+        return dropped;
     }
 
     private void PruneStack()
@@ -158,6 +188,7 @@ public class PlayerFrogCarry : MonoBehaviour
         // Resolve bottom-to-top after all normal LateUpdates so a moving stack has no one-frame gaps.
         for (int i = 0; i < stack.Count; i++)
         {
+            stack[i].SetCarryWobble(movement != null ? movement.HitWobbleAngle : 0f, this);
             PositionSupport(i);
             stack[i].UpdateCarryPosition();
         }

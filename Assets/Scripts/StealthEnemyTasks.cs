@@ -90,7 +90,7 @@ public partial class StealthEnemyAI
         if (!isActiveAndEnabled || !Finite(position.x) || !Finite(position.y))
             return false;
         InitializeRoutine();
-        if (CurrentState == State.Incapacitated || CurrentState == State.Chasing)
+        if (CurrentState == State.Incapacitated || CurrentState == State.Chasing || CurrentState == State.Suspicious || IsDiving)
             return false;
         ReleaseRescueTask();
         ReleaseFrogTask();
@@ -101,8 +101,8 @@ public partial class StealthEnemyAI
         soundLookRemaining = soundLookDuration;
         investigationRemaining = investigationTimeout;
         scanTurnRemaining = scanTurnInterval;
-        Suspicion = 0f;
-        trackedPlayer = null;
+        if (Suspicion == 0f)
+            trackedPlayer = null;
         alertRemaining = alertCooldown;
         return true;
     }
@@ -141,6 +141,7 @@ public partial class StealthEnemyAI
             throw new System.ArgumentOutOfRangeException(nameof(seconds));
         if (!isActiveAndEnabled)
             return;
+        ClearTeamAlert();
         InitializeRoutine();
         if (CurrentState == State.Incapacitated)
         {
@@ -150,6 +151,8 @@ public partial class StealthEnemyAI
         ReleaseRescueTask();
         ReleaseFrogTask();
         ClearRoute();
+        if (IsDiving)
+            EndDiveAnimation();
         CurrentState = State.Incapacitated;
         HideReaction();
         incapacitatedRemaining = seconds;

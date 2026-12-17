@@ -38,37 +38,6 @@ Transform:
   - {fileID: 882937478300100003}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &882937478300100002
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 882937478300100003}
-  m_Layer: 0
-  m_Name: anchorPoint
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &882937478300100003
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 882937478300100002}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.375, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3182607210264152911}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &5611036058802403029
 SpriteRenderer:
   serializedVersion: 2
@@ -211,9 +180,9 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.1}
-  m_Size: {x: 0.6, y: 0.7}
-  m_Direction: 0
+  m_Offset: {x: -0.018757863, y: -0.34251451}
+  m_Size: {x: 0.5124221, y: 0.30608413}
+  m_Direction: 1
 --- !u!114 &3883048778370294390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -241,6 +210,8 @@ MonoBehaviour:
   repathInterval: 0.25
   destinationChangeDistance: 0.5
   pathWaypointDistance: 0.06
+  destinationSnapDistance: 0.75
+  navigationStallTimeout: 2
   playerTarget: {fileID: 0}
   eyeOffset: {x: 0, y: 0.15}
   visionRange: 7
@@ -250,13 +221,13 @@ MonoBehaviour:
   visionBlockingLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  nearDetectionTime: 0.6
-  farDetectionTime: 3
-  suspicionDecay: 0.5
+  nearDetectionTime: 0.2
+  farDetectionTime: 4
+  suspicionDecay: 0.3
   alertedVisionAngle: 150
   alertedVisionRangeMultiplier: 1.2
   alertedDetectionTime: 0.3
-  lostSightGracePeriod: 0.4
+  lostSightGracePeriod: 2.5
   alertCooldown: 15
   searchDuration: 12
   searchRadius: 3
@@ -266,6 +237,19 @@ MonoBehaviour:
   searchSpeed: 2
   investigationTimeout: 20
   searchPointTravelTimeout: 4
+  showDetectionBar: 1
+  detectionBarOffset: {x: 0, y: 0.625, z: -0.25}
+  detectionBarSize: {x: 0.75, y: 0.125}
+  detectionBarBackground: {r: 0.05490196, g: 0.02745098, b: 0.105882354, a: 1}
+  detectionBarLowColor: {r: 0.9764706, g: 0.7607843, b: 0.16862746, a: 1}
+  detectionBarHighColor: {r: 0.9098039, g: 0.23137255, b: 0.23137255, a: 1}
+  diveRange: 2.5
+  divePursuitDelay: 0.35
+  diveSpeed: 6
+  diveSlideSpeed: 3
+  diveSlideDuration: 0.3
+  diveRecoveryDuration: 0.8
+  diveCooldown: 1.5
   soundLookDuration: 2
   shockedReaction: {fileID: 7400000, guid: c12bf109e0422664aae5f1ac4e130e4e, type: 2}
   questionReaction: {fileID: 7400000, guid: bc17a2871c5130147a670793d90f3dbd, type: 2}
@@ -280,13 +264,13 @@ MonoBehaviour:
   frogCarryPoint: {fileID: 882937478300100003}
   frogCarryOffset: {x: 0, y: 0.85, z: -0.05}
   incapacitationDuration: 60
+  recoverySearchDuration: 8
+  recoverySearchRadius: 2
+  incapacitatedTint: {r: 1, g: 1, b: 1, a: 1}
   allyReactionDuration: 1
   allyWakeDuration: 1.2
   allyHelpDistance: 0.9
   allyRescueTimeout: 20
-  recoverySearchDuration: 8
-  recoverySearchRadius: 2
-  incapacitatedTint: {r: 0.45, g: 0.45, b: 0.45, a: 1}
 --- !u!114 &882937478300100001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -297,8 +281,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 373b52eb9bf8c40f785bb6947a1aee66, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: AstarPathfindingProject::Pathfinding.Seeker
+  version: 1
   drawGizmos: 1
   detailedGizmos: 0
   startEndModifier:
@@ -311,5 +296,37 @@ MonoBehaviour:
       m_Bits: 64
     useGraphRaycasting: 0
   traversableTags: -1
+  tagPenalties: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
   graphMask:
     value: -1
+--- !u!1 &882937478300100002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 882937478300100003}
+  m_Layer: 0
+  m_Name: anchorPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &882937478300100003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 882937478300100002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.375, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3182607210264152911}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
