@@ -1,0 +1,659 @@
+fileFormatVersion: 2
+guid: 7df2f7ed33fc16147a69d622742dd125
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8132372010712437408
+    second: HedgesTileset_0
+  - first:
+      213: 2774570462174140899
+    second: HedgesTileset_1
+  - first:
+      213: 3722492122974693608
+    second: HedgesTileset_2
+  - first:
+      213: -8462806547957234847
+    second: HedgesTileset_3
+  - first:
+      213: 6071370356285080208
+    second: HedgesTileset_4
+  - first:
+      213: 2054387489027898366
+    second: HedgesTileset_5
+  - first:
+      213: -679745247735428235
+    second: HedgesTileset_6
+  - first:
+      213: -4449862887989685399
+    second: HedgesTileset_7
+  - first:
+      213: -5567643471891529265
+    second: HedgesTileset_8
+  - first:
+      213: 3094300902478174837
+    second: HedgesTileset_9
+  - first:
+      213: -7754613653431876677
+    second: HedgesTileset_10
+  - first:
+      213: 6684738845935887929
+    second: HedgesTileset_11
+  - first:
+      213: -2928059873329036747
+    second: HedgesTileset_12
+  - first:
+      213: -3699105480744162206
+    second: HedgesTileset_13
+  - first:
+      213: 4844051028317758520
+    second: HedgesTileset_14
+  - first:
+      213: -1910457266849786564
+    second: HedgesTileset_15
+  - first:
+      213: -8731601228425503007
+    second: HedgesTileset_16
+  - first:
+      213: 2059884875789858113
+    second: HedgesTileset_17
+  - first:
+      213: 6944130759867022202
+    second: HedgesTileset_18
+  - first:
+      213: -8858078387568342201
+    second: HedgesTileset_19
+  - first:
+      213: -1312806612005346899
+    second: HedgesTileset_20
+  - first:
+      213: 371895589161109537
+    second: HedgesTileset_21
+  - first:
+      213: 2710389544835034605
+    second: HedgesTileset_22
+  - first:
+      213: -4530316907038994105
+    second: HedgesTileset_23
+  - first:
+      213: -53575741040211340
+    second: HedgesTileset_24
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: HedgesTileset_0
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 112
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06de7205eb2042f80800000000000000
+      internalID: -8132372010712437408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_1
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 112
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: 6, y: -3}
+        - {x: 5, y: -2}
+        - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -2}
+        - {x: -6, y: -3}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 1
+      bones: []
+      spriteID: 3e95e229221418620800000000000000
+      internalID: 2774570462174140899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_2
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 112
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: -3}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e8a81dfcd2f8a330800000000000000
+      internalID: 3722492122974693608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_3
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 112
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: -5, y: -3}
+        - {x: -5, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 163c82258421e8a80800000000000000
+      internalID: -8462806547957234847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_4
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 80
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: -3}
+        - {x: -5, y: -3}
+        - {x: -5, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 092853aeb27d14450800000000000000
+      internalID: 6071370356285080208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_5
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 80
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: 5, y: -2}
+        - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 1
+      bones: []
+      spriteID: efbb3826986a28c10800000000000000
+      internalID: 2054387489027898366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_6
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 80
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -2}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 1
+      bones: []
+      spriteID: 57b48f27c4f0196f0800000000000000
+      internalID: -679745247735428235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 80
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9635e2e9749ee32c0800000000000000
+      internalID: -4449862887989685399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_8
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 48
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: 6, y: -3}
+        - {x: 5, y: -2}
+        - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -2}
+        - {x: -6, y: -3}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 1
+      bones: []
+      spriteID: fc102edc2c1cbb2b0800000000000000
+      internalID: -5567643471891529265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_9
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 48
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: -5, y: -3}
+        - {x: -5, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57ad168c64a21fa20800000000000000
+      internalID: 3094300902478174837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_10
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 48
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: -3}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb38cc8c7f3126490800000000000000
+      internalID: -7754613653431876677
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_11
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 48
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: 11}
+        - {x: -5, y: 11}
+        - {x: -5, y: -6}
+        - {x: 5, y: -6}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93663482096f4cc50800000000000000
+      internalID: 6684738845935887929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_12
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 16
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -2}
+        - {x: -8, y: -3}
+        - {x: -8, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 1
+      bones: []
+      spriteID: 532c5290f017d57d0800000000000000
+      internalID: -2928059873329036747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_13
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 16
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 8, y: -3}
+        - {x: 5, y: -2}
+        - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -12}
+        - {x: 8, y: -12}
+      tessellationDetail: 1
+      bones: []
+      spriteID: 26c2b89f9232aacc0800000000000000
+      internalID: -3699105480744162206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_14
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 16
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: -3}
+        - {x: -5, y: -3}
+        - {x: -5, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: 834eeb0deb6893340800000000000000
+      internalID: 4844051028317758520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HedgesTileset_15
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 16
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape:
+      - - {x: 5, y: 12}
+        - {x: -5, y: 12}
+        - {x: -5, y: -12}
+        - {x: 5, y: -12}
+      tessellationDetail: 0
+      bones: []
+      spriteID: c35dad2ec31bc75e0800000000000000
+      internalID: -1910457266849786564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: dc26aabdb0185c84eb87fe51c4117d2a
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":24.0},"gridSpriteOffset":{"x":16.0,"y":8.0},"gridSpritePadding":{"x":16.0,"y":8.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      HedgesTileset_0: -8132372010712437408
+      HedgesTileset_1: 2774570462174140899
+      HedgesTileset_10: -7754613653431876677
+      HedgesTileset_11: 6684738845935887929
+      HedgesTileset_12: -2928059873329036747
+      HedgesTileset_13: -3699105480744162206
+      HedgesTileset_14: 4844051028317758520
+      HedgesTileset_15: -1910457266849786564
+      HedgesTileset_2: 3722492122974693608
+      HedgesTileset_3: -8462806547957234847
+      HedgesTileset_4: 6071370356285080208
+      HedgesTileset_5: 2054387489027898366
+      HedgesTileset_6: -679745247735428235
+      HedgesTileset_7: -4449862887989685399
+      HedgesTileset_8: -5567643471891529265
+      HedgesTileset_9: 3094300902478174837
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

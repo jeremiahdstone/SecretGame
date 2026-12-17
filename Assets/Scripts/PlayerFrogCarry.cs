@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(PlayerInput), typeof(Animator))]
+[DefaultExecutionOrder(100)]
+public class PlayerFrogCarry : MonoBehaviour
+{
+    [SerializeField, Min(0.1f)] private float pickupRadius = 1.25f;
+    [SerializeField, Min(0.1f)] private float dropDistance = 0.9f;
+    [Tooltip("Support point for the bottom frog. Automatically finds the player's anchorPoint child.")]
+    [SerializeField] private Transform headAnchor;
+    [SerializeField] private Vector3 headOffset = new Vector3(0f, 0.85f, -0.05f);
+    private static readonly int Holding = Animator.StringToHash("IsHoldingFrog");
+    private readonly List<FrogWander> stack = new List<FrogWander>();
+    private readonly List<Transform> anchors = new List<Transform>();
+    private PlayerInput input;
+    private Animator animator;
+    private Movement movement;
+    private Rigidbody2D body;
+    private InputAction interact;
+    private InputAction drop;
+
+    public int Count => stack.Count;
+    public IReadOnlyList<FrogWander> Frogs => stack;
+    public Vector3 HeadSupportPosition => headAnchor != null ? headAnchor.position : transform.TransformPoint(headOffset);
+
+    private Vector2 Position => body != null ? body.position : (Vector2)transform.position;
+
+    private void Awake()
+    {
+        input = GetComponent<PlayerInput>();
+        animator = GetComponent<Animator>();
+        movement = GetComponent<Movement>();
+        body = GetComponent<Rigidbody2D>();
+        if (headAnchor == null)
+            headAnchor = transform.Find("anchorPoint");
+    }
+
+    private void Start()
+    {
+        if (input.actions == null)
+            return;
+        interact = input.actions.FindAction("Player/Interact");
+        drop = input.actions.FindAction("Player/Drop");
+    }
+
+    private void Update()
+    {
+        PruneStack();
+        if (!input.inputIsActive || input.hasMissingRequiredDevices)
+            return;
+        if (drop != null && drop.WasPressedThisFrame())
+        {
+            TryDropBottom();
+            return;
+        }
+        if (interact != null && interact.WasPressedThisFrame())
+            TryPickUpNearest();
+    }
+
+    public bool TryPickUpNearest()
+    {
+        if (!isActiveAndEnabled)
+            return false;
+        PruneStack();
+        FrogWander nearest = null;
+        float distance = pickupRadius * pickupRadius;
+        foreach (var frog in FrogWander.ActiveFrogs)
+        {
+            if (frog == null || frog.IsCarried)
+                continue;
+            float candidateDistance = ((Vector2)frog.transform.position - Position).sqrMagnitude;
+            if (candidateDistance <= distance && FrogPlacement.CanReach(Position, frog))
+            {
+                nearest = frog;
+                distance = candidateDistance;
+            }
+        }
+        if (nearest == null)
+            return false;
+        var anchor = new GameObject($"Frog Stack {stack.Count + 1}").transform;
+        anchor.SetParent(transform, false);
+        anchor.position = stack.Count == 0 ? HeadSupportPosition : stack[stack.Count - 1].StackSupportPosition;
+        var anchorPosition = anchor.position;
+        anchorPosition.z = HeadSupportPosition.z - stack.Count * 0.01f;
+        anchor.position = anchorPosition;
+        // A player can grab a ground frog that a guard had reserved, but never a carried frog.
+        if (!nearest.TryCarry(anchor, this, true))
+        {
+            Destroy(anchor.gameObject);
+            return false;
+        }
+        stack.Add(nearest);
+        anchors.Add(anchor);
+        RefreshStack();
+        return true;
+    }
+
+    public bool TryDropBottom()
+    {
+        PruneStack();
+        if (stack.Count == 0)
+            return false;
+        Vector2 facing = movement != null ? movement.FacingDirection : Vector2.down;
+        if (!FrogPlacement.TryFindDropPosition(stack[0], Position, facing, dropDistance, out Vector2 point))
+            return false;
+        stack[0].PutDown(point, this);
+        RemoveAt(0);
+        RefreshStack(true);
+        return true;
+    }
+
+    private void PruneStack()
+    {
+        bool changed = false;
+        for (int i = stack.Count - 1; i >= 0; i--)
+            if (stack[i] == null || !stack[i].IsCarried || stack[i].ReservationOwner != this)
+            {
+                RemoveAt(i);
+                changed = true;
+            }
+        if (changed)
+            RefreshStack(true);
+    }
+
+    private void RemoveAt(int index)
+    {
+        stack.RemoveAt(index);
+        if (anchors[index] != null)
+            Destroy(anchors[index].gameObject);
+        anchors.RemoveAt(index);
+    }
+
+    private void RefreshStack(bool settle = false)
+    {
+        for (int i = 0; i < stack.Count; i++)
+        {
+            PositionSupport(i);
+            if (settle)
+                stack[i].SettleOnCarryAnchor(this);
+        }
+        if (animator != null && animator.runtimeAnimatorController != null)
+            animator.SetBool(Holding, stack.Count > 0);
+    }
+
+    private void PositionSupport(int index)
+    {
+        Vector3 point = index == 0 ? HeadSupportPosition : stack[index - 1].StackSupportPosition;
+        point.z = HeadSupportPosition.z - index * 0.01f;
+        anchors[index].position = point;
+    }
+
+    private void LateUpdate()
+    {
+        PruneStack();
+        // Resolve bottom-to-top after all normal LateUpdates so a moving stack has no one-frame gaps.
+        for (int i = 0; i < stack.Count; i++)
+        {
+            PositionSupport(i);
+            stack[i].UpdateCarryPosition();
+        }
+    }
+
+    private void OnDisable()
+    {
+        for (int i = stack.Count - 1; i >= 0; i--)
+        {
+            if (stack[i] != null && stack[i].IsCarried && stack[i].ReservationOwner == this)
+            {
+                Vector2 facing = movement != null ? movement.FacingDirection : Vector2.down;
+                if (!FrogPlacement.TryFindDropPosition(stack[i], Position, facing, dropDistance, out Vector2 point))
+                    point = Position;
+                stack[i].PutDown(point, this, false);
+            }
+            RemoveAt(i);
+        }
+        RefreshStack();
+    }
+}
