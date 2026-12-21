@@ -258,11 +258,17 @@ public class StealthEnemyTests
             int originalOrder = sprite.sortingOrder;
             var enemy = MakeEnemy(origin);
             ConfigureQuickFrogTask(enemy);
+            var settings = new SerializedObject(enemy);
+            settings.FindProperty("questionReaction").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/QuestionReaction.anim");
+            settings.ApplyModifiedPropertiesWithoutUndo();
             yield return Ticks(3);
             Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.RetrievingFrog));
             Assert.That(enemy.FrogPhase, Is.EqualTo(StealthEnemyAI.FrogRetrievalPhase.Shocked));
             Assert.That(enemy.GetComponent<Rigidbody2D>().linearVelocity, Is.EqualTo(Vector2.zero));
-            Assert.That(enemy.transform.Find("Frog Carry Point/Frog Surprise").gameObject.activeSelf, Is.True);
+            var reaction = enemy.transform.Find("Frog Carry Point/Reaction");
+            Assert.That(reaction, Is.Not.Null);
+            Assert.That(reaction.gameObject.activeSelf, Is.True);
             yield return WaitForCarry(enemy);
             yield return Ticks(20);
             Assert.That(frog.IsCarried, Is.True);
@@ -350,7 +356,8 @@ public class StealthEnemyTests
         enemy.PlayerTarget = player.transform;
         enemy.Incapacitate(0.2f);
         Assert.That(enemy.HearSound(origin + Vector2.right), Is.False);
-        Assert.That(animator.enabled, Is.False);
+        Assert.That(animator.enabled, Is.True, "The passed-out animation must keep playing while incapacitated.");
+        Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("EnemyPassedOut"), Is.True);
         Assert.That(body.constraints, Is.EqualTo(RigidbodyConstraints2D.FreezeAll));
         body.AddForce(Vector2.right * 1000f);
         yield return Ticks(5);
@@ -369,6 +376,39 @@ public class StealthEnemyTests
         Assert.That(renderer.color, Is.EqualTo(originalColor));
         yield return Ticks(20);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+    }
+
+    [UnityTest]
+    public IEnumerator ChasingEnemiesRejectRearTakedownsUntilTheyStartSearching()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("lostSightGracePeriod").floatValue = 0.5f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return Ticks(1);
+        Assert.That(CanTakeDownFromRear(enemy), Is.True);
+        var target = MakeObject("Player", origin + Vector2.up * 3f).transform;
+        enemy.PlayerTarget = target;
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        Assert.That(CanTakeDownFromRear(enemy), Is.False,
+            "Getting behind a chasing enemy must not allow incapacitation.");
+
+        target.position = origin + Vector2.right * 30f;
+        yield return Ticks(2);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(CanTakeDownFromRear(enemy), Is.False,
+            "Briefly breaking sight must not bypass chase immunity.");
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Searching);
+        Assert.That(CanTakeDownFromRear(enemy), Is.True,
+            "A valid rear approach should work again after pursuit ends.");
+    }
+
+    private static bool CanTakeDownFromRear(StealthEnemyAI enemy)
+    {
+        Vector2 position = enemy.GetComponent<Rigidbody2D>().position;
+        return enemy.CanBeTakenDown(position - enemy.FacingDirection * 0.5f,
+            enemy.FacingDirection, 1f, 120f);
     }
 
     [UnityTest]
@@ -580,6 +620,23 @@ public class StealthEnemyTests
         first.Incapacitate(0.2f);
         yield return null;
         Assert.That(firstBar.gameObject.activeInHierarchy, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator DetectionBarPopsInAndSettlesAtItsAuthoredScale()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        enemy.PlayerTarget = MakeObject("Player", origin + Vector2.up * 3f).transform;
+
+        yield return null;
+
+        var bar = enemy.transform.Find("Detection Bar");
+        Assert.That(bar, Is.Not.Null);
+        Assert.That(bar.localScale.x, Is.GreaterThan(0f).And.LessThan(1.15f));
+
+        yield return Ticks(10);
+        Assert.That(bar.localScale, Is.EqualTo(Vector3.one));
     }
 
     [UnityTest]
@@ -821,7 +878,8 @@ public class StealthEnemyTests
         near.PlayerTarget = MakeObject("Near Player", origin + Vector2.up * 2f).transform;
         far.PlayerTarget = MakeObject("Far Player", origin + new Vector2(20f, 8f)).transform;
         yield return Ticks(3);
-        Assert.That(near.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+        Assert.That(near.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding)
+            .Or.EqualTo(StealthEnemyAI.State.Suspicious), "Partial awareness must not start a chase.");
         Assert.That(near.Suspicion, Is.GreaterThan(0f).And.LessThan(1f));
         Assert.That(near.Suspicion, Is.GreaterThan(far.Suspicion));
         Assert.That(near.DetectionTimeAtDistance(0f), Is.LessThan(near.DetectionTimeAtDistance(10f)));
@@ -830,6 +888,73 @@ public class StealthEnemyTests
         Assert.That(far.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
         Assert.That(near.GetComponent<Rigidbody2D>().position.y, Is.GreaterThan(origin.y));
         Assert.That(near.GetComponent<Animator>().GetFloat("AnimationSpeed"), Is.GreaterThan(1f));
+    }
+
+    [UnityTest]
+    public IEnumerator PrefabDetectionStartsPursuitWithinHalfASecondAtMidRange()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var prefab = new SerializedObject(AssetDatabase.LoadAssetAtPath<StealthEnemyAI>(
+            "Assets/Enemies/StealthEnemy.prefab"));
+        var settings = new SerializedObject(enemy);
+        foreach (string property in new[] { "nearDetectionTime", "farDetectionTime", "visionRange" })
+            settings.FindProperty(property).floatValue = prefab.FindProperty(property).floatValue;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        // At 2.5 units the authored 0.15-to-1 second curve takes about 0.454 seconds.
+        // Three units takes 0.514 seconds and cannot meet a half-second assertion.
+        enemy.PlayerTarget = MakeObject("Visible Player", origin + Vector2.up * 2.5f).transform;
+
+        yield return Ticks(25);
+
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(enemy.DetectionTimeAtDistance(0f), Is.LessThanOrEqualTo(0.2f));
+    }
+
+    [UnityTest]
+    public IEnumerator PursuitKeepsKnownPlayerInSightBehindEnemyButWallsStillBlock()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var target = MakeObject("Player", origin + Vector2.up * 3f).transform;
+        enemy.PlayerTarget = target;
+        yield return Ticks(30);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Vector2 position = enemy.GetComponent<Rigidbody2D>().position;
+        Vector2 behind = -enemy.FacingDirection;
+        target.position = position + behind * 2f;
+        Assert.That(enemy.CanSee(target), Is.True);
+        var unknownPlayer = MakeObject("Unknown Player", target.position).transform;
+        Assert.That(enemy.CanSee(unknownPlayer), Is.False);
+        var wall = MakeObject("Rear Wall", position + behind).AddComponent<BoxCollider2D>();
+        wall.size = Vector2.one * 0.4f;
+        Physics2D.SyncTransforms();
+        Assert.That(enemy.CanSee(target), Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator UnseenPursuitContinuesAlongObservedMovementWithoutUpdatingEvidence()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("lostSightGracePeriod").floatValue = 2f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var target = MakeObject("Player", origin + Vector2.up * 3f).transform;
+        enemy.PlayerTarget = target;
+        yield return Ticks(30);
+        target.position += Vector3.right * 0.5f;
+        yield return Ticks(2);
+        Vector2 lastSeen = enemy.LastKnownPlayerPosition;
+        float lastSeenAt = enemy.LastSeenTime;
+        target.position = origin + Vector2.right * 30f;
+        yield return Ticks(45);
+
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(enemy.GetComponent<Rigidbody2D>().position.x, Is.GreaterThan(lastSeen.x + 0.3f),
+            "Pursuit should continue past the sighting in the witnessed direction.");
+        Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo(lastSeen));
+        Assert.That(enemy.LastSeenTime, Is.EqualTo(lastSeenAt));
     }
 
     [UnityTest]
@@ -852,7 +977,13 @@ public class StealthEnemyTests
         wall.size = new Vector2(3f, 0.2f);
         Physics2D.SyncTransforms();
         Assert.That(enemy.CanSee(target), Is.False);
+        float suspicionBeforeOcclusion = enemy.Suspicion;
         yield return Ticks(4);
+        Assert.That(enemy.Suspicion, Is.LessThan(suspicionBeforeOcclusion));
+        // Ticks waits across rendered frames, which can advance several physics steps.
+        // Drain the awareness actually accumulated instead of assuming one initial step.
+        int decayTicks = Mathf.CeilToInt(enemy.Suspicion / (2f * Time.fixedDeltaTime)) + 1;
+        yield return Ticks(decayTicks);
         Assert.That(enemy.Suspicion, Is.Zero);
         wall.isTrigger = true;
         Physics2D.SyncTransforms();
@@ -943,7 +1074,8 @@ public class StealthEnemyTests
         settings.ApplyModifiedPropertiesWithoutUndo();
         var target = MakeObject("Player", origin + Vector2.up * 4f).transform;
         enemy.PlayerTarget = target;
-        yield return Ticks(30);
+        // Detection is setup here; this test measures the subsequent search/return lifecycle.
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
 
         target.position = origin + Vector2.right * 20f;
@@ -1497,14 +1629,17 @@ public class StealthEnemyTests
             EnableDive(enemy);
             yield return WaitForDiveState(enemy, StealthEnemyAI.State.Diving);
             Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName(names[i]), Is.True);
+            Assert.That(CanTakeDownFromRear(enemy), Is.False);
             Assert.That(enemy.HearSound(start), Is.False);
             yield return WaitForDiveState(enemy, StealthEnemyAI.State.Sliding);
+            Assert.That(CanTakeDownFromRear(enemy), Is.False);
             Vector2 landing = enemy.GetComponent<Rigidbody2D>().position;
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Player/{names[i]}.anim");
             var keys = AnimationUtility.GetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"));
             var lastSprite = keys[keys.Length - 1].value;
             Assert.That(enemy.GetComponent<SpriteRenderer>().sprite, Is.SameAs(lastSprite));
             yield return WaitForDiveState(enemy, StealthEnemyAI.State.RecoveringFromDive);
+            Assert.That(CanTakeDownFromRear(enemy), Is.False);
             Assert.That(Vector2.Dot(enemy.GetComponent<Rigidbody2D>().position - landing, directions[i]), Is.GreaterThan(0.1f));
             yield return Ticks(2);
             Vector2 resting = enemy.GetComponent<Rigidbody2D>().position;
@@ -1519,6 +1654,26 @@ public class StealthEnemyTests
             Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
             enemy.enabled = false;
         }
+    }
+
+    [UnityTest]
+    public IEnumerator MissedDiveReacquiresPlayerBehindAndResumesPursuit()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var target = MakeObject("Dodging Player", origin + Vector2.up * 2f).transform;
+        enemy.PlayerTarget = target;
+        EnableDive(enemy);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Diving);
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.RecoveringFromDive);
+        target.position = enemy.GetComponent<Rigidbody2D>().position - enemy.FacingDirection * 2f;
+        yield return Ticks(2);
+        Assert.That(enemy.CanSee(target), Is.True);
+        Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo((Vector2)target.position));
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        yield return Ticks(10);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+        Assert.That(enemy.GetComponent<Rigidbody2D>().linearVelocity.sqrMagnitude, Is.GreaterThan(0f));
     }
 
     [UnityTest]

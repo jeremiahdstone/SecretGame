@@ -73,6 +73,9 @@ public class FrogWander : MonoBehaviour
     public Vector2 DropPosition => dropTarget;
     public Vector3 StackSupportPosition => anchorPoint != null ? anchorPoint.position :
         sprite != null ? new Vector3(sprite.bounds.center.x, sprite.bounds.max.y, transform.position.z) : transform.position;
+    public Vector3 PickupPromptPosition => anchorPoint != null && visual != null
+        ? anchorPoint.position + visual.position - transform.TransformPoint(visualRestPosition)
+        : StackSupportPosition;
     public bool IsOutsideAssignedHabitat => wanderArea != null && !carried &&
         !wanderArea.Contains(body != null ? body.position : (Vector2)transform.position);
     public Vector2 GroundExtents => carried ? carriedExtents : (Vector2)groundCollider.bounds.extents;

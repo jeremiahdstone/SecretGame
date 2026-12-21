@@ -49,9 +49,9 @@ public partial class StealthEnemyAI : MonoBehaviour
     [SerializeField, Range(1f, 180f)] private float closeVisionAngle = 180f;
     [SerializeField] private LayerMask visionBlockingLayers = ~0;
     [Tooltip("Seconds of uninterrupted sight to detect a player at zero distance.")]
-    [SerializeField, Min(0.05f)] private float nearDetectionTime = 0.6f;
+    [SerializeField, Min(0.05f)] private float nearDetectionTime = 0.15f;
     [Tooltip("Seconds of uninterrupted sight to detect a player at maximum range.")]
-    [SerializeField, Min(0.05f)] private float farDetectionTime = 3f;
+    [SerializeField, Min(0.05f)] private float farDetectionTime = 1f;
     [Tooltip("Suspicion lost per second when the player is out of sight.")]
     [SerializeField, Min(0.01f)] private float suspicionDecay = 0.5f;
 
@@ -68,7 +68,9 @@ public partial class StealthEnemyAI : MonoBehaviour
     [SerializeField, Min(1f)] private float alertedVisionRangeMultiplier = 1.2f;
     [SerializeField, Min(0.05f)] private float alertedDetectionTime = 0.3f;
     [Tooltip("Seconds to keep chasing the last seen position after losing sight. Seeing the player again resets this timer.")]
-    [SerializeField, Min(0f)] private float lostSightGracePeriod = 2.5f;
+    [SerializeField, Min(0f)] private float lostSightGracePeriod = 4f;
+    [Tooltip("Continue this far along the player's last observed movement after losing sight. Walls still block the prediction.")]
+    [SerializeField, Min(0f)] private float pursuitLookAheadDistance = 1.5f;
     [Tooltip("Extra vigilance after returning to the guard post or patrol.")]
     [SerializeField, Min(0f)] private float alertCooldown = 15f;
 
@@ -313,7 +315,11 @@ public partial class StealthEnemyAI : MonoBehaviour
                     UpdateDive(deltaTime);
                     return;
                 }
-                velocity = MoveToward(lastKnownPosition, chaseSpeed, chaseStopDistance);
+                Vector2 chaseDestination = unseenTime > 0f ? GetPursuitDestination() : lastKnownPosition;
+                float stoppingDistance = unseenTime > 0f ? arrivalDistance : chaseStopDistance;
+                velocity = MoveToward(chaseDestination, chaseSpeed, stoppingDistance);
+                if (unseenTime > 0f && HasReachedDestination(chaseDestination, stoppingDistance))
+                    Scan(deltaTime);
                 break;
             case State.Searching:
                 velocity = Search(deltaTime);
@@ -461,6 +467,26 @@ public partial class StealthEnemyAI : MonoBehaviour
         Suspicion = Mathf.MoveTowards(Suspicion, 0f, suspicionDecay * deltaTime);
     }
 
+    private Vector2 GetPursuitDestination()
+    {
+        // Predict from witnessed movement only; never read the hidden player's position.
+        if (lastKnownMovementDirection == Vector2.zero || pursuitLookAheadDistance <= 0f)
+            return lastKnownPosition;
+        float distance = pursuitLookAheadDistance;
+        var filter = new ContactFilter2D();
+        filter.SetLayerMask(visionBlockingLayers);
+        filter.useTriggers = false;
+        Physics2D.Raycast(lastKnownPosition, lastKnownMovementDirection, filter, sightHits, distance);
+        foreach (var hit in sightHits)
+        {
+            if (hit.collider.attachedRigidbody == body || FrogCollisionRules.IsCharacter(hit.collider) ||
+                FrogCollisionRules.IsFrog(hit.collider))
+                continue;
+            distance = Mathf.Min(distance, Mathf.Max(0f, hit.distance - obstaclePadding));
+        }
+        return lastKnownPosition + lastKnownMovementDirection * distance;
+    }
+
     private Transform FindVisiblePlayer()
     {
         if (playerTarget != null)
@@ -573,7 +599,7 @@ public partial class StealthEnemyAI : MonoBehaviour
     private Vector2 EyePosition => body != null
         ? body.position + eyeOffset : (Vector2)transform.position + eyeOffset;
 
-    /// <summary>Tests range, the cardinal-facing cone, and solid line-of-sight blockers.</summary>
+    /// <summary>Tests range, the facing cone (or known pursuit target), and solid sight blockers.</summary>
     public bool CanSee(Transform target)
     {
         if (target == null || !target.gameObject.activeInHierarchy ||
@@ -587,7 +613,11 @@ public partial class StealthEnemyAI : MonoBehaviour
             alignment >= Mathf.Cos(EffectiveVisionAngle * 0.5f * Mathf.Deg2Rad);
         bool inCloseCone = closeVisionRange > 0f && distance <= closeVisionRange &&
             alignment >= Mathf.Cos(closeVisionAngle * 0.5f * Mathf.Deg2Rad);
-        if (!inMainCone && !inCloseCone)
+        // A known target cannot disappear merely by crossing behind a pursuing enemy.
+        // This does not reveal other players sneaking up behind an unaware guard.
+        bool inPursuitView = target == trackedPlayer && (CurrentState == State.Chasing || IsDiving) &&
+            distance <= EffectiveVisionRange;
+        if (!inMainCone && !inCloseCone && !inPursuitView)
             return false;
 
         var filter = new ContactFilter2D();

@@ -10,6 +10,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
         _WhiteReplacement("White Replacement (255, 255, 255)", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement (0, 0, 0)", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement (255, 0, 255)", Color) = (1, 0, 1, 1)
+        [Toggle] _ReceivePaletteShadows("Receive Forest Palette Shadows", Float) = 0
         [HideInInspector] _MaskTex("Mask", 2D) = "white" {}
         [HideInInspector] _NormalMap("Normal Map", 2D) = "bump" {}
         [HideInInspector] _ZWrite("ZWrite", Float) = 0
@@ -44,27 +45,44 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             half4 _WhiteReplacement;
             half4 _BlackReplacement;
             half4 _PurpleReplacement;
+            half _ReceivePaletteShadows;
         CBUFFER_END
 
-        half4 ReplaceSpriteColors(half4 source)
+        TEXTURE2D(_ForestShadowMask);
+        SAMPLER(sampler_ForestShadowMask);
+        float4 _ForestShadowBounds;
+        half _ForestShadowEnabled;
+        half4 _ForestShadowRed, _ForestShadowGreen, _ForestShadowBlue, _ForestShadowYellow;
+        half4 _ForestShadowWhite, _ForestShadowBlack, _ForestShadowPurple;
+
+        half ForestShadowAt(float2 worldPosition)
         {
+            if (_ForestShadowEnabled < 0.5 || _ReceivePaletteShadows < 0.5) return 0;
+            float2 uv = (worldPosition - _ForestShadowBounds.xy) * _ForestShadowBounds.zw;
+            if (any(uv < 0) || any(uv >= 1)) return 0;
+            return SAMPLE_TEXTURE2D_LOD(_ForestShadowMask, sampler_ForestShadowMask, uv, 0).r;
+        }
+
+        half4 ReplaceSpriteColors(half4 source, float2 worldPosition)
+        {
+            half shadow = source.a > 0 ? ForestShadowAt(worldPosition) : 0;
             // Test the original texture sample before tinting or lighting. The seven
             // source colors have identical endpoints in gamma and linear space.
             // Use exclusive branches so a replacement cannot trigger another swap.
             if (all(source.rgb == half3(1, 0, 0)))
-                source.rgb = _RedReplacement.rgb;
+                source.rgb = lerp(_RedReplacement.rgb, _ForestShadowRed.rgb, shadow);
             else if (all(source.rgb == half3(0, 1, 0)))
-                source.rgb = _GreenReplacement.rgb;
+                source.rgb = lerp(_GreenReplacement.rgb, _ForestShadowGreen.rgb, shadow);
             else if (all(source.rgb == half3(0, 0, 1)))
-                source.rgb = _BlueReplacement.rgb;
+                source.rgb = lerp(_BlueReplacement.rgb, _ForestShadowBlue.rgb, shadow);
             else if (all(source.rgb == half3(1, 1, 0)))
-                source.rgb = _YellowReplacement.rgb;
+                source.rgb = lerp(_YellowReplacement.rgb, _ForestShadowYellow.rgb, shadow);
             else if (all(source.rgb == half3(1, 1, 1)))
-                source.rgb = _WhiteReplacement.rgb;
+                source.rgb = lerp(_WhiteReplacement.rgb, _ForestShadowWhite.rgb, shadow);
             else if (all(source.rgb == half3(0, 0, 0)))
-                source.rgb = _BlackReplacement.rgb;
+                source.rgb = lerp(_BlackReplacement.rgb, _ForestShadowBlack.rgb, shadow);
             else if (all(source.rgb == half3(1, 0, 1)))
-                source.rgb = _PurpleReplacement.rgb;
+                source.rgb = lerp(_PurpleReplacement.rgb, _ForestShadowPurple.rgb, shadow);
 
             // Preserve the texture alpha, including transparent sprite edges.
             return source;
@@ -78,6 +96,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
 
             HLSLPROGRAM
             #pragma vertex LitVertex
+            #pragma target 3.5
             #pragma fragment LitFragment
             #pragma multi_compile_instancing
             #pragma multi_compile _ DEBUG_DISPLAY
@@ -95,6 +114,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             {
                 COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
+                float2 shadowPositionWS : TEXCOORD4;
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
@@ -105,6 +125,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings output = CommonLitVertex(input);
+                output.shadowPositionWS = TransformObjectToWorld(input.positionOS).xy;
                 output.color = input.color * _Color * unity_SpriteColor;
                 return output;
             }
@@ -112,7 +133,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             half4 LitFragment(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                half4 main = ReplaceSpriteColors(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv));
+                half4 main = ReplaceSpriteColors(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv), input.shadowPositionWS);
                 main *= input.color;
                 half4 mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv);
                 half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv));
@@ -184,6 +205,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
 
             HLSLPROGRAM
             #pragma vertex ForwardVertex
+            #pragma target 3.5
             #pragma fragment ForwardFragment
             #pragma multi_compile_instancing
             #pragma multi_compile _ DEBUG_DISPLAY
@@ -200,6 +222,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             {
                 COMMON_2D_OUTPUTS
                 half4 color : COLOR;
+                float2 shadowPositionWS : TEXCOORD4;
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/2DCommon.hlsl"
@@ -210,6 +233,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings output = CommonUnlitVertex(input);
+                output.shadowPositionWS = TransformObjectToWorld(input.positionOS).xy;
                 output.color = input.color * _Color * unity_SpriteColor;
                 return output;
             }
@@ -217,7 +241,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             half4 ForwardFragment(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                half4 main = ReplaceSpriteColors(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv));
+                half4 main = ReplaceSpriteColors(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv), input.shadowPositionWS);
                 return main * input.color;
             }
             ENDHLSL

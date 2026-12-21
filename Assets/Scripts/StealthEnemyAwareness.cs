@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 
 public partial class StealthEnemyAI
@@ -9,24 +10,34 @@ public partial class StealthEnemyAI
     [SerializeField] private Color detectionBarBackground = new Color(0.16f, 0.12f, 0.1f, 0.9f);
     [SerializeField] private Color detectionBarLowColor = new Color(1f, 0.85f, 0.25f);
     [SerializeField] private Color detectionBarHighColor = new Color(1f, 0.25f, 0.2f);
+    [SerializeField, Min(0f)] private float detectionBarPopupDuration = 0.08f;
+    [SerializeField, Range(1f, 1.5f)] private float detectionBarPopupPeakScale = 1.15f;
 
     private Transform detectionBarRoot;
     private SpriteRenderer detectionBarTrack;
     private SpriteRenderer detectionBarFill;
     private Sprite detectionBarSprite;
     private SpriteRenderer detectionBarOwnerSprite;
+    private Sequence detectionBarPopupTween;
 
     private void LateUpdate()
     {
         bool visible = showDetectionBar && Suspicion > 0f && CurrentState != State.Incapacitated;
         if (!visible)
         {
-            if (detectionBarRoot != null)
+            if (detectionBarRoot != null && detectionBarRoot.gameObject.activeSelf)
+            {
+                detectionBarPopupTween?.Kill();
+                detectionBarPopupTween = null;
                 detectionBarRoot.gameObject.SetActive(false);
+            }
             return;
         }
+        bool appearing = detectionBarRoot == null || !detectionBarRoot.gameObject.activeSelf;
         EnsureDetectionBar();
         detectionBarRoot.gameObject.SetActive(true);
+        if (appearing)
+            PlayDetectionBarPopup();
         detectionBarRoot.localPosition = detectionBarOffset;
         float pixelsPerUnit = detectionBarOwnerSprite != null && detectionBarOwnerSprite.sprite != null
             ? detectionBarOwnerSprite.sprite.pixelsPerUnit : 16f;
@@ -48,6 +59,23 @@ public partial class StealthEnemyAI
             detectionBarTrack.sortingOrder = detectionBarOwnerSprite.sortingOrder + 10;
             detectionBarFill.sortingOrder = detectionBarOwnerSprite.sortingOrder + 11;
         }
+    }
+
+    private void PlayDetectionBarPopup()
+    {
+        detectionBarPopupTween?.Kill();
+        detectionBarRoot.localScale = Vector3.zero;
+        float duration = detectionBarPopupDuration;
+        if (duration <= 0f)
+        {
+            detectionBarRoot.localScale = Vector3.one;
+            return;
+        }
+        detectionBarPopupTween = DOTween.Sequence()
+            .SetTarget(detectionBarRoot)
+            .Append(detectionBarRoot.DOScale(detectionBarPopupPeakScale, duration * 0.4f).SetEase(Ease.OutCubic))
+            .Append(detectionBarRoot.DOScale(Vector3.one, duration * 0.6f).SetEase(Ease.OutCubic))
+            .OnComplete(() => detectionBarPopupTween = null);
     }
 
     private void EnsureDetectionBar()

@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="52" result="Failed(Child)" total="52" passed="46" failed="6" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-21 01:31:10Z" end-time="2026-12-21 01:31:13Z" duration="3.0453571">
+  <test-suite type="TestSuite" id="1000" name="SecretGame" fullname="SecretGame" runstate="Runnable" testcasecount="69" result="Failed" site="Child" start-time="2026-12-21 01:31:10Z" end-time="2026-12-21 01:31:13Z" duration="3.045357" total="52" passed="46" failed="6" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1075" name="SecretGame.Tests.dll" fullname="C:/Users/jd/Github Repos/SecretGame/Library/ScriptAssemblies/SecretGame.Tests.dll" runstate="Runnable" testcasecount="69" result="Failed" site="Child" start-time="2026-12-21 01:31:10Z" end-time="2026-12-21 01:31:13Z" duration="2.988075" total="52" passed="46" failed="6" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="17424" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1019" name="StealthEnemyTests" fullname="StealthEnemyTests" classname="StealthEnemyTests" runstate="Runnable" testcasecount="52" result="Failed" site="Child" start-time="2026-12-21 01:31:10Z" end-time="2026-12-21 01:31:13Z" duration="2.981753" total="52" passed="46" failed="6" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1050" name="AlertedVisionWidensAndRecognizesFasterButWallsStillBlockSight" fullname="StealthEnemyTests.AlertedVisionWidensAndRecognizesFasterButWallsStillBlockSight" methodname="AlertedVisionWidensAndRecognizesFasterButWallsStillBlockSight" classname="StealthEnemyTests" runstate="Runnable" seed="1911422922" result="Passed" start-time="2026-12-21 01:23:13Z" end-time="2026-12-21 01:23:21Z" duration="7.922745" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 3 ms to complete
+Scanning - Process took 29 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1057" name="AllGuardDirectionsUseTheMatchingCone" fullname="StealthEnemyTests.AllGuardDirectionsUseTheMatchingCone" methodname="AllGuardDirectionsUseTheMatchingCone" classname="StealthEnemyTests" runstate="Runnable" seed="549279310" result="Passed" start-time="2026-12-21 01:23:21Z" end-time="2026-12-21 01:23:29Z" duration="7.385855" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 3 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1064" name="BlockedWaypointCooldownExpiresAndMovingWaypointClearsIt" fullname="StealthEnemyTests.BlockedWaypointCooldownExpiresAndMovingWaypointClearsIt" methodname="BlockedWaypointCooldownExpiresAndMovingWaypointClearsIt" classname="StealthEnemyTests" runstate="Runnable" seed="1733472228" result="Passed" start-time="2026-12-21 01:23:29Z" end-time="2026-12-21 01:23:37Z" duration="8.636170" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+Scanning - Process took 24 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1023" name="BothFrogSizesAreNoticedCarriedOnHeadAndReturnedToTheirOwnArea" fullname="StealthEnemyTests.BothFrogSizesAreNoticedCarriedOnHeadAndReturnedToTheirOwnArea" methodname="BothFrogSizesAreNoticedCarriedOnHeadAndReturnedToTheirOwnArea" classname="StealthEnemyTests" runstate="Runnable" seed="554026721" result="Failed" label="Error" start-time="2026-12-21 01:23:37Z" end-time="2026-12-21 01:23:45Z" duration="7.621972" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[System.NullReferenceException : Object reference not set to an instance of an object]]></message>
+            <stack-trace><![CDATA[  at StealthEnemyTests+<BothFrogSizesAreNoticedCarriedOnHeadAndReturnedToTheirOwnArea>d__17.MoveNext () [0x001b3] in C:\Users\jd\Github Repos\SecretGame\Assets\Tests\Editor\StealthEnemyTests.cs:265 
+  at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44 ]]></stack-trace>
+          </failure>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 32 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1042" name="ClosePlayersRaiseSuspicionFasterAndDetectionStartsChase" fullname="StealthEnemyTests.ClosePlayersRaiseSuspicionFasterAndDetectionStartsChase" methodname="ClosePlayersRaiseSuspicionFasterAndDetectionStartsChase" classname="StealthEnemyTests" runstate="Runnable" seed="588267042" result="Failed" start-time="2026-12-21 01:23:45Z" end-time="2026-12-21 01:23:52Z" duration="7.282625" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: Guarding
+  But was:  Suspicious
+]]></message>
+            <stack-trace><![CDATA[at StealthEnemyTests+<ClosePlayersRaiseSuspicionFasterAndDetectionStartsChase>d__37.MoveNext () [0x00104] in C:\Users\jd\Github Repos\SecretGame\Assets\Tests\Editor\StealthEnemyTests.cs:824
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Scanning - Process took 4 ms to complete
+Scanning - Process took 29 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1059" name="DenseFootprintNavigationPassesNarrowCorridorWithoutTouchingWalls" fullname="StealthEnemyTests.DenseFootprintNavigationPassesNarrowCorridorWithoutTouchingWalls" methodname="DenseFootprintNavigationPassesNarrowCorridorWithoutTouchingWalls" classname="StealthEnemyTests" runstate="Runnable" seed="1595790437" result="Passed" start-time="2026-12-21 01:23:52Z" end-time="2026-12-21 01:24:04Z" duration="11.489063" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 29 ms to complete
+Scanning - Process took 7 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1030" name="DestroyedCarrierLeavesFrogAliveAndDisabledGuardRestoresPhysics" fullname="StealthEnemyTests.DestroyedCarrierLeavesFrogAliveAndDisabledGuardRestoresPhysics" methodname="DestroyedCarrierLeavesFrogAliveAndDisabledGuardRestoresPhysics" classname="StealthEnemyTests" runstate="Runnable" seed="1865385672" result="Passed" start-time="2026-12-21 01:24:04Z" end-time="2026-12-21 01:24:12Z" duration="8.118171" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 29 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1029" name="DetectingPlayerInterruptsFrogRetrievalAndPutsItDown" fullname="StealthEnemyTests.DetectingPlayerInterruptsFrogRetrievalAndPutsItDown" methodname="DetectingPlayerInterruptsFrogRetrievalAndPutsItDown" classname="StealthEnemyTests" runstate="Runnable" seed="716652301" result="Passed" start-time="2026-12-21 01:24:12Z" end-time="2026-12-21 01:24:21Z" duration="8.901442" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 32 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1034" name="DetectionBarsShowIndependentProgressAndFadeAfterLeavingSight" fullname="StealthEnemyTests.DetectionBarsShowIndependentProgressAndFadeAfterLeavingSight" methodname="DetectionBarsShowIndependentProgressAndFadeAfterLeavingSight" classname="StealthEnemyTests" runstate="Runnable" seed="1147147092" result="Passed" start-time="2026-12-21 01:24:21Z" end-time="2026-12-21 01:24:30Z" duration="9.076385" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 33 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1070" name="DiveCanBeDodgedStopsAtWallsAndCanBeInterrupted" fullname="StealthEnemyTests.DiveCanBeDodgedStopsAtWallsAndCanBeInterrupted" methodname="DiveCanBeDodgedStopsAtWallsAndCanBeInterrupted" classname="StealthEnemyTests" runstate="Runnable" seed="69885812" result="Passed" start-time="2026-12-21 01:24:30Z" end-time="2026-12-21 01:24:39Z" duration="9.086308" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 35 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1069" name="DiveHitDropsHalfOnceAndLeavesOtherPlayersStackAlone" fullname="StealthEnemyTests.DiveHitDropsHalfOnceAndLeavesOtherPlayersStackAlone" methodname="DiveHitDropsHalfOnceAndLeavesOtherPlayersStackAlone" classname="StealthEnemyTests" runstate="Runnable" seed="947692191" result="Passed" start-time="2026-12-21 01:24:39Z" end-time="2026-12-21 01:24:48Z" duration="9.471744" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1066" name="DiveRequiresEstablishedPursuitAndResetsAfterLosingThePlayer" fullname="StealthEnemyTests.DiveRequiresEstablishedPursuitAndResetsAfterLosingThePlayer" methodname="DiveRequiresEstablishedPursuitAndResetsAfterLosingThePlayer" classname="StealthEnemyTests" runstate="Runnable" seed="691913034" result="Passed" start-time="2026-12-21 01:24:48Z" end-time="2026-12-21 01:24:57Z" duration="8.820506" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1067" name="DiveUsesFourClipsSlidesHoldsFinalFrameAndResumesWithCooldown" fullname="StealthEnemyTests.DiveUsesFourClipsSlidesHoldsFinalFrameAndResumesWithCooldown" methodname="DiveUsesFourClipsSlidesHoldsFinalFrameAndResumesWithCooldown" classname="StealthEnemyTests" runstate="Runnable" seed="1685140038" result="Passed" start-time="2026-12-21 01:24:57Z" end-time="2026-12-21 01:25:12Z" duration="15.029534" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1071" name="EnemyPrefabSharesPlayerAnimatorWithoutPlayerInput" fullname="StealthEnemyTests.EnemyPrefabSharesPlayerAnimatorWithoutPlayerInput" methodname="EnemyPrefabSharesPlayerAnimatorWithoutPlayerInput" classname="StealthEnemyTests" runstate="Runnable" seed="1932669511" result="Passed" start-time="2026-12-21 01:25:12Z" end-time="2026-12-21 01:25:19Z" duration="6.910693" asserts="0">
+          <properties />
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 33 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1047" name="EvidenceFreezesWhenHiddenAndSearchTimerWaitsForArrival" fullname="StealthEnemyTests.EvidenceFreezesWhenHiddenAndSearchTimerWaitsForArrival" methodname="EvidenceFreezesWhenHiddenAndSearchTimerWaitsForArrival" classname="StealthEnemyTests" runstate="Runnable" seed="149444969" result="Passed" start-time="2026-12-21 01:25:19Z" end-time="2026-12-21 01:25:31Z" duration="12.050783" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 29 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1060" name="FootprintNavigationClosesCorridorTooNarrowForTheCollider" fullname="StealthEnemyTests.FootprintNavigationClosesCorridorTooNarrowForTheCollider" methodname="FootprintNavigationClosesCorridorTooNarrowForTheCollider" classname="StealthEnemyTests" runstate="Runnable" seed="186813559" result="Passed" start-time="2026-12-21 01:25:31Z" end-time="2026-12-21 01:25:38Z" duration="7.180883" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+Scanning - Process took 7 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1025" name="FrogsInsideTheirAreaUnassignedOrHiddenAreNotRetrieved" fullname="StealthEnemyTests.FrogsInsideTheirAreaUnassignedOrHiddenAreNotRetrieved" methodname="FrogsInsideTheirAreaUnassignedOrHiddenAreNotRetrieved" classname="StealthEnemyTests" runstate="Runnable" seed="827951365" result="Passed" start-time="2026-12-21 01:25:38Z" end-time="2026-12-21 01:25:46Z" duration="7.104276" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1035" name="FullDetectionDecaysThroughSearchAndReturnInsteadOfResetting" fullname="StealthEnemyTests.FullDetectionDecaysThroughSearchAndReturnInsteadOfResetting" methodname="FullDetectionDecaysThroughSearchAndReturnInsteadOfResetting" classname="StealthEnemyTests" runstate="Runnable" seed="2029194821" result="Passed" start-time="2026-12-21 01:25:46Z" end-time="2026-12-21 01:25:55Z" duration="9.670329" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1021" name="GuardReturnsToPickupSpotChecksForMoreFrogsThenResumesWork" fullname="StealthEnemyTests.GuardReturnsToPickupSpotChecksForMoreFrogsThenResumesWork" methodname="GuardReturnsToPickupSpotChecksForMoreFrogsThenResumesWork" classname="StealthEnemyTests" runstate="Runnable" seed="1587273942" result="Passed" start-time="2026-12-21 01:25:55Z" end-time="2026-12-21 01:26:07Z" duration="11.486007" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1038" name="HiddenPlayerReportStartsInvestigationWithoutInventingSightings" fullname="StealthEnemyTests.HiddenPlayerReportStartsInvestigationWithoutInventingSightings" methodname="HiddenPlayerReportStartsInvestigationWithoutInventingSightings" classname="StealthEnemyTests" runstate="Runnable" seed="381758675" result="Passed" start-time="2026-12-21 01:26:07Z" end-time="2026-12-21 01:26:14Z" duration="7.329112" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1026" name="IncapacitationFreezesEverythingThenSearchesLocallyAndRecovers" fullname="StealthEnemyTests.IncapacitationFreezesEverythingThenSearchesLocallyAndRecovers" methodname="IncapacitationFreezesEverythingThenSearchesLocallyAndRecovers" classname="StealthEnemyTests" runstate="Runnable" seed="220830319" result="Failed" start-time="2026-12-21 01:26:14Z" end-time="2026-12-21 01:26:21Z" duration="7.009965" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: False
+  But was:  True
+]]></message>
+            <stack-trace><![CDATA[at StealthEnemyTests+<IncapacitationFreezesEverythingThenSearchesLocallyAndRecovers>d__20.MoveNext () [0x00149] in C:\Users\jd\Github Repos\SecretGame\Assets\Tests\Editor\StealthEnemyTests.cs:353
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1027" name="IncapacitationInterruptsChaseAndSoundsCannotInterruptIt" fullname="StealthEnemyTests.IncapacitationInterruptsChaseAndSoundsCannotInterruptIt" methodname="IncapacitationInterruptsChaseAndSoundsCannotInterruptIt" classname="StealthEnemyTests" runstate="Runnable" seed="2130902097" result="Passed" start-time="2026-12-21 01:26:21Z" end-time="2026-12-21 01:26:29Z" duration="7.708308" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1028" name="IncapacitationPutsDownCarriedFrogAndRecoveryDoesNotKeepIt" fullname="StealthEnemyTests.IncapacitationPutsDownCarriedFrogAndRecoveryDoesNotKeepIt" methodname="IncapacitationPutsDownCarriedFrogAndRecoveryDoesNotKeepIt" classname="StealthEnemyTests" runstate="Runnable" seed="896023507" result="Passed" start-time="2026-12-21 01:26:29Z" end-time="2026-12-21 01:26:37Z" duration="8.253013" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1068" name="MissedDiveReacquiresPlayerBehindAndResumesPursuit" fullname="StealthEnemyTests.MissedDiveReacquiresPlayerBehindAndResumesPursuit" methodname="MissedDiveReacquiresPlayerBehindAndResumesPursuit" classname="StealthEnemyTests" runstate="Runnable" seed="337553786" result="Passed" start-time="2026-12-21 01:26:37Z" end-time="2026-12-21 01:26:47Z" duration="9.510683" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1056" name="MissingTargetLeavesEvidenceAndSolidObstaclesStopMovement" fullname="StealthEnemyTests.MissingTargetLeavesEvidenceAndSolidObstaclesStopMovement" methodname="MissingTargetLeavesEvidenceAndSolidObstaclesStopMovement" classname="StealthEnemyTests" runstate="Runnable" seed="1896120706" result="Passed" start-time="2026-12-21 01:26:47Z" end-time="2026-12-21 01:26:55Z" duration="8.820577" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1032" name="MovingPlayerRepathsWithoutRestartingWalkAnimation" fullname="StealthEnemyTests.MovingPlayerRepathsWithoutRestartingWalkAnimation" methodname="MovingPlayerRepathsWithoutRestartingWalkAnimation" classname="StealthEnemyTests" runstate="Runnable" seed="88073870" result="Passed" start-time="2026-12-21 01:26:55Z" end-time="2026-12-21 01:27:05Z" duration="9.813422" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 30 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1020" name="PatrolCanWalkThroughAFrogWithoutPushingIt" fullname="StealthEnemyTests.PatrolCanWalkThroughAFrogWithoutPushingIt" methodname="PatrolCanWalkThroughAFrogWithoutPushingIt" classname="StealthEnemyTests" runstate="Runnable" seed="372931247" result="Passed" start-time="2026-12-21 01:27:05Z" end-time="2026-12-21 01:27:15Z" duration="9.553258" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 30 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1058" name="PatrolFindsARouteAroundObstacleLayerWall" fullname="StealthEnemyTests.PatrolFindsARouteAroundObstacleLayerWall" methodname="PatrolFindsARouteAroundObstacleLayerWall" classname="StealthEnemyTests" runstate="Runnable" seed="294225866" result="Passed" start-time="2026-12-21 01:27:15Z" end-time="2026-12-21 01:27:26Z" duration="11.384861" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1055" name="PatrolLoopsPausesAndKeepsVisionAndAnimatorCardinal" fullname="StealthEnemyTests.PatrolLoopsPausesAndKeepsVisionAndAnimatorCardinal" methodname="PatrolLoopsPausesAndKeepsVisionAndAnimatorCardinal" classname="StealthEnemyTests" runstate="Runnable" seed="2095230007" result="Passed" start-time="2026-12-21 01:27:26Z" end-time="2026-12-21 01:27:35Z" duration="8.285404" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 33 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1063" name="PatrolSkipsPhysicallyBlockedWaypointWhenGraphHasNotBeenUpdated" fullname="StealthEnemyTests.PatrolSkipsPhysicallyBlockedWaypointWhenGraphHasNotBeenUpdated" methodname="PatrolSkipsPhysicallyBlockedWaypointWhenGraphHasNotBeenUpdated" classname="StealthEnemyTests" runstate="Runnable" seed="1399607781" result="Passed" start-time="2026-12-21 01:27:35Z" end-time="2026-12-21 01:27:45Z" duration="10.431386" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1061" name="PatrolUsesNearbyWalkableEndpointThenContinuesToNextWaypoint" fullname="StealthEnemyTests.PatrolUsesNearbyWalkableEndpointThenContinuesToNextWaypoint" methodname="PatrolUsesNearbyWalkableEndpointThenContinuesToNextWaypoint" classname="StealthEnemyTests" runstate="Runnable" seed="474865046" result="Passed" start-time="2026-12-21 01:27:45Z" end-time="2026-12-21 01:27:57Z" duration="11.625788" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+Scanning - Process took 26 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1043" name="PrefabDetectionStartsPursuitWithinHalfASecondAtMidRange" fullname="StealthEnemyTests.PrefabDetectionStartsPursuitWithinHalfASecondAtMidRange" methodname="PrefabDetectionStartsPursuitWithinHalfASecondAtMidRange" classname="StealthEnemyTests" runstate="Runnable" seed="1184121728" result="Failed" start-time="2026-12-21 01:27:57Z" end-time="2026-12-21 01:28:05Z" duration="8.099078" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: Chasing
+  But was:  Suspicious
+]]></message>
+            <stack-trace><![CDATA[at StealthEnemyTests+<PrefabDetectionStartsPursuitWithinHalfASecondAtMidRange>d__38.MoveNext () [0x0010a] in C:\Users\jd\Github Repos\SecretGame\Assets\Tests\Editor\StealthEnemyTests.cs:850
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 29 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1044" name="PursuitKeepsKnownPlayerInSightBehindEnemyButWallsStillBlock" fullname="StealthEnemyTests.PursuitKeepsKnownPlayerInSightBehindEnemyButWallsStillBlock" methodname="PursuitKeepsKnownPlayerInSightBehindEnemyButWallsStillBlock" classname="StealthEnemyTests" runstate="Runnable" seed="1378755328" result="Passed" start-time="2026-12-21 01:28:05Z" end-time="2026-12-21 01:28:13Z" duration="7.881952" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1033" name="ReachingPlayerStillStopsTheWalkAnimation" fullname="StealthEnemyTests.ReachingPlayerStillStopsTheWalkAnimation" methodname="ReachingPlayerStillStopsTheWalkAnimation" classname="StealthEnemyTests" runstate="Runnable" seed="1116858302" result="Passed" start-time="2026-12-21 01:28:13Z" end-time="2026-12-21 01:28:22Z" duration="9.269990" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1041" name="RepeatedTeamCallsDoNotRestartAnUnchangedInvestigation" fullname="StealthEnemyTests.RepeatedTeamCallsDoNotRestartAnUnchangedInvestigation" methodname="RepeatedTeamCallsDoNotRestartAnUnchangedInvestigation" classname="StealthEnemyTests" runstate="Runnable" seed="1608262746" result="Passed" start-time="2026-12-21 01:28:22Z" end-time="2026-12-21 01:28:31Z" duration="8.938854" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 32 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1062" name="SearchCanFinishAtProjectedLastKnownPositionAndReturnHome" fullname="StealthEnemyTests.SearchCanFinishAtProjectedLastKnownPositionAndReturnHome" methodname="SearchCanFinishAtProjectedLastKnownPositionAndReturnHome" classname="StealthEnemyTests" runstate="Runnable" seed="1871169038" result="Passed" start-time="2026-12-21 01:28:31Z" end-time="2026-12-21 01:28:42Z" duration="11.082630" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+Scanning - Process took 25 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1052" name="SearchChoosesReachableDistinctPointsAndScansCardinalDirections" fullname="StealthEnemyTests.SearchChoosesReachableDistinctPointsAndScansCardinalDirections" methodname="SearchChoosesReachableDistinctPointsAndScansCardinalDirections" classname="StealthEnemyTests" runstate="Runnable" seed="1170807676" result="Passed" start-time="2026-12-21 01:28:42Z" end-time="2026-12-21 01:28:53Z" duration="11.211492" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 28 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1053" name="SearchFavorsReachablePositionsBehindNearbyCover" fullname="StealthEnemyTests.SearchFavorsReachablePositionsBehindNearbyCover" methodname="SearchFavorsReachablePositionsBehindNearbyCover" classname="StealthEnemyTests" runstate="Runnable" seed="270426923" result="Passed" start-time="2026-12-21 01:28:53Z" end-time="2026-12-21 01:29:03Z" duration="9.565307" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 3 ms to complete
+Scanning - Process took 31 ms to complete
+Scanning - Process took 26 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1051" name="SearchingRequiresVisibleRecognitionBeforeChasingAgain" fullname="StealthEnemyTests.SearchingRequiresVisibleRecognitionBeforeChasingAgain" methodname="SearchingRequiresVisibleRecognitionBeforeChasingAgain" classname="StealthEnemyTests" runstate="Runnable" seed="1931126805" result="Passed" start-time="2026-12-21 01:29:03Z" end-time="2026-12-21 01:29:11Z" duration="8.683403" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 30 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1049" name="SearchReturnsToPatrolAndAlertnessEventuallyExpires" fullname="StealthEnemyTests.SearchReturnsToPatrolAndAlertnessEventuallyExpires" methodname="SearchReturnsToPatrolAndAlertnessEventuallyExpires" classname="StealthEnemyTests" runstate="Runnable" seed="200939170" result="Failed" start-time="2026-12-21 01:29:11Z" end-time="2026-12-21 01:29:19Z" duration="8.004400" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: Chasing
+  But was:  Suspicious
+]]></message>
+            <stack-trace><![CDATA[at StealthEnemyTests+<SearchReturnsToPatrolAndAlertnessEventuallyExpires>d__44.MoveNext () [0x0011c] in C:\Users\jd\Github Repos\SecretGame\Assets\Tests\Editor\StealthEnemyTests.cs:1012
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 30 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1048" name="SeeingPlayerAgainRestartsLostSightGrace" fullname="StealthEnemyTests.SeeingPlayerAgainRestartsLostSightGrace" methodname="SeeingPlayerAgainRestartsLostSightGrace" classname="StealthEnemyTests" runstate="Runnable" seed="1647241594" result="Passed" start-time="2026-12-21 01:29:19Z" end-time="2026-12-21 01:29:28Z" duration="8.738286" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 3 ms to complete
+Scanning - Process took 34 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1046" name="SightRejectsBehindPeripheryRangeAndWallsButIgnoresTriggers" fullname="StealthEnemyTests.SightRejectsBehindPeripheryRangeAndWallsButIgnoresTriggers" methodname="SightRejectsBehindPeripheryRangeAndWallsButIgnoresTriggers" classname="StealthEnemyTests" runstate="Runnable" seed="139503127" result="Failed" start-time="2026-12-21 01:29:28Z" end-time="2026-12-21 01:29:36Z" duration="7.616293" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected: 0
+  But was:  0.112727202f
+]]></message>
+            <stack-trace><![CDATA[at StealthEnemyTests+<SightRejectsBehindPeripheryRangeAndWallsButIgnoresTriggers>d__41.MoveNext () [0x00241] in C:\Users\jd\Github Repos\SecretGame\Assets\Tests\Editor\StealthEnemyTests.cs:921
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Scanning - Process took 3 ms to complete
+Scanning - Process took 33 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1022" name="SoundHookInvestigatesLooksAroundAndResumesWork" fullname="StealthEnemyTests.SoundHookInvestigatesLooksAroundAndResumesWork" methodname="SoundHookInvestigatesLooksAroundAndResumesWork" classname="StealthEnemyTests" runstate="Runnable" seed="1679972701" result="Passed" start-time="2026-12-21 01:29:36Z" end-time="2026-12-21 01:29:45Z" duration="9.104118" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 30 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1036" name="SuspiciousEnemyPausesInvestigatesObservedPositionAndCanFullyDetect" fullname="StealthEnemyTests.SuspiciousEnemyPausesInvestigatesObservedPositionAndCanFullyDetect" methodname="SuspiciousEnemyPausesInvestigatesObservedPositionAndCanFullyDetect" classname="StealthEnemyTests" runstate="Runnable" seed="65632566" result="Passed" start-time="2026-12-21 01:29:45Z" end-time="2026-12-21 01:29:58Z" duration="12.568301" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 35 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1037" name="SuspiciousGuardRecognizesReportedPlayerQuicklyBeforeJoiningPursuit" fullname="StealthEnemyTests.SuspiciousGuardRecognizesReportedPlayerQuicklyBeforeJoiningPursuit" methodname="SuspiciousGuardRecognizesReportedPlayerQuicklyBeforeJoiningPursuit" classname="StealthEnemyTests" runstate="Runnable" seed="916272042" result="Passed" start-time="2026-12-21 01:29:58Z" end-time="2026-12-21 01:30:10Z" duration="12.324983" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1039" name="TeamAlertsRespectWallsRangeAndIncapacitation" fullname="StealthEnemyTests.TeamAlertsRespectWallsRangeAndIncapacitation" methodname="TeamAlertsRespectWallsRangeAndIncapacitation" classname="StealthEnemyTests" runstate="Runnable" seed="820006970" result="Passed" start-time="2026-12-21 01:30:10Z" end-time="2026-12-21 01:30:17Z" duration="7.413901" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 30 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1040" name="TeamReportDoesNotCombineSuspicionFromDifferentPlayers" fullname="StealthEnemyTests.TeamReportDoesNotCombineSuspicionFromDifferentPlayers" methodname="TeamReportDoesNotCombineSuspicionFromDifferentPlayers" classname="StealthEnemyTests" runstate="Runnable" seed="147912286" result="Passed" start-time="2026-12-21 01:30:17Z" end-time="2026-12-21 01:30:26Z" duration="8.385151" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 33 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1024" name="TwoGuardsCannotReserveTheSameFrog" fullname="StealthEnemyTests.TwoGuardsCannotReserveTheSameFrog" methodname="TwoGuardsCannotReserveTheSameFrog" classname="StealthEnemyTests" runstate="Runnable" seed="1546091087" result="Passed" start-time="2026-12-21 01:30:26Z" end-time="2026-12-21 01:30:34Z" duration="8.153265" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 32 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1065" name="UnreachableDestinationDoesNotFallBackToStraightLineMovement" fullname="StealthEnemyTests.UnreachableDestinationDoesNotFallBackToStraightLineMovement" methodname="UnreachableDestinationDoesNotFallBackToStraightLineMovement" classname="StealthEnemyTests" runstate="Runnable" seed="1624269623" result="Passed" start-time="2026-12-21 01:30:34Z" end-time="2026-12-21 01:30:42Z" duration="8.392976" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 35 ms to complete
+Scanning - Process took 31 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1031" name="UnreachableHabitatDoesNotTeleportTheFrogThroughAWall" fullname="StealthEnemyTests.UnreachableHabitatDoesNotTeleportTheFrogThroughAWall" methodname="UnreachableHabitatDoesNotTeleportTheFrogThroughAWall" classname="StealthEnemyTests" runstate="Runnable" seed="350656520" result="Passed" start-time="2026-12-21 01:30:42Z" end-time="2026-12-21 01:30:53Z" duration="11.117991" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 33 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1054" name="UnreachableLastKnownPositionUsesSeparateInvestigationTimeout" fullname="StealthEnemyTests.UnreachableLastKnownPositionUsesSeparateInvestigationTimeout" methodname="UnreachableLastKnownPositionUsesSeparateInvestigationTimeout" classname="StealthEnemyTests" runstate="Runnable" seed="1000325077" result="Passed" start-time="2026-12-21 01:30:53Z" end-time="2026-12-21 01:31:03Z" duration="9.197712" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 2 ms to complete
+Scanning - Process took 32 ms to complete
+Scanning - Process took 27 ms to complete
+]]></output>
+        </test-case>
+        <test-case id="1045" name="UnseenPursuitContinuesAlongObservedMovementWithoutUpdatingEvidence" fullname="StealthEnemyTests.UnseenPursuitContinuesAlongObservedMovementWithoutUpdatingEvidence" methodname="UnseenPursuitContinuesAlongObservedMovementWithoutUpdatingEvidence" classname="StealthEnemyTests" runstate="Runnable" seed="13229198" result="Passed" start-time="2026-12-21 01:31:03Z" end-time="2026-12-21 01:31:13Z" duration="10.051992" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Scanning - Process took 3 ms to complete
+Scanning - Process took 34 ms to complete
+Saving results to: Logs/TopDownMovementTests.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

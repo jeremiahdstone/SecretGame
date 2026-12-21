@@ -116,7 +116,9 @@ public partial class StealthEnemyAI
         EndDiveAnimation();
         diveCooldownRemaining = diveCooldown;
         CurrentState = State.Chasing;
-        if (trackedPlayer == null || !trackedPlayer.gameObject.activeInHierarchy || unseenTime >= lostSightGracePeriod)
+        // Give pursuit its full grace window after the committed attack and recovery.
+        unseenTime = 0f;
+        if (trackedPlayer == null || !trackedPlayer.gameObject.activeInHierarchy)
             BeginSearch();
         UpdateAnimator(Vector2.zero);
     }

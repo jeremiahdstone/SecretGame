@@ -60,6 +60,8 @@ public class Movement : MonoBehaviour
     public bool IsSprinting { get; private set; }
     public bool IsStunned => hitStunRemaining > 0f;
     public bool IsHitReacting => IsStunned || hitJoltRemaining > 0f;
+    public bool CanStartAttack => isActiveAndEnabled && !IsHitReacting &&
+        (attackRemaining > 0f || Time.time >= nextAttackTime);
     public float HitWobbleAngle => usingShakeSprite && shakeSprite != null
         ? Mathf.DeltaAngle(0f, shakeSprite.transform.localEulerAngles.z) : 0f;
     public float CurrentSpeed => walkSpeed * (IsSprinting ? sprintMultiplier : 1f);
@@ -155,6 +157,16 @@ public class Movement : MonoBehaviour
 
     private void ApplyTakedown()
     {
+        var nearest = FindTakedownTarget();
+        if (nearest != null)
+            nearest.Incapacitate();
+    }
+
+    /// <summary>The same eligible target used by attacks and their button prompt.</summary>
+    public StealthEnemyAI FindTakedownTarget()
+    {
+        if (!isActiveAndEnabled || IsHitReacting)
+            return null;
         StealthEnemyAI nearest = null;
         float nearestDistance = float.PositiveInfinity;
         foreach (var enemy in StealthEnemyAI.ActiveEnemies)
@@ -168,8 +180,7 @@ public class Movement : MonoBehaviour
                 nearestDistance = distance;
             }
         }
-        if (nearest != null)
-            nearest.Incapacitate();
+        return nearest;
     }
 
     /// <summary>Recoils, wobbles, and briefly stuns the player, cancelling the current attack.</summary>

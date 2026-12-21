@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -7,9 +8,109 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
 
 public class PlayerFrogCarryTests
 {
+    [UnityTest]
+    public IEnumerator FrogShadowHidesDuringPickupCarryAndDropThenReturnsOnLanding()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var carry = player.GetComponent<PlayerFrogCarry>();
+        foreach (string size in new[] { "SmallFrog", "LargeFrog" })
+        {
+            var frog = MakeFrog(origin + Vector2.right * 0.6f, size);
+            var shadow = frog.GetComponentInChildren<ShadowMaker>();
+            Assert.That(shadow, Is.Not.Null);
+            yield return null;
+            float groundedStrength = ShadowStrength(shadow);
+            Assert.That(groundedStrength, Is.GreaterThan(0f));
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+            Assert.That(ShadowStrength(shadow), Is.Zero);
+            yield return Ticks(20);
+            Assert.That(ShadowStrength(shadow), Is.Zero);
+            Assert.That(carry.TryDropBottom(), Is.True);
+            Assert.That(frog.IsDropping, Is.True);
+            Assert.That(ShadowStrength(shadow), Is.Zero);
+            yield return Ticks(20);
+            Assert.That(frog.IsCarried, Is.False);
+            Assert.That(ShadowStrength(shadow), Is.EqualTo(groundedStrength));
+            // Remove this size before testing the next nearest pickup.
+            frog.gameObject.SetActive(false);
+        }
+    }
+
+    private static float ShadowStrength(ShadowMaker shadow)
+    {
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        object stamp = typeof(ShadowMaker).GetProperty("Stamp", fields).GetValue(shadow);
+        return (float)stamp.GetType().GetField("Strength", fields).GetValue(stamp);
+    }
+
+    [UnityTest]
+    public IEnumerator TilemapFadeOnlyAffectsCoveredTilesAndRestoresColorLocks()
+    {
+        // This fixture's setup enters Play Mode and pairs this player's existing actions.
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin + Vector2.up * 0.3f);
+        var gridObject = new GameObject("Fade Test Grid", typeof(Grid));
+        gridObject.transform.SetParent(root.transform);
+        gridObject.transform.position = origin;
+        gridObject.GetComponent<Grid>().cellSize = Vector3.one * 3f;
+        var instance = new GameObject("Fade Test Map", typeof(Tilemap), typeof(TilemapRenderer));
+        instance.transform.SetParent(gridObject.transform, false);
+        var map = instance.GetComponent<Tilemap>();
+        map.tileAnchor = Vector3.zero;
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        texture.SetPixels(Enumerable.Repeat(Color.white, 4).ToArray());
+        texture.Apply();
+        var sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.one * 0.5f, 1f);
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        tile.sprite = sprite;
+        var original = new Color(0.8f, 0.9f, 1f, 0.8f);
+        TileFlags flags = TileFlags.LockColor | TileFlags.LockTransform;
+        try
+        {
+            foreach (var cell in new[] { Vector3Int.zero, Vector3Int.right })
+            {
+                map.SetTile(cell, tile);
+                map.SetTileFlags(cell, TileFlags.None);
+                map.SetColor(cell, original);
+                map.SetTileFlags(cell, flags);
+            }
+            var fade = instance.AddComponent<TilemapFoliageFade>();
+            var settings = new SerializedObject(fade);
+            settings.FindProperty("fadeDuration").floatValue = 0f;
+            settings.FindProperty("fadedOpacity").floatValue = 0.7f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            yield return Ticks(3);
+            Assert.That(map.GetColor(Vector3Int.zero).a, Is.EqualTo(original.a * 0.7f).Within(0.001f));
+            Assert.That(map.GetColor(Vector3Int.right), Is.EqualTo(original));
+            Assert.That(map.GetTileFlags(Vector3Int.zero), Is.EqualTo(flags));
+            var away = origin + Vector2.down * 3f;
+            player.transform.position = away;
+            player.GetComponent<Rigidbody2D>().position = away;
+            yield return Ticks(3);
+            Assert.That(map.GetColor(Vector3Int.zero), Is.EqualTo(original));
+            var behind = origin + Vector2.up * 0.3f;
+            player.transform.position = behind;
+            player.GetComponent<Rigidbody2D>().position = behind;
+            yield return Ticks(3);
+            Assert.That(map.GetColor(Vector3Int.zero).a, Is.LessThan(original.a));
+            fade.enabled = false;
+            Assert.That(map.GetColor(Vector3Int.zero), Is.EqualTo(original));
+            Assert.That(map.GetTileFlags(Vector3Int.zero), Is.EqualTo(flags));
+        }
+        finally
+        {
+            Object.Destroy(instance);
+            Object.Destroy(tile);
+            Object.Destroy(sprite);
+            Object.Destroy(texture);
+        }
+    }
+
     private GameObject root;
     private Keyboard keyboard;
     private Mouse mouse;
@@ -92,6 +193,99 @@ public class PlayerFrogCarryTests
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         yield return null;
         yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator PickupPromptTracksRangeWallsCarryAndPlayerInput()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var prompts = player.GetComponent<PlayerInteractionPrompts>();
+        Assert.That(prompts, Is.Not.Null);
+        var frog = MakeFrog(origin + Vector2.right * 2f);
+        yield return null;
+        yield return null;
+        Assert.That(prompts.PickupTarget, Is.Null);
+
+        frog.GetComponent<Rigidbody2D>().position = origin + Vector2.right * 0.8f;
+        frog.transform.position = origin + Vector2.right * 0.8f;
+        Physics2D.SyncTransforms();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.PickupTarget, Is.SameAs(frog));
+        var icon = player.transform.Find("Pickup Prompt").GetComponent<SpriteRenderer>();
+        Assert.That(icon.sprite.name, Is.EqualTo("controller_ps_0"));
+        Assert.That(icon.gameObject.activeSelf, Is.True);
+
+        var wall = new GameObject("Prompt Wall");
+        wall.transform.SetParent(root.transform);
+        wall.transform.position = origin + Vector2.right * 0.4f;
+        wall.AddComponent<BoxCollider2D>().size = new Vector2(0.1f, 1f);
+        Physics2D.SyncTransforms();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.PickupTarget, Is.Null);
+        Assert.That(icon.gameObject.activeSelf, Is.False);
+        wall.SetActive(false);
+        Physics2D.SyncTransforms();
+
+        player.DeactivateInput();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.PickupTarget, Is.Null);
+        player.ActivateInput();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.PickupTarget, Is.SameAs(frog));
+        Assert.That(player.GetComponent<PlayerFrogCarry>().TryPickUpNearest(), Is.True);
+        yield return null;
+        yield return null;
+        Assert.That(prompts.PickupTarget, Is.Null);
+        Assert.That(icon.gameObject.activeSelf, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator TakedownPromptRequiresRearPositionAndHidesAfterIncapacitation()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Enemies/StealthEnemy.prefab");
+        var enemy = Object.Instantiate(prefab, origin + Vector2.down * 0.7f,
+            Quaternion.identity, root.transform).GetComponent<StealthEnemyAI>();
+        // Isolate takedown eligibility from detection turning the guard toward the player.
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("visionRange").floatValue = 0.1f;
+        settings.FindProperty("closeVisionRange").floatValue = 0f;
+        settings.FindProperty("enableTeamwork").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var prompts = player.GetComponent<PlayerInteractionPrompts>();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.TakedownTarget, Is.SameAs(enemy));
+        var icon = player.transform.Find("Takedown Prompt").GetComponent<SpriteRenderer>();
+        Assert.That(icon.sprite.name, Is.EqualTo("controller_ps_218"));
+        Assert.That(icon.gameObject.activeSelf, Is.True);
+
+        // Put the guard behind the player: close enough, but the player faces away.
+        enemy.GetComponent<Rigidbody2D>().position = origin + Vector2.up * 0.7f;
+        enemy.transform.position = origin + Vector2.up * 0.7f;
+        Physics2D.SyncTransforms();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.TakedownTarget, Is.Null);
+        Assert.That(icon.gameObject.activeSelf, Is.False);
+
+        enemy.GetComponent<Rigidbody2D>().position = origin + Vector2.down * 0.7f;
+        enemy.transform.position = origin + Vector2.down * 0.7f;
+        Physics2D.SyncTransforms();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.TakedownTarget, Is.SameAs(enemy));
+        enemy.Incapacitate();
+        yield return null;
+        yield return null;
+        Assert.That(prompts.TakedownTarget, Is.Null);
+        Assert.That(icon.gameObject.activeSelf, Is.False);
     }
 
     [UnityTest]

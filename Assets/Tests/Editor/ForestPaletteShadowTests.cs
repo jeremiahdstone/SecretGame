@@ -1,0 +1,340 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+public class ForestPaletteShadowTests
+{
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SlicedShadowMaskUsesRendererSizeAndKeepsBordersUnstretched(bool vertical)
+    {
+        var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+        var pixels = new Color32[16];
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
+                pixels[y * 4 + x] = new Color32(255, 255, 255, (byte)((vertical ? y : x) * 85));
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        var sprite = Sprite.Create(texture, new Rect(0, 0, 4, 4), Vector2.zero, 1f,
+            0, SpriteMeshType.FullRect, Vector4.one);
+        var instance = new GameObject("Sliced Shadow", typeof(SpriteRenderer));
+        try
+        {
+            var renderer = instance.GetComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.drawMode = SpriteDrawMode.Sliced;
+            renderer.size = vertical ? new Vector2(4, 8) : new Vector2(8, 4);
+            var maker = instance.AddComponent<ShadowMaker>();
+            var capture = typeof(ShadowMaker).GetMethod("CaptureChanges", BindingFlags.NonPublic | BindingFlags.Instance);
+            capture.Invoke(maker, null);
+            Assert.That(capture.Invoke(maker, null), Is.False);
+            renderer.size *= 2f;
+            Assert.That(capture.Invoke(maker, null), Is.True, "Changing Size must rebuild the mask.");
+            renderer.size *= 0.5f;
+            object stamp = typeof(ShadowMaker).GetProperty("Stamp", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(maker);
+            var type = stamp.GetType();
+            var size = (Vector2)type.GetField("RendererSize", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(stamp);
+            int width = (int)size.x;
+            int height = (int)size.y;
+            var destination = new byte[width * height];
+            typeof(ForestPaletteShadow).GetMethod("StampSprite", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null,
+                new object[] { sprite, Matrix4x4.identity, 1f, destination, width, height, Vector2.zero, size,
+                    new Dictionary<Texture2D, Color32[]>(), SpriteDrawMode.Sliced, size });
+            byte[] expected = { 0, 85, 85, 85, 170, 170, 170, 255 };
+            for (int i = 0; i < expected.Length; i++)
+                Assert.That(destination[vertical ? i * width + 2 : 2 * width + i], Is.EqualTo(expected[i]),
+                    "Only the center should stretch; each outer border stays one pixel wide.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(texture);
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ShadowMakerHidesItsSourceAndRestoresPreviousRenderingState(bool initiallyHidden)
+    {
+        var instance = new GameObject("Shadow Maker Test", typeof(SpriteRenderer));
+        var renderer = instance.GetComponent<SpriteRenderer>();
+        renderer.forceRenderingOff = initiallyHidden;
+        try
+        {
+            var maker = instance.AddComponent<ShadowMaker>();
+            Assert.That(renderer.forceRenderingOff, Is.True);
+            var settings = new SerializedObject(maker);
+            Assert.That(settings.FindProperty("darkPalette").objectReferenceValue,
+                Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat")));
+            maker.enabled = false;
+            Assert.That(renderer.forceRenderingOff, Is.EqualTo(initiallyHidden));
+        }
+        finally { Object.DestroyImmediate(instance); }
+    }
+
+    [Test]
+    public void ShadowMakerUsesSourcePivotTransformFlipsAndAlpha()
+    {
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        texture.SetPixels(Enumerable.Repeat(Color.white, 4).ToArray());
+        texture.Apply();
+        var sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
+        var instance = new GameObject("Placed Shadow", typeof(SpriteRenderer));
+        try
+        {
+            instance.transform.position = new Vector3(4f, 2f);
+            instance.transform.localScale = new Vector3(2f, 1f, 1f);
+            var renderer = instance.GetComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.flipX = true;
+            renderer.color = new Color(1f, 1f, 1f, 0.5f);
+            var maker = instance.AddComponent<ShadowMaker>();
+            var property = typeof(ShadowMaker).GetProperty("Stamp", BindingFlags.Instance | BindingFlags.NonPublic);
+            object stamp = property.GetValue(maker);
+            var type = stamp.GetType();
+            var matrix = (Matrix4x4)type.GetField("Matrix", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp);
+            Assert.That(Vector3.Distance(matrix.MultiplyPoint3x4(Vector3.zero), new Vector3(4f, 2f)), Is.LessThan(0.001f));
+            Assert.That(Vector3.Distance(matrix.MultiplyPoint3x4(new Vector3(2f, 2f)), new Vector3(0f, 4f)), Is.LessThan(0.001f));
+            Assert.That(type.GetField("Strength", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp), Is.EqualTo(0.5f));
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(texture);
+        }
+    }
+
+    [Test]
+    public void FoliageFadeOverlapIgnoresTransparentPaddingAndSupportsFlippedTiles()
+    {
+        var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+        var pixels = new Color32[16];
+        pixels[10] = new Color32(255, 255, 255, 255);
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        var sprite = Sprite.Create(texture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f,
+            2f, 0, SpriteMeshType.FullRect);
+        try
+        {
+            var overlap = typeof(TreeFoliageFade).GetMethod("VisibleSpriteOverlaps", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(overlap.Invoke(null, new object[] { sprite, Matrix4x4.identity,
+                new Bounds(new Vector3(-0.5f, -0.5f), Vector3.one * 0.2f) }), Is.False);
+            Assert.That(overlap.Invoke(null, new object[] { sprite, Matrix4x4.identity,
+                new Bounds(new Vector3(0.25f, 0.25f), Vector3.one * 0.2f) }), Is.True);
+            Assert.That(overlap.Invoke(null, new object[] { sprite, Matrix4x4.Scale(new Vector3(-1, 1, 1)),
+                new Bounds(new Vector3(-0.25f, 0.25f), Vector3.one * 0.2f) }), Is.True);
+        }
+        finally
+        {
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(texture);
+        }
+    }
+
+    [Test]
+    public void AddingTilemapShadowDirectlyAssignsPaletteAndProjectTilesetsAreReadable()
+    {
+        var instance = new GameObject("Direct Shadow Setup", typeof(Tilemap), typeof(TilemapRenderer));
+        try
+        {
+            var caster = instance.AddComponent<TilemapPaletteShadow>();
+            var settings = new SerializedObject(caster);
+            Assert.That(settings.FindProperty("darkPalette").objectReferenceValue,
+                Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat")));
+            foreach (string file in new[] { "HedgesTileset", "GroundTileset" })
+            {
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Tilesets/{file}.png");
+                Assert.That(texture.isReadable, Is.True, $"{file} must support palette shadow mask generation.");
+            }
+        }
+        finally { Object.DestroyImmediate(instance); }
+    }
+
+    [Test]
+    public void TilemapShadowsReusePaintedSpritesRespectOffsetAndRemoveErasedTiles()
+    {
+        var grid = new GameObject("Shadow Test Grid", typeof(Grid));
+        var instance = new GameObject("Shadow Test Tilemap", typeof(Tilemap), typeof(TilemapRenderer));
+        instance.transform.SetParent(grid.transform, false);
+        grid.transform.position = new Vector3(10f, 20f);
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        texture.SetPixels(Enumerable.Repeat(Color.white, 4).ToArray());
+        texture.Apply();
+        var sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.one * 0.5f, 1f);
+        var tile = ScriptableObject.CreateInstance<Tile>();
+        tile.sprite = sprite;
+        try
+        {
+            var tilemap = instance.GetComponent<Tilemap>();
+            tilemap.tileAnchor = new Vector3(0.5f, 0.5f);
+            var cell = new Vector3Int(2, 3, 0);
+            tilemap.SetTile(cell, tile);
+            tilemap.SetTileFlags(cell, TileFlags.None);
+            tilemap.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)));
+            var caster = instance.AddComponent<TilemapPaletteShadow>();
+            var settings = new SerializedObject(caster);
+            settings.FindProperty("localOffset").vector2Value = new Vector2(1f, -0.5f);
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var collect = typeof(TilemapPaletteShadow).GetMethod("CollectStamps", BindingFlags.Instance | BindingFlags.NonPublic);
+            var stamps = (System.Collections.IList)System.Activator.CreateInstance(collect.GetParameters()[0].ParameterType);
+            collect.Invoke(caster, new object[] { stamps });
+            Assert.That(stamps.Count, Is.EqualTo(1));
+            object stamp = stamps[0];
+            var stampType = stamp.GetType();
+            Assert.That(stampType.GetField("Sprite", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp), Is.SameAs(sprite));
+            var matrix = (Matrix4x4)stampType.GetField("Matrix", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp);
+            Assert.That(Vector3.Distance(matrix.MultiplyPoint3x4(Vector3.zero), new Vector3(13.5f, 23f)), Is.LessThan(0.001f));
+            Assert.That(matrix.MultiplyVector(Vector3.right).x, Is.EqualTo(-1f));
+            tilemap.SetTile(cell, null);
+            stamps.Clear();
+            collect.Invoke(caster, new object[] { stamps });
+            Assert.That(stamps.Count, Is.Zero);
+        }
+        finally
+        {
+            Object.DestroyImmediate(grid);
+            Object.DestroyImmediate(tile);
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(texture);
+        }
+    }
+
+    [Test]
+    public void SharedRendererExclusionsRemainUntilAllCastersReleaseThem()
+    {
+        var target = new GameObject("Excluded Sprite", typeof(SpriteRenderer));
+        var tileTarget = new GameObject("Excluded Tilemap", typeof(Tilemap), typeof(TilemapRenderer));
+        var first = new GameObject("First Exclusion");
+        var second = new GameObject("Second Exclusion");
+        first.SetActive(false);
+        second.SetActive(false);
+        var renderer = target.GetComponent<SpriteRenderer>();
+        var tileRenderer = tileTarget.GetComponent<TilemapRenderer>();
+        var properties = new MaterialPropertyBlock();
+        properties.SetFloat("_ReceivePaletteShadows", 1f);
+        properties.SetFloat("_TestPreservedValue", 0.5f);
+        renderer.SetPropertyBlock(properties);
+        tileRenderer.SetPropertyBlock(properties);
+        try
+        {
+            foreach (var instance in new[] { first, second })
+            {
+                var settings = new SerializedObject(instance.AddComponent<ForestPaletteShadow>());
+                var list = settings.FindProperty("excludedRenderers");
+                list.arraySize = 2;
+                list.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                list.GetArrayElementAtIndex(1).objectReferenceValue = tileRenderer;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                instance.SetActive(true);
+            }
+            first.SetActive(false);
+            foreach (Renderer excluded in new Renderer[] { renderer, tileRenderer })
+            {
+                excluded.GetPropertyBlock(properties);
+                Assert.That(properties.GetFloat("_ReceivePaletteShadows"), Is.Zero);
+                Assert.That(properties.GetFloat("_TestPreservedValue"), Is.EqualTo(0.5f));
+            }
+            second.SetActive(false);
+            foreach (Renderer excluded in new Renderer[] { renderer, tileRenderer })
+            {
+                excluded.GetPropertyBlock(properties);
+                Assert.That(properties.GetFloat("_ReceivePaletteShadows"), Is.EqualTo(1f));
+                Assert.That(properties.GetFloat("_TestPreservedValue"), Is.EqualTo(0.5f));
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(first);
+            Object.DestroyImmediate(second);
+            Object.DestroyImmediate(target);
+            Object.DestroyImmediate(tileTarget);
+        }
+    }
+
+    [Test]
+    public void ShadowMaskUsesSliceAlphaMovesWithTreeAndUnionsOverlaps()
+    {
+        var texture = new Texture2D(4, 2, TextureFormat.RGBA32, false);
+        var pixels = Enumerable.Repeat(new Color32(255, 255, 255, 255), 8).ToArray();
+        pixels[2].a = pixels[6].a = pixels[7].a = 0;
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        var sprite = Sprite.Create(texture, new Rect(2, 0, 2, 2), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
+        var instance = new GameObject("Shadow Mask Test");
+        instance.SetActive(false);
+        var shadow = instance.AddComponent<ForestPaletteShadow>();
+        try
+        {
+            var settings = new SerializedObject(shadow);
+            settings.FindProperty("shadowSprite").objectReferenceValue = sprite;
+            settings.FindProperty("strength").floatValue = 0.5f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var stamp = typeof(ForestPaletteShadow).GetMethod("Stamp", BindingFlags.NonPublic | BindingFlags.Instance);
+            var destination = new byte[16];
+            var sources = new Dictionary<Texture2D, Color32[]>();
+            object[] arguments = { destination, 4, 4, new Vector2(-2, -2), new Vector2(4, 4), sources };
+            stamp.Invoke(shadow, arguments);
+            Assert.That(destination[6], Is.EqualTo(128));
+            Assert.That(destination.Count(alpha => alpha > 0), Is.EqualTo(1),
+                "Transparent pixels and other sprites in the sheet must not cast shadows.");
+            stamp.Invoke(shadow, arguments);
+            Assert.That(destination[6], Is.EqualTo(128), "Overlaps must not darken twice.");
+            System.Array.Clear(destination, 0, destination.Length);
+            instance.transform.position = Vector3.right;
+            stamp.Invoke(shadow, arguments);
+            Assert.That(destination[7], Is.EqualTo(128));
+            Assert.That(destination[6], Is.Zero);
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(texture);
+        }
+    }
+
+    [Test]
+    public void PaletteShaderCompilesLitNormalsAndForwardPasses()
+    {
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/SpriteColorReplacer.shader");
+        Assert.That(shader, Is.Not.Null);
+        var material = new Material(shader);
+        try
+        {
+            for (int pass = 0; pass < material.passCount; pass++)
+                ShaderUtil.CompilePass(material, pass, true);
+            material.EnableKeyword("USE_SHAPE_LIGHT_TYPE_0");
+            ShaderUtil.CompilePass(material, 0, true);
+            material.EnableKeyword("DEBUG_DISPLAY");
+            ShaderUtil.CompilePass(material, 0, true);
+            ShaderUtil.CompilePass(material, material.FindPass("SpriteForward"), true);
+            Assert.That(ShaderUtil.ShaderHasError(shader), Is.False,
+                string.Join("\n", ShaderUtil.GetShaderMessages(shader).Select(message => message.message)));
+        }
+        finally { Object.DestroyImmediate(material); }
+    }
+
+    [TestCase("BigTree", "ForestProps-Spritesheet_18")]
+    [TestCase("LittleTree", "ForestProps-Spritesheet_19")]
+    public void TreePrefabsUseTheirShadowSpritesAndSharedDarkPalette(string tree, string sprite)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{tree}.prefab");
+        var settings = new SerializedObject(prefab.GetComponent<ForestPaletteShadow>());
+        Assert.That(settings.FindProperty("shadowSprite").objectReferenceValue.name, Is.EqualTo(sprite));
+        Assert.That(settings.FindProperty("darkPalette").objectReferenceValue,
+            Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat")));
+        Assert.That(settings.FindProperty("excludedRenderers").arraySize, Is.GreaterThan(0));
+        Assert.That(settings.FindProperty("excludedRenderers").GetArrayElementAtIndex(0).objectReferenceValue, Is.Not.Null);
+        var normal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/GreenForestColors.mat");
+        Assert.That(normal.GetFloat("_ReceivePaletteShadows"), Is.EqualTo(1f));
+        var dark = (Material)settings.FindProperty("darkPalette").objectReferenceValue;
+        Assert.That(dark.GetFloat("_ReceivePaletteShadows"), Is.Zero,
+            "Already-dark materials must not receive a second palette change.");
+    }
+}

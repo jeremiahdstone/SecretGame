@@ -45,6 +45,50 @@ public static class TopDownPlayerTestRunner
         }));
     }
 
+    [MenuItem("Tools/Top Down Player/Run Interaction Prompt Tests")]
+    public static void RunInteractionPromptTests()
+    {
+        runner.Execute(new ExecutionSettings(new Filter
+        {
+            testMode = TestMode.EditMode,
+            testNames = new[]
+            {
+                "PlayerFrogCarryTests.PickupPromptTracksRangeWallsCarryAndPlayerInput",
+                "PlayerFrogCarryTests.TakedownPromptRequiresRearPositionAndHidesAfterIncapacitation"
+            }
+        }));
+    }
+
+    [MenuItem("Tools/Forest Shadows/Run Palette Shadow Tests")]
+    public static void RunPaletteShadowTests()
+    {
+        runner.Execute(new ExecutionSettings(new Filter
+        {
+            testMode = TestMode.EditMode,
+            testNames = new[] { "ForestPaletteShadowTests" }
+        }));
+    }
+
+    [MenuItem("Tools/Forest Shadows/Run Tilemap Fade Test")]
+    public static void RunTilemapFadeTest()
+    {
+        runner.Execute(new ExecutionSettings(new Filter
+        {
+            testMode = TestMode.EditMode,
+            testNames = new[] { "PlayerFrogCarryTests.TilemapFadeOnlyAffectsCoveredTilesAndRestoresColorLocks" }
+        }));
+    }
+
+    [MenuItem("Tools/Forest Shadows/Run Frog Carry Shadow Test")]
+    public static void RunFrogCarryShadowTest()
+    {
+        runner.Execute(new ExecutionSettings(new Filter
+        {
+            testMode = TestMode.EditMode,
+            testNames = new[] { "PlayerFrogCarryTests.FrogShadowHidesDuringPickupCarryAndDropThenReturnsOnLanding" }
+        }));
+    }
+
     private class Results : ICallbacks
     {
         public void RunStarted(ITestAdaptor testsToRun) { }

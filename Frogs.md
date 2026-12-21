@@ -26,6 +26,22 @@ the remaining stack falls down into place. Holding either button does not repeat
 Pickup and drop checks respect solid walls. If no clear drop position is available,
 the stack stays intact. Controls belong to each player's own paired devices.
 
+The player prefab's **Player Interaction Prompts** component shows `controller_ps_0`
+above the nearest frog that player can pick up, and `controller_ps_218` above the
+nearest enemy they can incapacitate. Enemy prompts require the same rear position,
+facing, range, and clear path as the attack. Both icons can appear at once.
+Prompts hide when targets become unavailable, input is inactive, or the player is
+stunned. Icons use their authored sprite size at local scale (1, 1, 1) after the
+popup animation. Pickup prompts follow the frog's head anchor and its hop, rather
+than the full sprite rectangle. **Pickup Height Above Target** sets their gap
+(0.0625 units by default); **Height Above Target** sets the enemy prompt gap above
+its head anchor (also 0.0625). Both prompts pop to **Popup Peak Scale** (1.15), then
+settle to scale 1 over **Popup Duration** (0.08 seconds).
+These settings, **Pickup Icon**, and **Takedown Icon** can be changed on the player prefab. These temporary
+PlayStation icons do not change bindings or switch automatically with devices.
+Use **Tools > Top Down Player > Run Interaction Prompt Tests** to run just the two
+prompt checks, rather than the full enemy suite.
+
 Tune **Player Frog Carry** on the player prefab to change pickup radius, drop
 distance, and **Head Anchor**. The player's **anchorPoint** child supports the
 bottom frog; moving it adjusts the whole stack. **Head Offset** is used only when

@@ -554,7 +554,9 @@ public partial class StealthEnemyAI
 
     public bool CanBeTakenDown(Vector2 attackerPosition, Vector2 attackerFacing, float range, float rearAngle)
     {
-        if (!isActiveAndEnabled || CurrentState == State.Incapacitated || body == null)
+        // Pursuit includes committed dives and recovery; dodging behind is not a stealth takedown.
+        if (!isActiveAndEnabled || CurrentState == State.Incapacitated ||
+            CurrentState == State.Chasing || IsDiving || body == null)
             return false;
         Vector2 toAttacker = attackerPosition - body.position;
         if (toAttacker.sqrMagnitude > range * range || toAttacker.sqrMagnitude < 0.0001f)

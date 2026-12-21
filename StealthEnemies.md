@@ -20,7 +20,8 @@ Select an enemy and tune **Stealth Enemy AI** in the Inspector:
   strictly left/right/up/down direction as the animator, even during diagonal
   movement. Select the enemy to see its cone and patrol route in the Scene view.
 - **Near Detection Time** and **Far Detection Time** set how long full detection
-  takes. Detection time increases linearly with distance. Partial suspicion falls
+  takes (0.15 seconds nearby, 1 second at maximum range). Detection time increases
+  linearly with distance. Partial suspicion falls
   by **Suspicion Decay** per second when sight is lost. Suspicion must reach 100%
   before chasing starts; it is shown live in the Inspector in Play Mode.
 - At **Suspicious Threshold** (30%), the enemy pauses for **Suspicious Pause
@@ -81,9 +82,15 @@ can disable communication per enemy.
 
 After detection, the enemy follows this sequence:
 
-1. **Chasing:** pursue the visible player. **Lost Sight Grace Period** (2.5 seconds)
-   keeps pursuit active after losing sight while continuing toward the last observed position.
-   Seeing the player again resets the grace period. Hidden movement is never tracked.
+1. **Chasing:** pursue the visible player. A known target remains visible behind
+   the pursuing enemy when within range and unobstructed, including during dives
+   and recovery. Unaware guards retain their rear blind spot.
+   **Lost Sight Grace Period** (4 seconds) keeps pursuit active after losing sight.
+   **Pursuit Look Ahead Distance** (1.5 units) carries the chase past the last
+   sighting along the player's last observed movement, stopping the prediction at
+   walls. The enemy closes to **Arrival Distance** and scans on arrival instead
+   of stopping short at **Chase Stop Distance**. Seeing the player again resets
+   the grace period. Hidden movement is never tracked.
 2. **Searching, approaching:** path to the last known position, using **Search Speed**.
    The search countdown has not started yet. **Investigation Timeout** (20 seconds)
    limits attempts to reach an inaccessible or blocked last known position.
@@ -124,8 +131,10 @@ clip's authored frame rate. The final faceplant starts a decelerating slide usin
 **Dive Slide Speed** (3) and **Dive Slide Duration** (0.3 seconds), then holds that
 sprite while stationary for **Dive Recovery Duration** (0.8 seconds). Dive states
 have zero animator playback speed because the AI advances their time directly.
-On getting up, the enemy resumes chasing a visible player or searches its last
-known position if sight has been lost. **Dive Cooldown** (1.5 seconds) limits how
+On getting up, the enemy resumes pursuit with a fresh lost-sight grace period,
+so time spent committed to the dive does not consume the chance to chase again.
+A missing or disabled target starts a search at its last known position.
+**Dive Cooldown** (1.5 seconds) limits how
 soon it can dive again after recovering. Incapacitation interrupts the attack.
 
 Contact during the dive or slide knocks the top half of the hit player's frog
@@ -158,6 +167,12 @@ the animation and hit-delay timer, even during attack cooldown. The interrupted
 swing's pending hit is cancelled; each restarted swing applies at most one hit.
 Holding the action does not repeatedly restart it. **Attack Cooldown** still
 applies when starting an attack after the previous swing has finished.
+
+Enemies cannot be taken down while chasing, including the lost-sight grace period,
+dives, sliding, and dive recovery. The takedown button prompt follows the same
+rule. Eligibility is checked again when the swing lands, so an enemy that starts
+chasing during the windup cannot be incapacitated by that swing. Once pursuit
+ends, the usual rear position, facing, range, and wall checks apply again.
 
 While chasing, searching, returning, or cooling down, **Alerted Vision Angle**
 (150 degrees) and **Alerted Vision Range Multiplier** (1.2) widen perception.

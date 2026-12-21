@@ -72,6 +72,17 @@ public class PlayerFrogCarry : MonoBehaviour
         if (!isActiveAndEnabled || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
+        FrogWander nearest = FindPickupTarget();
+        if (nearest == null)
+            return false;
+        return PickUp(nearest);
+    }
+
+    /// <summary>The same eligible target used by pickup and its button prompt.</summary>
+    public FrogWander FindPickupTarget()
+    {
+        if (!isActiveAndEnabled || (movement != null && movement.IsStunned))
+            return null;
         FrogWander nearest = null;
         float distance = pickupRadius * pickupRadius;
         foreach (var frog in FrogWander.ActiveFrogs)
@@ -85,8 +96,11 @@ public class PlayerFrogCarry : MonoBehaviour
                 distance = candidateDistance;
             }
         }
-        if (nearest == null)
-            return false;
+        return nearest;
+    }
+
+    private bool PickUp(FrogWander nearest)
+    {
         var anchor = new GameObject($"Frog Stack {stack.Count + 1}").transform;
         anchor.SetParent(transform, false);
         anchor.position = stack.Count == 0 ? HeadSupportPosition : stack[stack.Count - 1].StackSupportPosition;
