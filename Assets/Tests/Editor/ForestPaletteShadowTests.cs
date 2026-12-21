@@ -176,7 +176,9 @@ public class ForestPaletteShadowTests
             var cell = new Vector3Int(2, 3, 0);
             tilemap.SetTile(cell, tile);
             tilemap.SetTileFlags(cell, TileFlags.None);
+            tilemap.SetColor(cell, new Color(1f, 1f, 1f, 0.5f));
             tilemap.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)));
+            instance.AddComponent<TilemapFoliageFade>();
             var caster = instance.AddComponent<TilemapPaletteShadow>();
             var settings = new SerializedObject(caster);
             settings.FindProperty("localOffset").vector2Value = new Vector2(1f, -0.5f);
@@ -188,6 +190,8 @@ public class ForestPaletteShadowTests
             object stamp = stamps[0];
             var stampType = stamp.GetType();
             Assert.That(stampType.GetField("Sprite", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp), Is.SameAs(sprite));
+            Assert.That(stampType.GetField("Strength", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp),
+                Is.EqualTo(0.5f), "Edit Mode shadows use the painted alpha before runtime fading initializes.");
             var matrix = (Matrix4x4)stampType.GetField("Matrix", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp);
             Assert.That(Vector3.Distance(matrix.MultiplyPoint3x4(Vector3.zero), new Vector3(13.5f, 23f)), Is.LessThan(0.001f));
             Assert.That(matrix.MultiplyVector(Vector3.right).x, Is.EqualTo(-1f));

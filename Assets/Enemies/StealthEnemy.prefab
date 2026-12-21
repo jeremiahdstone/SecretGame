@@ -261,6 +261,8 @@ MonoBehaviour:
   detectionBarBackground: {r: 0.05490196, g: 0.02745098, b: 0.105882354, a: 1}
   detectionBarLowColor: {r: 0.9764706, g: 0.7607843, b: 0.16862746, a: 1}
   detectionBarHighColor: {r: 0.9098039, g: 0.23137255, b: 0.23137255, a: 1}
+  detectionBarPopupDuration: 0.08
+  detectionBarPopupPeakScale: 1.15
   diveRange: 2.5
   divePursuitDelay: 0.35
   diveSpeed: 6
@@ -271,7 +273,7 @@ MonoBehaviour:
   soundLookDuration: 2
   shockedReaction: {fileID: 7400000, guid: c12bf109e0422664aae5f1ac4e130e4e, type: 2}
   questionReaction: {fileID: 7400000, guid: bc17a2871c5130147a670793d90f3dbd, type: 2}
-  reactionOffset: {x: 0, y: 0.35, z: 0}
+  reactionOffset: {x: 0, y: -0.1875, z: -0.02}
   retrieveEscapedFrogs: 1
   frogShockDuration: 1
   frogRecheckDuration: 3
@@ -342,7 +344,7 @@ Transform:
   m_GameObject: {fileID: 882937478300100002}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.375, z: 0}
+  m_LocalPosition: {x: 0, y: 0.0625, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

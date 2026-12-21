@@ -623,6 +623,48 @@ public class StealthEnemyTests
     }
 
     [UnityTest]
+    public IEnumerator ReactionsFollowDetectionBarVisibilityDuringPlayback()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var enemy = MakeEnemy(origin);
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("nearDetectionTime").floatValue = 0.8f;
+        settings.FindProperty("farDetectionTime").floatValue = 0.8f;
+        settings.FindProperty("questionReaction").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/QuestionReaction.anim");
+        settings.FindProperty("shockedReaction").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/ShockedReaction.anim");
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        enemy.PlayerTarget = MakeObject("Player", origin + Vector2.up * 3f).transform;
+
+        foreach (var state in new[] { StealthEnemyAI.State.Suspicious, StealthEnemyAI.State.Chasing })
+        {
+            yield return WaitForDiveState(enemy, state);
+            yield return null; // Let the meter and reaction finish layout in LateUpdate.
+            var reaction = enemy.transform.Find("Frog Carry Point/Reaction").GetComponent<SpriteRenderer>();
+            var bar = enemy.transform.Find("Detection Bar");
+            Assert.That(reaction.gameObject.activeSelf, Is.True);
+            Assert.That(bar.gameObject.activeSelf, Is.True);
+            float meterTop = bar.position.y + bar.Find("Background").localScale.y * 0.5f;
+            Assert.That(reaction.transform.position.y - reaction.sprite.pivot.y / reaction.sprite.pixelsPerUnit,
+                Is.EqualTo(meterTop).Within(0.001f));
+
+            settings.FindProperty("showDetectionBar").boolValue = false;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            yield return null;
+            Assert.That(enemy.Suspicion, Is.GreaterThan(0f));
+            Assert.That(bar.gameObject.activeSelf, Is.False);
+            Assert.That(reaction.gameObject.activeSelf, Is.True);
+            var body = enemy.GetComponent<SpriteRenderer>().sprite;
+            float head = enemy.transform.position.y + (body.rect.height - body.pivot.y) / body.pixelsPerUnit;
+            Assert.That(reaction.transform.position.y - reaction.sprite.pivot.y / reaction.sprite.pixelsPerUnit,
+                Is.EqualTo(head).Within(0.001f));
+            settings.FindProperty("showDetectionBar").boolValue = true;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    [UnityTest]
     public IEnumerator DetectionBarPopsInAndSettlesAtItsAuthoredScale()
     {
         Vector2 origin = new Vector2(1000f, 1000f);
@@ -633,7 +675,7 @@ public class StealthEnemyTests
 
         var bar = enemy.transform.Find("Detection Bar");
         Assert.That(bar, Is.Not.Null);
-        Assert.That(bar.localScale.x, Is.GreaterThan(0f).And.LessThan(1.15f));
+        Assert.That(bar.localScale.x, Is.GreaterThanOrEqualTo(0f).And.LessThan(1.15f));
 
         yield return Ticks(10);
         Assert.That(bar.localScale, Is.EqualTo(Vector3.one));

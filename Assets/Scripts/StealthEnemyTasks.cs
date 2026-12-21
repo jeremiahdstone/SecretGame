@@ -14,7 +14,8 @@ public partial class StealthEnemyAI
     [Header("Reaction animations")]
     [SerializeField] private AnimationClip shockedReaction;
     [SerializeField] private AnimationClip questionReaction;
-    [SerializeField] private Vector3 reactionOffset = new Vector3(0f, 0.35f, 0f);
+    [Tooltip("Offset above the visible detection meter or the enemy's head when the meter is hidden.")]
+    [SerializeField] private Vector3 reactionOffset = new Vector3(0f, 0f, -0.02f);
 
     [Header("Escaped frogs")]
     [SerializeField] private bool retrieveEscapedFrogs = true;
@@ -500,14 +501,13 @@ public partial class StealthEnemyAI
             EnsureFrogCarryPoint();
             reactionObject = new GameObject("Reaction");
             reactionObject.transform.SetParent(frogCarryPoint, false);
-            reactionObject.transform.localPosition = reactionOffset;
             var renderer = reactionObject.AddComponent<SpriteRenderer>();
             reactionRenderer = renderer;
-            var parentSprite = GetComponent<SpriteRenderer>();
-            if (parentSprite != null)
+            bodySprite = GetComponent<SpriteRenderer>();
+            if (bodySprite != null)
             {
-                renderer.sortingLayerID = parentSprite.sortingLayerID;
-                renderer.sortingOrder = parentSprite.sortingOrder + 2;
+                renderer.sortingLayerID = bodySprite.sortingLayerID;
+                renderer.sortingOrder = bodySprite.sortingOrder + 12;
             }
             var reactionAnimator = reactionObject.AddComponent<Animator>();
             reactionAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -541,6 +541,25 @@ public partial class StealthEnemyAI
         reactionPlayable.SetTime(reactionElapsed);
         reactionGraph.Evaluate(0f);
         reactionRenderer.flipX = facing.x < 0f;
+    }
+
+    private void PositionReaction()
+    {
+        Vector3 position = detectionBarOffset;
+        if (detectionBarRoot != null && detectionBarRoot.gameObject.activeSelf)
+            // Use the settled height so the popup doesn't bounce the reaction.
+            position.y += detectionBarTrack.transform.localScale.y * 0.5f;
+        else if (bodySprite != null && bodySprite.sprite != null)
+        {
+            var body = bodySprite.sprite;
+            position.y = (body.rect.height - body.pivot.y) / body.pixelsPerUnit;
+        }
+
+        // The reaction frames already include padding below the artwork.
+        var sprite = reactionRenderer.sprite;
+        if (sprite != null)
+            position.y += sprite.pivot.y / sprite.pixelsPerUnit;
+        reactionObject.transform.position = transform.TransformPoint(position + reactionOffset);
     }
 
     private void HideReaction()

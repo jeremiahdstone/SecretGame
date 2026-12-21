@@ -37,8 +37,8 @@ public static class FrogInteractionSetup
         var machine = controller.layers[0].stateMachine;
         var idle = machine.states.Single(state => state.state.name == "Idle").state;
         var walk = machine.states.Single(state => state.state.name == "Walk").state;
-        var holdingIdle = EnsureHoldingState(controller, machine, idle, "IdleHoldingFrogs", false);
-        var holdingWalk = EnsureHoldingState(controller, machine, walk, "WalkHoldingFrogs", true);
+        var holdingIdle = EnsureHoldingState(controller, machine, "IdleHoldingFrogs", false);
+        var holdingWalk = EnsureHoldingState(controller, machine, "WalkHoldingFrogs", true);
         var states = new[] { idle, walk, holdingIdle, holdingWalk };
         foreach (var from in states)
             foreach (var to in states)
@@ -112,22 +112,36 @@ public static class FrogInteractionSetup
     }
 
     private static AnimatorState EnsureHoldingState(AnimatorController controller, AnimatorStateMachine machine,
-        AnimatorState placeholder, string name, bool moving)
+        string name, bool moving)
     {
-        var existing = machine.states.FirstOrDefault(state => state.state.name == name).state;
-        if (existing != null)
-            return existing;
-        var state = machine.AddState(name, new Vector3(moving ? 500f : 250f, 220f));
-        // Independent blend trees provide dedicated slots for future carrying clips.
-        if (placeholder.motion is BlendTree tree)
+        var state = machine.states.FirstOrDefault(child => child.state.name == name).state;
+        if (state == null)
+            state = machine.AddState(name, new Vector3(moving ? 500f : 250f, 220f));
+        var tree = state.motion as BlendTree;
+        if (tree == null)
         {
-            var copy = UnityEngine.Object.Instantiate(tree);
-            copy.name = moving ? "Walk Holding Frogs Directions" : "Idle Holding Frogs Directions";
-            AssetDatabase.AddObjectToAsset(copy, controller);
-            state.motion = copy;
+            tree = new BlendTree();
+            AssetDatabase.AddObjectToAsset(tree, controller);
+            state.motion = tree;
         }
-        else
-            state.motion = placeholder.motion;
+        tree.name = moving ? "Walk Holding Frogs Directions" : "Idle Holding Frogs Directions";
+        tree.blendType = BlendTreeType.SimpleDirectional2D;
+        tree.blendParameter = "FacingX";
+        tree.blendParameterY = "FacingY";
+        tree.useAutomaticThresholds = false;
+        string[] directions = { "Forward", "Right", "Back", "Left" };
+        Vector2[] positions = { Vector2.down, Vector2.right, Vector2.up, Vector2.left };
+        var children = new ChildMotion[directions.Length];
+        for (int i = 0; i < directions.Length; i++)
+        {
+            string path = $"Assets/Player/Carry{(moving ? "Walk" : "Idle")}{directions[i]}.anim";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip == null)
+                throw new InvalidOperationException($"Missing carry animation: {path}");
+            children[i] = new ChildMotion { motion = clip, position = positions[i], timeScale = 1f };
+        }
+        tree.children = children;
+        EditorUtility.SetDirty(tree);
         state.speedParameter = "AnimationSpeed";
         state.speedParameterActive = moving;
         return state;

@@ -141,10 +141,10 @@ public class TilemapFoliageFade : MonoBehaviour
         tiles = updated;
     }
 
-    internal Color UnfadedColor(Vector3Int cell)
+    internal Color UnfadedColor(Vector3Int cell, Sprite sprite, Color currentColor)
     {
-        return tiles.TryGetValue(cell, out var tile) && tile.Sprite == tilemap.GetSprite(cell) &&
-            tile.Applied == tilemap.GetColor(cell) ? tile.Original : tilemap.GetColor(cell);
+        return tiles.TryGetValue(cell, out var tile) && tile.Sprite == sprite &&
+            tile.Applied == currentColor ? tile.Original : currentColor;
     }
 
     private void ApplyColor(Vector3Int cell, Color color)

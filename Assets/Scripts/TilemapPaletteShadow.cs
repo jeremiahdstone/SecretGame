@@ -102,13 +102,15 @@ public class TilemapPaletteShadow : MonoBehaviour
                 }
                 continue;
             }
+            Color color = tilemap.GetColor(cell);
+            if (foliageFade != null)
+                color = foliageFade.UnfadedColor(cell, sprite, color);
             stamps.Add(new ForestPaletteShadow.MaskStamp
             {
                 Sprite = sprite,
                 Matrix = offset * Matrix4x4.Translate(tilemap.GetCellCenterLocal(cell)) *
                     tilemap.orientationMatrix * tilemap.GetTransformMatrix(cell),
-                Strength = strength * tilemap.color.a *
-                    (foliageFade != null ? foliageFade.UnfadedColor(cell).a : tilemap.GetColor(cell).a)
+                Strength = strength * tilemap.color.a * color.a
             });
         }
     }

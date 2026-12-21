@@ -22,6 +22,13 @@ public partial class StealthEnemyAI
 
     private void LateUpdate()
     {
+        UpdateDetectionBar();
+        if (activeReaction != null)
+            PositionReaction();
+    }
+
+    private void UpdateDetectionBar()
+    {
         bool visible = showDetectionBar && Suspicion > 0f && CurrentState != State.Incapacitated;
         if (!visible)
         {
