@@ -2,8 +2,9 @@
 
 ## Simple sprite mask
 
-Put any mask sprite on a GameObject's **Sprite Renderer** and add **Shadow Maker**.
-Its sprite shape becomes the shadow exactly where it is placed; move, scale,
+Put a sprite on a GameObject's **Sprite Renderer** and add **Shadow Maker**.
+The sprite's alpha defines the shadow shape, so opaque pixels of any color cast
+the same shadow and transparent pixels leave the ground clear. Move, scale,
 rotate, or flip the GameObject to position the mask. The original sprite is hidden
 while the component is enabled. The existing dark forest palette is assigned
 automatically in the Editor. No tree, Tilemap, offset setup, or extra renderer is
@@ -17,10 +18,10 @@ Simple sprites continue to use their native dimensions and Transform scale.
 
 **Strength** controls the palette blend, and **Excluded Renderers** optionally
 keeps chosen renderers unaffected by all forest palette shadows. Affected surfaces
-use GreenForestColors with **Receive Forest Palette Shadows** enabled. The mask
-texture must have **Read/Write** enabled; the forest sheet is already configured.
+use GreenForestColors with **Receive Forest Palette Shadows** enabled.
+Shadow Maker can use textures with **Read/Write** disabled.
 Masks share the existing overlap behavior, so overlapping masks do not darken twice.
-Selecting the object shows its bounds even though the white sprite is hidden.
+Selecting the object shows its bounds while the source sprite is hidden.
 Disabling Shadow Maker removes its shadow and restores the sprite's original
 rendering state.
 
@@ -59,8 +60,9 @@ The CPU builds a shared mask only when a caster changes; the palette shader samp
 it in world space, so it does not depend on camera sorting-layer captures. The mask
 uses 16 pixels per world unit and is capped at 2048 pixels per dimension. Very large
 or widely separated groups reduce mask resolution. Tree movement rebuilds the mask;
-this system is intended for mostly static scenery. Source shadow sprites must be
-unpacked and their textures must have **Read/Write** enabled, as the forest sheet does.
+this system is intended for mostly static scenery. Use unpacked sprites for
+shadow sources. **Forest Palette Shadow** and **Tilemap Palette Shadow** require
+textures with **Read/Write** enabled, as the forest sheet has.
 After editing the source artwork, use **Rebuild Shadow Mask** from a component's
 context menu if a refresh is needed.
 
@@ -85,8 +87,8 @@ rather than failing silently. Static painted scenery is supported;
 animated tile sprite changes are not tracked frame by frame. Procedural changes
 can also call **Rebuild Shadow Mask** on the component to force a refresh.
 
-In Unity, run **Tools > Forest Shadows > Run Palette Shadow Tests** for the thirteen
-focused Edit Mode checks. These do not enter Play Mode. Then visually check the
+In Unity, run **Tools > Forest Shadows > Run Palette Shadow Tests** for the
+focused Edit Mode checks. Then visually check the
 ground, paths, and characters beneath both trees, including where shadows overlap.
 
 ## Fading painted foliage

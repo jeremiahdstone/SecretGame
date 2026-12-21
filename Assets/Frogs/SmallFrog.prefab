@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 1777808192246204162}
   - component: {fileID: 8300498975925809559}
   - component: {fileID: 5656733769726307041}
+  - component: {fileID: 2019652813425879031}
   m_Layer: 0
   m_Name: SmallFrog
   m_TagString: Untagged
@@ -158,6 +159,21 @@ MonoBehaviour:
   dropTweenDuration: 0.3
   settleTweenDuration: 0.22
   carryHopHeight: 0.3
+--- !u!114 &2019652813425879031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 706583148311596913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb30c019c9fe468293ae3ab84b754102, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::Frog
+  data: {fileID: 11400000, guid: 0d085e4b14003d0408eab97e8eaaa594, type: 2}
+  size: 0
+  spriteRenderer: {fileID: 3916572354454598533}
 --- !u!1 &2593013303957928812
 GameObject:
   m_ObjectHideFlags: 0

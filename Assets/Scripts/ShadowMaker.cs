@@ -12,7 +12,7 @@ public class ShadowMaker : MonoBehaviour
     private SpriteRenderer source;
     private bool previousForceRenderingOff;
     private ForestPaletteShadow.MaskStamp previousStamp;
-    private bool warnedAboutTexture;
+    private uint previousTextureVersion;
     private FrogWander frog;
     private readonly HashSet<Renderer> appliedExclusions = new HashSet<Renderer>();
 
@@ -55,26 +55,19 @@ public class ShadowMaker : MonoBehaviour
 #endif
     }
 
-    private void OnValidate()
-    {
-        warnedAboutTexture = false;
-        ForestPaletteShadow.MarkDirty();
-    }
+    private void OnValidate() => ForestPaletteShadow.MarkDirty();
 
     internal bool CaptureChanges()
     {
         source.forceRenderingOff = true;
         PaletteShadowExclusions.Sync(excludedRenderers, appliedExclusions);
         var stamp = Stamp;
-        if (stamp.Sprite != null && !stamp.Sprite.texture.isReadable && !warnedAboutTexture)
-        {
-            Debug.LogWarning($"Shadow Maker needs Read/Write enabled on '{stamp.Sprite.texture.name}'.", this);
-            warnedAboutTexture = true;
-        }
+        uint textureVersion = stamp.Sprite != null ? stamp.Sprite.texture.updateCount : 0;
         bool changed = previousStamp.Sprite != stamp.Sprite || previousStamp.Matrix != stamp.Matrix ||
             previousStamp.Strength != stamp.Strength || previousStamp.DrawMode != stamp.DrawMode ||
-            previousStamp.RendererSize != stamp.RendererSize;
+            previousStamp.RendererSize != stamp.RendererSize || previousTextureVersion != textureVersion;
         previousStamp = stamp;
+        previousTextureVersion = textureVersion;
         return changed;
     }
 
@@ -82,7 +75,8 @@ public class ShadowMaker : MonoBehaviour
     public void RebuildShadowMask()
     {
         AssignDefaultPalette();
-        ForestPaletteShadow.MarkDirty();
+        var sprite = GetComponent<SpriteRenderer>().sprite;
+        ForestPaletteShadow.InvalidateTextureReadback(sprite != null ? sprite.texture : null);
         ForestPaletteShadow.RefreshShadows();
     }
 

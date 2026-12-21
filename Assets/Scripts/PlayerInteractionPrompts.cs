@@ -15,6 +15,8 @@ public class PlayerInteractionPrompts : MonoBehaviour
     [Tooltip("Brief scale overshoot before settling back to the sprite's native scale of 1.")]
     [SerializeField, Range(1f, 1.5f)] private float popupPeakScale = 1.15f;
 
+    private static readonly Vector2 MailboxPromptOffset = new Vector2(1f, -3f) / 16f;
+
     private PlayerInput input;
     private PlayerFrogCarry carry;
     private Movement movement;
@@ -41,11 +43,15 @@ public class PlayerInteractionPrompts : MonoBehaviour
     private void LateUpdate()
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices && !movement.IsHitReacting;
-        PickupTarget = available && ActionEnabled("Player/Interact") ? carry.FindPickupTarget() : null;
+        bool canInteract = available && ActionEnabled("Player/Interact");
+        Mailbox mailbox = canInteract ? carry.FindMailboxTarget() : null;
+        PickupTarget = canInteract && mailbox == null ? carry.FindPickupTarget() : null;
         TakedownTarget = available && ActionEnabled("Player/Attack") && movement.CanStartAttack
             ? movement.FindTakedownTarget() : null;
-        UpdateHint(ref pickup, PickupTarget != null ? PickupTarget.transform : null, pickupIcon, "Pickup Prompt",
-            pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null);
+        Transform interactTarget = mailbox != null ? mailbox.Visual : PickupTarget != null ? PickupTarget.transform : null;
+        UpdateHint(ref pickup, interactTarget, pickupIcon, "Pickup Prompt",
+            pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
+            mailbox != null ? MailboxPromptOffset : Vector2.zero);
         var enemyAnchor = TakedownTarget != null ? TakedownTarget.transform.Find("anchorPoint") : null;
         UpdateHint(ref takedown, TakedownTarget != null ? TakedownTarget.transform : null, takedownIcon, "Takedown Prompt",
             heightAboveTarget, enemyAnchor != null ? (Vector3?)enemyAnchor.position : null);
@@ -58,7 +64,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
     }
 
     private void UpdateHint(ref Hint hint, Transform target, Sprite icon, string objectName,
-        float gap, Vector3? targetTop = null)
+        float gap, Vector3? targetTop = null, Vector2 offset = default)
     {
         if (target == null || icon == null)
         {
@@ -84,6 +90,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
         if (!targetTop.HasValue && targetSprite != null)
             position.y = targetSprite.bounds.max.y;
         position.y += gap + icon.bounds.extents.y * Mathf.Abs(transform.lossyScale.y);
+        position += (Vector3)offset;
         position.z -= 0.1f;
         hint.Renderer.transform.position = position;
         if (targetSprite != null)

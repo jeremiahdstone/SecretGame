@@ -110,6 +110,44 @@ public class ForestPaletteShadowTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ShadowMakerUsesColoredPixelsAndTransparencyWithOrWithoutReadWrite(bool readable)
+    {
+        if (!readable && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            Assert.Ignore("Texture readback requires a graphics device.");
+
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        texture.SetPixels32(new[]
+        {
+            new Color32(0, 0, 0, 255), new Color32(10, 80, 165, 255),
+            new Color32(41, 199, 40, 128), new Color32(255, 51, 33, 0)
+        });
+        texture.Apply(false, !readable);
+        var sprite = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);
+        var instance = new GameObject("Colored Shadow", typeof(SpriteRenderer));
+        var settings = BindingFlags.Instance | BindingFlags.NonPublic;
+        try
+        {
+            instance.GetComponent<SpriteRenderer>().sprite = sprite;
+            var maker = instance.AddComponent<ShadowMaker>();
+            var stamp = typeof(ShadowMaker).GetProperty("Stamp", settings).GetValue(maker);
+            var stampType = stamp.GetType();
+            Assert.That(stampType.GetProperty("IsUsable", settings).GetValue(stamp), Is.True);
+            var destination = new byte[4];
+            typeof(ForestPaletteShadow).GetMethod("StampSprite", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null,
+                new object[] { sprite, Matrix4x4.identity, 1f, destination, 2, 2, Vector2.zero, Vector2.one * 2,
+                    new Dictionary<Texture2D, Color32[]>(), SpriteDrawMode.Simple, Vector2.zero });
+            Assert.That(destination, Is.EqualTo(new byte[] { 255, 255, 128, 0 }));
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+            Object.DestroyImmediate(sprite);
+            Object.DestroyImmediate(texture);
+        }
+    }
+
     [Test]
     public void FoliageFadeOverlapIgnoresTransparentPaddingAndSupportsFlippedTiles()
     {

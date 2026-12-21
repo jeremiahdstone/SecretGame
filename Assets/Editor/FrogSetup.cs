@@ -55,8 +55,10 @@ public static class FrogSetup
         string prefabPath = $"{Folder}/{name}.prefab";
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         if (existing != null) return existing;
-        var idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Art/{clipPrefix}Idle.anim");
-        var hopClip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Art/{clipPrefix}Jump.anim");
+        var idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{Folder}/{clipPrefix}Idle.anim")
+            ?? AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Art/{clipPrefix}Idle.anim");
+        var hopClip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{Folder}/{clipPrefix}Jump.anim")
+            ?? AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Art/{clipPrefix}Jump.anim");
         if (idleClip == null || hopClip == null)
             throw new InvalidOperationException($"Missing {clipPrefix} Idle/Jump animation clips.");
 
@@ -96,6 +98,7 @@ public static class FrogSetup
             var visual = new GameObject("Visual");
             visual.transform.SetParent(frog.transform, false);
             var renderer = visual.AddComponent<SpriteRenderer>();
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/Frog.mat");
             foreach (var binding in AnimationUtility.GetObjectReferenceCurveBindings(idleClip))
             {
                 var keys = AnimationUtility.GetObjectReferenceCurve(idleClip, binding);
@@ -111,6 +114,13 @@ public static class FrogSetup
             settings.FindProperty("idleDuration").vector2Value = large ? new Vector2(1.2f, 2.5f) : new Vector2(0.5f, 1.5f);
             settings.FindProperty("hopHeight").floatValue = large ? 0.3f : 0.2f;
             settings.ApplyModifiedPropertiesWithoutUndo();
+
+            var appearance = new SerializedObject(frog.AddComponent<Frog>());
+            appearance.FindProperty("data").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<FrogData>("Assets/Data/Green Frog.asset");
+            appearance.FindProperty("size").enumValueIndex = (int)(large ? FrogSize.Large : FrogSize.Small);
+            appearance.FindProperty("spriteRenderer").objectReferenceValue = renderer;
+            appearance.ApplyModifiedPropertiesWithoutUndo();
             frog.SetActive(true);
             return PrefabUtility.SaveAsPrefabAsset(frog, prefabPath);
         }

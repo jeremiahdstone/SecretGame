@@ -615,6 +615,115 @@ public class PlayerFrogCarryTests
     }
 
     [UnityTest]
+    public IEnumerator MailboxInteractionDepositsTheStackAndBouncesWhenEmpty()
+    {
+        var session = GameSession.instance;
+        GameObject testSession = null;
+        if (session == null)
+        {
+            testSession = new GameObject("Test Game Session");
+            session = testSession.AddComponent<GameSession>();
+        }
+
+        try
+        {
+            var run = session.CurrentRun;
+            int depositedBefore = run.depositedFrogs.Count;
+            int caughtBefore = run.frogsCaught;
+            Vector2 origin = new Vector2(1000f, 1000f);
+            firstPad = InputSystem.AddDevice<Gamepad>();
+            var player = MakePlayer(origin, firstPad);
+            var carry = player.GetComponent<PlayerFrogCarry>();
+            var small = MakeFrog(origin + Vector2.right * 0.55f);
+            var large = MakeFrog(origin + Vector2.left * 0.9f, "LargeFrog");
+            yield return null;
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+            yield return Ticks(20);
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Mailbox.prefab");
+            var mailbox = Object.Instantiate(prefab, origin + Vector2.down, Quaternion.identity, root.transform);
+            var visual = mailbox.transform.Find("Visual");
+            Vector3 restScale = visual.localScale;
+            Vector3 restPosition = visual.localPosition;
+            var nearby = MakeFrog(origin + Vector2.right * 0.5f);
+            Assert.That(carry.FindPickupTarget(), Is.SameAs(nearby));
+            var interact = player.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
+                .First(control => control.device == firstPad);
+
+            InputSystem.QueueDeltaStateEvent(interact, 1f);
+            yield return Ticks(3);
+            Assert.That(carry.Count, Is.Zero);
+            Assert.That(run.frogsCaught, Is.EqualTo(caughtBefore));
+            Assert.That(small.IsCarried && large.IsCarried, Is.True);
+            Assert.That(nearby.IsCarried, Is.False);
+            InputSystem.QueueDeltaStateEvent(interact, 0f);
+
+            bool bounced = false;
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (run.depositedFrogs.Count < depositedBefore + 2 && Time.realtimeSinceStartup < deadline)
+            {
+                bounced |= visual.localScale != restScale;
+                yield return null;
+            }
+            yield return null;
+            Assert.That(bounced || visual.localScale != restScale, Is.True);
+            Assert.That(run.frogsCaught, Is.EqualTo(caughtBefore + 2));
+            Assert.That(run.depositedFrogs.Skip(depositedBefore).Select(frog => frog.size),
+                Is.EqualTo(new[] { FrogSize.Large, FrogSize.Small }));
+            Assert.That(run.depositedFrogs.Skip(depositedBefore).Select(frog => frog.varietyId),
+                Is.All.EqualTo("green-frog"));
+            Assert.That(small == null && large == null, Is.True);
+            yield return Ticks(20);
+            Assert.That(visual.localScale, Is.EqualTo(restScale));
+            Assert.That(visual.localPosition, Is.EqualTo(restPosition));
+
+            InputSystem.QueueDeltaStateEvent(interact, 1f);
+            yield return Ticks(4);
+            Assert.That(visual.localScale, Is.Not.EqualTo(restScale));
+            Assert.That(carry.Count, Is.Zero);
+            Assert.That(nearby.IsCarried, Is.False);
+            Assert.That(run.frogsCaught, Is.EqualTo(caughtBefore + 2));
+        }
+        finally
+        {
+            if (testSession != null) Object.Destroy(testSession);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator DropHopsOverNearbyFrogsAndFindsAnUnoccupiedLanding()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carried = MakeFrog(origin + Vector2.right * 0.7f);
+        yield return null;
+        Assert.That(carry.TryPickUpNearest(), Is.True);
+
+        Vector2 facing = player.GetComponent<Movement>().FacingDirection;
+        var nearby = MakeFrog(origin + facing * 0.1f);
+        var preferredLanding = MakeFrog(origin + facing * 0.9f);
+        Assert.That(carry.FindPickupTarget(), Is.SameAs(nearby));
+
+        var dropKey = player.actions.FindAction("Player/Drop").controls.OfType<KeyControl>()
+            .First(control => control.device == keyboard);
+        yield return KeyPress(dropKey.keyCode);
+
+        Assert.That(carry.Count, Is.Zero);
+        Assert.That(nearby.IsCarried, Is.False);
+        Assert.That(preferredLanding.IsCarried, Is.False);
+        yield return Ticks(20);
+        Assert.That(carried.IsCarried, Is.False);
+        Assert.That(carried.GetComponent<Rigidbody2D>().simulated, Is.True);
+        foreach (var other in new[] { nearby, preferredLanding })
+        {
+            Vector2 separation = carried.GetComponent<Rigidbody2D>().position - other.GetComponent<Rigidbody2D>().position;
+            Assert.That(separation.magnitude, Is.GreaterThan(0.34f));
+        }
+    }
+
+    [UnityTest]
     public IEnumerator PickupAndDropRespectWallsAndPreserveNonTriggerColliders()
     {
         Vector2 origin = new Vector2(1000f, 1000f);

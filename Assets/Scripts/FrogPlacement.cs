@@ -8,13 +8,18 @@ public static class FrogPlacement
     private static readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
     private const float Padding = 0.03f;
 
-    public static bool CanReach(Vector2 origin, FrogWander frog)
+    public static bool CanReach(Vector2 origin, FrogWander frog) =>
+        CanReach(origin, frog.transform.position, frog.BlockingLayers);
+
+    internal static bool CanReach(Vector2 origin, Vector2 target, LayerMask layers, Collider2D targetCollider = null)
     {
-        Vector2 delta = (Vector2)frog.transform.position - origin;
-        var filter = Filter(frog);
+        Vector2 delta = target - origin;
+        if (delta == Vector2.zero) return true;
+        var filter = Filter(layers);
         Physics2D.Raycast(origin, delta.normalized, filter, hits, delta.magnitude);
         foreach (var hit in hits)
-            if (!FrogCollisionRules.IsCharacter(hit.collider) && !FrogCollisionRules.IsFrog(hit.collider))
+            if (hit.collider != targetCollider && !FrogCollisionRules.IsCharacter(hit.collider) &&
+                !FrogCollisionRules.IsFrog(hit.collider))
                 return false;
         return true;
     }
@@ -44,9 +49,10 @@ public static class FrogPlacement
         Vector2 delta = destination - origin;
         Vector2 size = (frog.GroundExtents + Vector2.one * Padding) * 2f;
         Physics2D.BoxCast(origin + frog.GroundColliderOffset, size, 0f, delta.normalized,
-            Filter(frog), hits, delta.magnitude);
+            Filter(frog.BlockingLayers), hits, delta.magnitude);
+        // The carried frog hops over ground frogs. CanPlace still checks the landing.
         foreach (var hit in hits)
-            if (!FrogCollisionRules.IsCharacter(hit.collider) && hit.collider.GetComponentInParent<FrogWander>() != frog)
+            if (!FrogCollisionRules.IsCharacter(hit.collider) && !FrogCollisionRules.IsFrog(hit.collider))
                 return false;
         return true;
     }
@@ -64,17 +70,17 @@ public static class FrogPlacement
                 return false;
         }
         Physics2D.OverlapBox(position + frog.GroundColliderOffset,
-            (frog.GroundExtents + Vector2.one * Padding) * 2f, 0f, Filter(frog), overlaps);
+            (frog.GroundExtents + Vector2.one * Padding) * 2f, 0f, Filter(frog.BlockingLayers), overlaps);
         foreach (var collider in overlaps)
             if (!FrogCollisionRules.IsCharacter(collider) && collider.GetComponentInParent<FrogWander>() != frog)
                 return false;
         return true;
     }
 
-    private static ContactFilter2D Filter(FrogWander frog)
+    private static ContactFilter2D Filter(LayerMask layers)
     {
         var filter = new ContactFilter2D();
-        filter.SetLayerMask(frog.BlockingLayers);
+        filter.SetLayerMask(layers);
         filter.useTriggers = false;
         return filter;
     }

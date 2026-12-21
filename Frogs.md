@@ -26,6 +26,11 @@ the remaining stack falls down into place. Holding either button does not repeat
 Pickup and drop checks respect solid walls. If no clear drop position is available,
 the stack stays intact. Controls belong to each player's own paired devices.
 
+Press **Interact** near a mailbox to deposit your whole stack. The frogs land
+one at a time, and the mailbox bounces on each landing. Interacting with an empty
+stack makes it bounce once. The mailbox takes priority over nearby pickup targets.
+Each landing records the frog's variety and size in the current run.
+
 The player prefab's **Player Interaction Prompts** component shows `controller_ps_0`
 above the nearest frog that player can pick up, and `controller_ps_218` above the
 nearest enemy they can incapacitate. Enemy prompts require the same rear position,

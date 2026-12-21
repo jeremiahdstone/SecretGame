@@ -7,7 +7,9 @@ public class GameSession : MonoBehaviour
     [SerializeField] private Material LightForestMaterial;
 
     public static GameSession instance { get; private set; }
-    void Awake()
+    public RunData CurrentRun { get; private set; }
+
+    private void Awake()
     {
         if (instance != null && instance != this)
         {
@@ -16,6 +18,17 @@ public class GameSession : MonoBehaviour
         }
 
         instance = this;
-        DontDestroyOnLoad(this.gameObject);
+        DontDestroyOnLoad(gameObject);
+        BeginRun(0f);
+    }
+
+    public void BeginRun(float duration)
+    {
+        CurrentRun = new RunData(duration, LightForestMaterial, DarkForestMaterial);
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
     }
 }

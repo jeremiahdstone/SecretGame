@@ -50,13 +50,15 @@ public class FrogWander : MonoBehaviour
     private SpriteRenderer[] carriedSprites;
     private int[] originalSortingOrders;
     private float carriedHeight;
-    private enum CarryMotion { None, Pickup, Drop, Settle }
+    private enum CarryMotion { None, Pickup, Drop, Settle, Deposit }
     private CarryMotion carryMotion;
     private Tween carryTween;
     private float carryProgress;
     private Vector3 carryMotionStart;
     private Vector3 settleOffset;
     private Vector3 dropTarget;
+    private Mailbox depositMailbox;
+    private RunData depositRun;
     private bool animatorEnabledBeforeCarry;
     private Quaternion rotationBeforeCarry;
 
@@ -139,7 +141,7 @@ public class FrogWander : MonoBehaviour
 
     public bool PutDown(Vector2 position, Object owner, bool animate = true)
     {
-        if (!carried || reservationOwner != owner)
+        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Deposit)
             return false;
         transform.rotation = rotationBeforeCarry;
         if (animate)
@@ -152,22 +154,34 @@ public class FrogWander : MonoBehaviour
         return true;
     }
 
+    internal bool TryDeposit(Mailbox mailbox, Object owner)
+    {
+        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Deposit || !mailbox.isActiveAndEnabled)
+            return false;
+        depositMailbox = mailbox;
+        var session = GameSession.instance;
+        depositRun = session != null ? session.CurrentRun : null;
+        transform.rotation = rotationBeforeCarry;
+        BeginCarryMotion(CarryMotion.Deposit, mailbox.ScheduleLanding());
+        return true;
+    }
+
     public void SettleOnCarryAnchor(Object owner)
     {
-        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Drop || carryMotion == CarryMotion.Pickup)
+        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Drop ||
+            carryMotion == CarryMotion.Pickup || carryMotion == CarryMotion.Deposit)
             return;
         BeginCarryMotion(CarryMotion.Settle, settleTweenDuration);
     }
 
     public void SetCarryWobble(float degrees, Object owner)
     {
-        if (carried && reservationOwner == owner && carryMotion != CarryMotion.Drop)
+        if (carried && reservationOwner == owner && carryMotion != CarryMotion.Drop && carryMotion != CarryMotion.Deposit)
             transform.rotation = Quaternion.Euler(0f, 0f, degrees) * rotationBeforeCarry;
     }
 
-    private Vector3 CarryRootPosition()
+    private Vector3 AlignToSupport(Vector3 position)
     {
-        Vector3 position = carryAnchor.position;
         if (sprite != null)
         {
             // A sprite's pivot need not be centered. Align its bottom-center to the support.
@@ -185,7 +199,7 @@ public class FrogWander : MonoBehaviour
         carryMotion = motion;
         carryProgress = 0f;
         if (motion == CarryMotion.Settle)
-            settleOffset = transform.position - CarryRootPosition();
+            settleOffset = transform.position - AlignToSupport(carryAnchor.position);
         // Tween progress instead of a fixed endpoint: a carried target can move every frame.
         carryTween = DOTween.To(() => carryProgress, value => carryProgress = value, 1f, seconds)
             .SetEase(motion == CarryMotion.Settle ? Ease.InOutSine : Ease.Linear)
@@ -197,12 +211,29 @@ public class FrogWander : MonoBehaviour
     {
         CarryMotion completed = carryMotion;
         carryTween = null;
+        if (completed == CarryMotion.Deposit)
+        {
+            if (depositMailbox == null || !depositMailbox.isActiveAndEnabled)
+            {
+                CancelDeposit();
+                return;
+            }
+
+            transform.position = AlignToSupport(depositMailbox.LandingPosition);
+            depositMailbox.ReceiveFrog(GetComponent<Frog>(), depositRun);
+            carried = false;
+            carryMotion = CarryMotion.None;
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+            return;
+        }
+
         carryMotion = CarryMotion.None;
         RestoreCarryIdleFrame();
         if (completed == CarryMotion.Drop)
             RestoreFromCarry(dropTarget);
         else if (carried && carryAnchor != null)
-            transform.position = CarryRootPosition();
+            transform.position = AlignToSupport(carryAnchor.position);
     }
 
     private void ShowCarryJumpFrame()
@@ -252,6 +283,8 @@ public class FrogWander : MonoBehaviour
         carried = false;
         carryAnchor = null;
         carrier = null;
+        depositMailbox = null;
+        depositRun = null;
         reservationOwner = null;
         idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
         // Unity can clear pairwise collision ignores when a rigidbody is unsimulated.
@@ -272,6 +305,14 @@ public class FrogWander : MonoBehaviour
             transform.position = CarryHopPosition(carryMotionStart, dropTarget);
             return;
         }
+        if (carryMotion == CarryMotion.Deposit)
+        {
+            if (depositMailbox != null && depositMailbox.isActiveAndEnabled)
+                transform.position = CarryHopPosition(carryMotionStart, AlignToSupport(depositMailbox.LandingPosition));
+            else
+                CancelDeposit();
+            return;
+        }
         if (carryAnchor == null || carrier == null || reservationOwner == null)
         {
             RestoreFromCarry(lastCarrierPosition);
@@ -279,13 +320,21 @@ public class FrogWander : MonoBehaviour
         }
         lastCarrierPosition = carrier.position;
         // Keep the frog independent of the carrier hierarchy so destroying a guard cannot destroy it.
-        Vector3 target = CarryRootPosition();
+        Vector3 target = AlignToSupport(carryAnchor.position);
         if (carryMotion == CarryMotion.Pickup)
             transform.position = CarryHopPosition(carryMotionStart, target);
         else if (carryMotion == CarryMotion.Settle)
             transform.position = target + settleOffset * (1f - carryProgress);
         else
             transform.position = target;
+    }
+
+    private void CancelDeposit()
+    {
+        Vector2 origin = lastCarrierPosition;
+        if (!FrogPlacement.TryFindDropPosition(this, origin, Vector2.down, 0.9f, out var landing))
+            landing = origin;
+        RestoreFromCarry(landing);
     }
 
     private Vector3 CarryHopPosition(Vector3 start, Vector3 end)

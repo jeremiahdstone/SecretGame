@@ -63,8 +63,31 @@ public class PlayerFrogCarry : MonoBehaviour
             TryDropBottom();
             return;
         }
-        if (interact != null && interact.WasPressedThisFrame())
+        if (interact == null || !interact.WasPressedThisFrame())
+            return;
+
+        Mailbox mailbox = FindMailboxTarget();
+        if (mailbox != null)
+            DepositFrogs(mailbox);
+        else
             TryPickUpNearest();
+    }
+
+    internal Mailbox FindMailboxTarget() => isActiveAndEnabled && (movement == null || !movement.IsStunned)
+        ? Mailbox.FindNearest(Position)
+        : null;
+
+    private void DepositFrogs(Mailbox mailbox)
+    {
+        bool launched = false;
+        for (int i = stack.Count - 1; i >= 0; i--)
+        {
+            if (!stack[i].TryDeposit(mailbox, this)) continue;
+            RemoveAt(i);
+            launched = true;
+        }
+        if (!launched) mailbox.Bounce();
+        RefreshStack();
     }
 
     public bool TryPickUpNearest()

@@ -157,6 +157,7 @@ GameObject:
   - component: {fileID: 438244450076288959}
   - component: {fileID: 4620101820207015767}
   - component: {fileID: 3030491374809929144}
+  - component: {fileID: 2019652813425879031}
   m_Layer: 0
   m_Name: LargeFrog
   m_TagString: Untagged
@@ -272,6 +273,21 @@ MonoBehaviour:
   dropTweenDuration: 0.3
   settleTweenDuration: 0.22
   carryHopHeight: 0.3
+--- !u!114 &2019652813425879031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6707085965519763098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb30c019c9fe468293ae3ab84b754102, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::Frog
+  data: {fileID: 11400000, guid: 0d085e4b14003d0408eab97e8eaaa594, type: 2}
+  size: 1
+  spriteRenderer: {fileID: 4015244688996416888}
 --- !u!1 &6907005718614562746
 GameObject:
   m_ObjectHideFlags: 0
