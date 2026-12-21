@@ -7,7 +7,6 @@ using UnityEngine.Tilemaps;
 [RequireComponent(typeof(Tilemap), typeof(TilemapRenderer))]
 public class TilemapPaletteShadow : MonoBehaviour
 {
-    [SerializeField] private Material darkPalette;
     [Tooltip("Shadow displacement in this Tilemap's local units. Uses the painted tiles' own sprites.")]
     [SerializeField] private Vector2 localOffset = new Vector2(0f, -0.5f);
     [SerializeField, Range(0f, 1f)] private float strength = 1f;
@@ -29,11 +28,9 @@ public class TilemapPaletteShadow : MonoBehaviour
     private bool warnedAboutUnreadableTexture;
     private TilemapFoliageFade foliageFade;
 
-    internal Material DarkPalette => darkPalette;
 
     private void OnEnable()
     {
-        AssignDefaultPalette();
         tilemap = GetComponent<Tilemap>();
         tileRenderer = GetComponent<TilemapRenderer>();
         foliageFade = GetComponent<TilemapFoliageFade>();
@@ -53,14 +50,6 @@ public class TilemapPaletteShadow : MonoBehaviour
     {
         warnedAboutUnreadableTexture = false;
         ForestPaletteShadow.MarkDirty();
-    }
-
-    private void AssignDefaultPalette()
-    {
-#if UNITY_EDITOR
-        if (darkPalette == null)
-            darkPalette = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat");
-#endif
     }
 
     internal bool CaptureChanges()
@@ -117,14 +106,12 @@ public class TilemapPaletteShadow : MonoBehaviour
 
     private void Reset()
     {
-        AssignDefaultPalette();
         excludedRenderers = new Renderer[] { GetComponent<TilemapRenderer>() };
     }
 
     [ContextMenu("Rebuild Shadow Mask")]
     public void RebuildShadowMask()
     {
-        AssignDefaultPalette();
         warnedAboutUnreadableTexture = false;
         ForestPaletteShadow.MarkDirty();
         ForestPaletteShadow.RefreshShadows();

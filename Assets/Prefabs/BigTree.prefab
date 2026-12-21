@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4845519544082612078}
   - component: {fileID: 882937478300100011}
   - component: {fileID: 882937478300100012}
+  - component: {fileID: 6083067394559280693}
   m_Layer: 6
   m_Name: BigTree
   m_TagString: Untagged
@@ -160,13 +161,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::ForestPaletteShadow
   shadowSprite: {fileID: -1007578056, guid: b447c4eb7662219469b77bfddafb7947, type: 3}
-  darkPalette: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
   localOffset: {x: 0, y: 0}
   localScale: {x: 1, y: 1}
   strength: 1
   excludedRenderers:
   - {fileID: 7212675139900893891}
   - {fileID: 6799613451533238693}
+--- !u!114 &6083067394559280693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 818511936592966356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 106d0a434a8f41089ae86fedbdf72f83, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::ForestMaterialBinding
+  renderers:
+  - {fileID: 6799613451533238693}
+  - {fileID: 7212675139900893891}
 --- !u!1 &9189907825495764039
 GameObject:
   m_ObjectHideFlags: 0

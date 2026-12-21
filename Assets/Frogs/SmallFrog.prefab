@@ -278,7 +278,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aabfb9178f924cf9b3d8652ce526378d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::ShadowMaker
-  darkPalette: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
   strength: 1
   excludedRenderers: []
 --- !u!1 &7847703126734152169

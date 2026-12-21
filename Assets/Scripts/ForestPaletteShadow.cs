@@ -7,7 +7,6 @@ using UnityEngine.Rendering;
 public class ForestPaletteShadow : MonoBehaviour
 {
     [SerializeField] private Sprite shadowSprite;
-    [SerializeField] private Material darkPalette;
     [SerializeField] private Vector2 localOffset;
     [SerializeField] private Vector2 localScale = Vector2.one;
     [SerializeField, Range(0f, 1f)] private float strength = 1f;
@@ -110,7 +109,6 @@ public class ForestPaletteShadow : MonoBehaviour
     /// <summary>Also available to procedural level builders after changing shadow objects.</summary>
     public static void RefreshShadows()
     {
-        Material palette = null;
         foreach (var shadow in active)
         {
             if (shadow == null) continue;
@@ -118,21 +116,19 @@ public class ForestPaletteShadow : MonoBehaviour
             if (shadow.previousMatrix != shadow.MaskMatrix || shadow.previousSprite != shadow.shadowSprite ||
                 shadow.previousStrength != shadow.strength)
                 dirty = true;
-            if (shadow.darkPalette != null) palette = shadow.darkPalette;
         }
         foreach (var tilemap in tilemaps)
         {
             if (tilemap == null) continue;
             if (tilemap.CaptureChanges()) dirty = true;
-            if (tilemap.DarkPalette != null) palette = tilemap.DarkPalette;
         }
         foreach (var shadow in spriteMasks)
         {
             if (shadow == null) continue;
             if (shadow.CaptureChanges()) dirty = true;
-            if (shadow.DarkPalette != null) palette = shadow.DarkPalette;
         }
         if (dirty) RebuildMask();
+        Material palette = GameSession.ShadowMaterial;
         bool enabled = mask != null && palette != null;
         Shader.SetGlobalFloat("_ForestShadowEnabled", enabled ? 1f : 0f);
         if (!enabled) return;

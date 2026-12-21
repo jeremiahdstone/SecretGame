@@ -5,7 +5,6 @@ using UnityEngine;
 [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
 public class ShadowMaker : MonoBehaviour
 {
-    [SerializeField] private Material darkPalette;
     [SerializeField, Range(0f, 1f)] private float strength = 1f;
     [SerializeField] private Renderer[] excludedRenderers = new Renderer[0];
 
@@ -16,7 +15,6 @@ public class ShadowMaker : MonoBehaviour
     private FrogWander frog;
     private readonly HashSet<Renderer> appliedExclusions = new HashSet<Renderer>();
 
-    internal Material DarkPalette => darkPalette;
     internal ForestPaletteShadow.MaskStamp Stamp => new ForestPaletteShadow.MaskStamp
     {
         Sprite = source.sprite,
@@ -34,25 +32,14 @@ public class ShadowMaker : MonoBehaviour
         frog = GetComponentInParent<FrogWander>();
         previousForceRenderingOff = source.forceRenderingOff;
         source.forceRenderingOff = true;
-        AssignDefaultPalette();
         PaletteShadowExclusions.Sync(excludedRenderers, appliedExclusions);
         ForestPaletteShadow.Register(this);
     }
-
-    private void Reset() => AssignDefaultPalette();
 
     private void OnTransformParentChanged()
     {
         frog = GetComponentInParent<FrogWander>();
         ForestPaletteShadow.MarkDirty();
-    }
-
-    private void AssignDefaultPalette()
-    {
-#if UNITY_EDITOR
-        if (darkPalette == null)
-            darkPalette = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat");
-#endif
     }
 
     private void OnValidate() => ForestPaletteShadow.MarkDirty();
@@ -74,7 +61,6 @@ public class ShadowMaker : MonoBehaviour
     [ContextMenu("Rebuild Shadow Mask")]
     public void RebuildShadowMask()
     {
-        AssignDefaultPalette();
         var sprite = GetComponent<SpriteRenderer>().sprite;
         ForestPaletteShadow.InvalidateTextureReadback(sprite != null ? sprite.texture : null);
         ForestPaletteShadow.RefreshShadows();

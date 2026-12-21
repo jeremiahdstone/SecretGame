@@ -15,9 +15,6 @@ public static class TilemapPaletteShadowSetup
         if (created) component = Undo.AddComponent<TilemapPaletteShadow>(selected);
         Undo.RecordObject(component, "Configure tilemap palette shadows");
         var settings = new SerializedObject(component);
-        var palette = settings.FindProperty("darkPalette");
-        if (palette.objectReferenceValue == null)
-            palette.objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat");
         if (created)
         {
             var exclusions = settings.FindProperty("excludedRenderers");

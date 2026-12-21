@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: GreenForestColors
+  m_Name: DarkSpring
   m_Shader: {fileID: 4800000, guid: 48d1192bada3b9d43bde01c3660efcd2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -41,18 +41,18 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _ReceivePaletteShadows: 1
     - _EnableExternalAlpha: 0
+    - _ReceivePaletteShadows: 0
     - _ZWrite: 0
     m_Colors:
-    - _BlackReplacement: {r: 0.25490198, g: 0.14117648, b: 0.16078432, a: 1}
-    - _BlueReplacement: {r: 0.18431373, g: 0.33333334, b: 0.28627452, a: 1}
+    - _BlackReplacement: {r: 0.18039216, g: 0.13333334, b: 0.18431373, a: 1}
+    - _BlueReplacement: {r: 0.19215687, g: 0.21176471, b: 0.21960784, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _GreenReplacement: {r: 0.5529412, g: 0.6862745, b: 0.38039216, a: 1}
-    - _PurpleReplacement: {r: 0.34117648, g: 0.5294118, b: 0.33333334, a: 1}
-    - _RedReplacement: {r: 0.43137255, g: 0.1882353, b: 0.15294118, a: 1}
+    - _GreenReplacement: {r: 0.34117648, g: 0.5294118, b: 0.33333334, a: 1}
+    - _PurpleReplacement: {r: 0.18431368, g: 0.3333333, b: 0.2862745, a: 1}
+    - _RedReplacement: {r: 0.25490195, g: 0.14117643, b: 0.16078427, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
-    - _WhiteReplacement: {r: 0.7058824, g: 0.78431374, b: 0.44705883, a: 1}
-    - _YellowReplacement: {r: 0.61960787, g: 0.3372549, b: 0.22352941, a: 1}
+    - _WhiteReplacement: {r: 0.5529412, g: 0.6862745, b: 0.38039216, a: 1}
+    - _YellowReplacement: {r: 0.4313725, g: 0.18823525, b: 0.15294114, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

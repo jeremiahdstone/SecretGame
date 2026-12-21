@@ -221,6 +221,7 @@ GameObject:
   m_Component:
   - component: {fileID: 229702707}
   - component: {fileID: 229702706}
+  - component: {fileID: 1514320346}
   m_Layer: 0
   m_Name: Grid
   m_TagString: Untagged
@@ -1451,7 +1452,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b9e82ffae6842cea02c8641ea2748e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::TilemapPaletteShadow
-  darkPalette: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
   localOffset: {x: 0, y: -0.25}
   strength: 1
   excludedRenderers:
@@ -1575,8 +1575,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 707dfa9c006ca3047a542e1e92bc144d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  DarkForestMaterial: {fileID: 0}
-  LightForestMaterial: {fileID: 0}
+  forestMaterial: {fileID: 2100000, guid: f3dd08d3a88ac6f44bba7a23fc4e930b, type: 2}
+  darkForestMaterial: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
 --- !u!4 &826754613
 Transform:
   m_ObjectHideFlags: 0
@@ -3918,6 +3918,21 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9f4120f030ca52841a23035b82a2ae92, type: 3}
+--- !u!114 &1514320346
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229702705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 106d0a434a8f41089ae86fedbdf72f83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::ForestMaterialBinding
+  renderers:
+  - {fileID: 739178237}
+  - {fileID: 1065316330}
 --- !u!1001 &1556240089
 PrefabInstance:
   m_ObjectHideFlags: 0

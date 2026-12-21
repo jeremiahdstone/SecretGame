@@ -1,13 +1,22 @@
 # Forest palette shadows
 
+**GameSession** owns the forest and dark forest materials for the active run.
+In SampleScene, these default to **GreenForestColors** and **DarkGreenForestColors 1**.
+Ground, obstacles, tree trunks, and canopies use **Forest Material Binding** to pick
+up the forest material. Assign additional forest renderers to a binding to include
+them. All shadow casters use the session's dark forest material.
+
+At runtime, call `GameSession.instance.SetForestMaterials(forest, darkForest)`
+to change the pair. The switch updates active scenery and shadows and carries forward
+when a new run begins. Both materials use the Sprite Color Replacer shader.
+
 ## Simple sprite mask
 
 Put a sprite on a GameObject's **Sprite Renderer** and add **Shadow Maker**.
 The sprite's alpha defines the shadow shape, so opaque pixels of any color cast
 the same shadow and transparent pixels leave the ground clear. Move, scale,
 rotate, or flip the GameObject to position the mask. The original sprite is hidden
-while the component is enabled. The existing dark forest palette is assigned
-automatically in the Editor. No tree, Tilemap, offset setup, or extra renderer is
+while the component is enabled. No tree, Tilemap, offset setup, or extra renderer is
 required. `ForestProps-Spritesheet_18` and `_19` are ready-to-use masks.
 
 **Shadow Maker** also supports **Draw Mode: Sliced**. Resize through the Sprite
@@ -18,7 +27,7 @@ Simple sprites continue to use their native dimensions and Transform scale.
 
 **Strength** controls the palette blend, and **Excluded Renderers** optionally
 keeps chosen renderers unaffected by all forest palette shadows. Affected surfaces
-use GreenForestColors with **Receive Forest Palette Shadows** enabled.
+use the forest material with **Receive Forest Palette Shadows** enabled.
 Shadow Maker can use textures with **Read/Write** disabled.
 Masks share the existing overlap behavior, so overlapping masks do not darken twice.
 Selecting the object shows its bounds while the source sprite is hidden.
@@ -36,7 +45,7 @@ BigTree and LittleTree use **Forest Palette Shadow** with
 masks, not visible white overlays. Each shadow is centered at the tree's base
 regardless of its source sprite pivot.
 
-The **GreenForestColors** material has **Receive Forest Palette Shadows** enabled.
+The default forest material has **Receive Forest Palette Shadows** enabled.
 Inside the mask, its seven source colors use the corresponding replacement from
 **DarkGreenForestColors 1**. Alpha, sprite tint, and 2D lighting are preserved.
 Transparent mask pixels leave the normal palette unchanged; overlapping masks
@@ -53,8 +62,7 @@ an entry or disabling the component restores the renderer's previous settings.
 Tune **Local Offset** and **Local Scale** on the tree's shadow component to position
 the footprint. Selecting a tree shows its shadow bounds. **Strength** defaults to
 1 for the exact dark palette, or can blend toward it at lower values. Disable the
-component to remove that tree's shadow. The two trees share the same dark material;
-editing its colors updates the shaded colors in both Scene and Game views.
+component to remove that tree's shadow.
 
 The CPU builds a shared mask only when a caster changes; the palette shader samples
 it in world space, so it does not depend on camera sorting-layer captures. The mask
@@ -69,8 +77,8 @@ context menu if a refresh is needed.
 ## Painted foliage Tilemaps
 
 Select a foliage Tilemap and use **Tools > Forest Shadows > Add Shadows to Selected
-Tilemap**. This adds **Tilemap Palette Shadow** and assigns the existing dark
-palette. Adding the component directly also assigns the palette in the Editor.
+Tilemap**. This adds **Tilemap Palette Shadow**, which uses the run's dark
+forest material.
 It reuses the same sprites already painted on that Tilemap as alpha
 masks; no duplicate tileset, Tilemap, or GameObjects per tile are needed.
 
@@ -88,7 +96,7 @@ animated tile sprite changes are not tracked frame by frame. Procedural changes
 can also call **Rebuild Shadow Mask** on the component to force a refresh.
 
 In Unity, run **Tools > Forest Shadows > Run Palette Shadow Tests** for the
-focused Edit Mode checks. Then visually check the
+focused checks, including a material switch in Play Mode. Then visually check the
 ground, paths, and characters beneath both trees, including where shadows overlap.
 
 ## Fading painted foliage

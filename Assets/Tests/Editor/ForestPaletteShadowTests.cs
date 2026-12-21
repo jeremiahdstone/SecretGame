@@ -1,9 +1,11 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
 
 public class ForestPaletteShadowTests
@@ -68,9 +70,6 @@ public class ForestPaletteShadowTests
         {
             var maker = instance.AddComponent<ShadowMaker>();
             Assert.That(renderer.forceRenderingOff, Is.True);
-            var settings = new SerializedObject(maker);
-            Assert.That(settings.FindProperty("darkPalette").objectReferenceValue,
-                Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat")));
             maker.enabled = false;
             Assert.That(renderer.forceRenderingOff, Is.EqualTo(initiallyHidden));
         }
@@ -176,22 +175,13 @@ public class ForestPaletteShadowTests
     }
 
     [Test]
-    public void AddingTilemapShadowDirectlyAssignsPaletteAndProjectTilesetsAreReadable()
+    public void ProjectTilesetsAreReadableForShadows()
     {
-        var instance = new GameObject("Direct Shadow Setup", typeof(Tilemap), typeof(TilemapRenderer));
-        try
+        foreach (string file in new[] { "HedgesTileset", "GroundTileset" })
         {
-            var caster = instance.AddComponent<TilemapPaletteShadow>();
-            var settings = new SerializedObject(caster);
-            Assert.That(settings.FindProperty("darkPalette").objectReferenceValue,
-                Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat")));
-            foreach (string file in new[] { "HedgesTileset", "GroundTileset" })
-            {
-                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Tilesets/{file}.png");
-                Assert.That(texture.isReadable, Is.True, $"{file} must support palette shadow mask generation.");
-            }
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Tilesets/{file}.png");
+            Assert.That(texture.isReadable, Is.True, $"{file} must support palette shadow mask generation.");
         }
-        finally { Object.DestroyImmediate(instance); }
     }
 
     [Test]
@@ -364,19 +354,71 @@ public class ForestPaletteShadowTests
 
     [TestCase("BigTree", "ForestProps-Spritesheet_18")]
     [TestCase("LittleTree", "ForestProps-Spritesheet_19")]
-    public void TreePrefabsUseTheirShadowSpritesAndSharedDarkPalette(string tree, string sprite)
+    public void TreePrefabsUseTheirShadowSpritesAndBindBothRenderers(string tree, string sprite)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{tree}.prefab");
         var settings = new SerializedObject(prefab.GetComponent<ForestPaletteShadow>());
         Assert.That(settings.FindProperty("shadowSprite").objectReferenceValue.name, Is.EqualTo(sprite));
-        Assert.That(settings.FindProperty("darkPalette").objectReferenceValue,
-            Is.SameAs(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat")));
         Assert.That(settings.FindProperty("excludedRenderers").arraySize, Is.GreaterThan(0));
         Assert.That(settings.FindProperty("excludedRenderers").GetArrayElementAtIndex(0).objectReferenceValue, Is.Not.Null);
         var normal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/GreenForestColors.mat");
         Assert.That(normal.GetFloat("_ReceivePaletteShadows"), Is.EqualTo(1f));
-        var dark = (Material)settings.FindProperty("darkPalette").objectReferenceValue;
+        var binding = new SerializedObject(prefab.GetComponent<ForestMaterialBinding>());
+        var renderers = binding.FindProperty("renderers");
+        Assert.That(renderers.arraySize, Is.EqualTo(2));
+        Assert.That(renderers.GetArrayElementAtIndex(0).objectReferenceValue, Is.SameAs(prefab.GetComponent<SpriteRenderer>()));
+        Assert.That(renderers.GetArrayElementAtIndex(1).objectReferenceValue,
+            Is.SameAs(prefab.transform.Find("Foliage").GetComponent<SpriteRenderer>()));
+        var dark = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat");
         Assert.That(dark.GetFloat("_ReceivePaletteShadows"), Is.Zero,
             "Already-dark materials must not receive a second palette change.");
+    }
+
+    [UnityTest]
+    public IEnumerator ChangingSessionMaterialsUpdatesActiveSceneryAndShadows()
+    {
+        yield return new EnterPlayMode();
+        var session = GameSession.instance;
+        GameObject testSession = null;
+        if (session == null)
+        {
+            testSession = new GameObject("Forest Material Test Session");
+            session = testSession.AddComponent<GameSession>();
+        }
+
+        var originalForest = session.ForestMaterial;
+        var originalDarkForest = session.DarkForestMaterial;
+        var forest = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/GreenForestColors.mat"));
+        var darkForest = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat"));
+        var tree = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/BigTree.prefab"));
+        try
+        {
+            var shadowColor = new Color(0.3f, 0.2f, 0.6f);
+            darkForest.SetColor("_GreenReplacement", shadowColor);
+            session.SetForestMaterials(forest, darkForest);
+            ForestPaletteShadow.RefreshShadows();
+
+            Assert.That(session.CurrentRun.forestMaterial, Is.SameAs(forest));
+            Assert.That(session.CurrentRun.darkForestMaterial, Is.SameAs(darkForest));
+            Assert.That(tree.GetComponent<SpriteRenderer>().sharedMaterial, Is.SameAs(forest));
+            var canopy = tree.transform.Find("Foliage").GetComponent<SpriteRenderer>();
+            Assert.That(canopy.sharedMaterial, Is.SameAs(forest));
+            var properties = new MaterialPropertyBlock();
+            canopy.GetPropertyBlock(properties);
+            Assert.That(properties.HasFloat("_ReceivePaletteShadows"), Is.True);
+            Assert.That(properties.GetFloat("_ReceivePaletteShadows"), Is.Zero);
+            Assert.That(Shader.GetGlobalFloat("_ForestShadowEnabled"), Is.EqualTo(1f));
+            var expected = QualitySettings.activeColorSpace == ColorSpace.Linear ? shadowColor.linear : shadowColor;
+            Assert.That(Shader.GetGlobalVector("_ForestShadowGreen"), Is.EqualTo((Vector4)expected));
+        }
+        finally
+        {
+            session.SetForestMaterials(originalForest, originalDarkForest);
+            Object.Destroy(tree);
+            Object.Destroy(forest);
+            Object.Destroy(darkForest);
+            if (testSession != null) Object.Destroy(testSession);
+        }
+        yield return new ExitPlayMode();
     }
 }
