@@ -35,7 +35,7 @@ public class ForestPaletteShadow : MonoBehaviour
             (DrawMode != SpriteDrawMode.Sliced || (RendererSize.x > 0f && RendererSize.y > 0f)) &&
             Mathf.Abs(Matrix.determinant) > 0.00001f;
     }
-    private static readonly string[] paletteNames = { "Red", "Green", "Blue", "Yellow", "White", "Black", "Purple" };
+    internal static readonly string[] PaletteNames = { "Red", "Green", "Blue", "Yellow", "White", "Black", "Purple" };
     private static Texture2D mask;
     private static Vector4 maskBounds;
     private static bool dirty = true;
@@ -134,7 +134,7 @@ public class ForestPaletteShadow : MonoBehaviour
         if (!enabled) return;
         Shader.SetGlobalTexture("_ForestShadowMask", mask);
         Shader.SetGlobalVector("_ForestShadowBounds", maskBounds);
-        foreach (string name in paletteNames)
+        foreach (string name in PaletteNames)
         {
             Color color = palette.GetColor("_" + name + "Replacement");
             // Match ShaderLab Color properties in the project's current color space.

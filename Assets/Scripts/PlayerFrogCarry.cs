@@ -56,7 +56,8 @@ public class PlayerFrogCarry : MonoBehaviour
     private void Update()
     {
         PruneStack();
-        if (!input.inputIsActive || input.hasMissingRequiredDevices || (movement != null && movement.IsStunned))
+        if (!input.inputIsActive || input.hasMissingRequiredDevices || FadeHandler.IsTransitioning ||
+            (movement != null && movement.IsStunned))
             return;
         if (drop != null && drop.WasPressedThisFrame())
         {
@@ -65,6 +66,20 @@ public class PlayerFrogCarry : MonoBehaviour
         }
         if (interact == null || !interact.WasPressedThisFrame())
             return;
+
+        var playSign = FindHubPlayTarget();
+        if (playSign != null)
+        {
+            playSign.StartLevel();
+            return;
+        }
+
+        var exit = FindManholeTarget();
+        if (exit != null)
+        {
+            exit.Interact(input, this);
+            return;
+        }
 
         Mailbox mailbox = FindMailboxTarget();
         if (mailbox != null)
@@ -76,6 +91,10 @@ public class PlayerFrogCarry : MonoBehaviour
     internal Mailbox FindMailboxTarget() => isActiveAndEnabled && (movement == null || !movement.IsStunned)
         ? Mailbox.FindNearest(Position)
         : null;
+
+    internal HubPlaySign FindHubPlayTarget() => HubPlaySign.FindTarget(input, Position);
+
+    internal ManholeExit FindManholeTarget() => ManholeExit.FindTarget(input, Position);
 
     private void DepositFrogs(Mailbox mailbox)
     {

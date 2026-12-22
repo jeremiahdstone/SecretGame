@@ -1077,8 +1077,7 @@ MonoBehaviour:
   localOffset: {x: 0, y: -0.25}
   strength: 1
   flipVertical: 0
-  excludedRenderers:
-  - {fileID: 529746546}
+  excludedRenderers: []
 --- !u!19719996 &529746543
 TilemapCollider2D:
   m_ObjectHideFlags: 0
@@ -1364,7 +1363,7 @@ TilemapRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f3dd08d3a88ac6f44bba7a23fc4e930b, type: 2}
+  - {fileID: 2100000, guid: 2303ab553b3042e4b49eb5730e33b075, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2215,8 +2214,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   initialRunDuration: 300
   secondsPerFrog: 5
-  forestMaterial: {fileID: 2100000, guid: f3dd08d3a88ac6f44bba7a23fc4e930b, type: 2}
-  darkForestMaterial: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
+  forestMaterial: {fileID: 2100000, guid: 439129a7870acaa429ea10401fa70567, type: 2}
+  darkForestMaterial: {fileID: 2100000, guid: 71bbbdc1045165a478eea84f66f69c32, type: 2}
 --- !u!4 &826754613
 Transform:
   m_ObjectHideFlags: 0
@@ -4953,8 +4952,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::ForestMaterialBinding
   renderers:
-  - {fileID: 0}
   - {fileID: 1065316330}
+  paletteOnlyRenderers:
+  - {fileID: 529746546}
+  - {fileID: 1178864433}
 --- !u!1001 &1556240089
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5704,6 +5705,24 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4fb95bce95c61154dbdae8590e7796ca, type: 3}
+--- !u!1001 &2085493522
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f4be8bb800658ec4492b4e271b5baabe, type: 3}
+--- !u!4 &2085493523 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4608710470771630328, guid: f4be8bb800658ec4492b4e271b5baabe, type: 3}
+  m_PrefabInstance: {fileID: 2085493522}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -5722,5 +5741,6 @@ SceneRoots:
   - {fileID: 826754613}
   - {fileID: 99241283}
   - {fileID: 1273463381}
+  - {fileID: 2085493523}
   - {fileID: 360294172}
   - {fileID: 159933966}

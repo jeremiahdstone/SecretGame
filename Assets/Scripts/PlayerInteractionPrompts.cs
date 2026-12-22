@@ -42,13 +42,19 @@ public class PlayerInteractionPrompts : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices && !movement.IsHitReacting;
+        bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
+            !movement.IsHitReacting && !FadeHandler.IsTransitioning;
         bool canInteract = available && ActionEnabled("Player/Interact");
-        Mailbox mailbox = canInteract ? carry.FindMailboxTarget() : null;
-        PickupTarget = canInteract && mailbox == null ? carry.FindPickupTarget() : null;
+        var playSign = canInteract ? carry.FindHubPlayTarget() : null;
+        var exit = canInteract && playSign == null ? carry.FindManholeTarget() : null;
+        bool canUseScenery = canInteract && playSign == null && exit == null;
+        Mailbox mailbox = canUseScenery ? carry.FindMailboxTarget() : null;
+        PickupTarget = canUseScenery && mailbox == null ? carry.FindPickupTarget() : null;
         TakedownTarget = available && ActionEnabled("Player/Attack") && movement.CanStartAttack
             ? movement.FindTakedownTarget() : null;
-        Transform interactTarget = mailbox != null ? mailbox.Visual : PickupTarget != null ? PickupTarget.transform : null;
+        Transform interactTarget = playSign != null ? playSign.transform :
+            exit != null ? exit.transform : mailbox != null ? mailbox.Visual :
+            PickupTarget != null ? PickupTarget.transform : null;
         UpdateHint(ref pickup, interactTarget, pickupIcon, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
             mailbox != null ? MailboxPromptOffset : Vector2.zero);

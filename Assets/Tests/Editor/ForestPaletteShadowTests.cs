@@ -364,7 +364,7 @@ public class ForestPaletteShadowTests
         Assert.That(settings.FindProperty("shadowSprite").objectReferenceValue.name, Is.EqualTo(sprite));
         Assert.That(settings.FindProperty("excludedRenderers").arraySize, Is.GreaterThan(0));
         Assert.That(settings.FindProperty("excludedRenderers").GetArrayElementAtIndex(0).objectReferenceValue, Is.Not.Null);
-        var normal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/GreenForestColors.mat");
+        var normal = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Spring.mat");
         Assert.That(normal.GetFloat("_ReceivePaletteShadows"), Is.EqualTo(1f));
         var binding = new SerializedObject(prefab.GetComponent<ForestMaterialBinding>());
         var renderers = binding.FindProperty("renderers");
@@ -372,7 +372,7 @@ public class ForestPaletteShadowTests
         Assert.That(renderers.GetArrayElementAtIndex(0).objectReferenceValue, Is.SameAs(prefab.GetComponent<SpriteRenderer>()));
         Assert.That(renderers.GetArrayElementAtIndex(1).objectReferenceValue,
             Is.SameAs(prefab.transform.Find("Foliage").GetComponent<SpriteRenderer>()));
-        var dark = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat");
+        var dark = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkSpring.mat");
         Assert.That(dark.GetFloat("_ReceivePaletteShadows"), Is.Zero,
             "Already-dark materials must not receive a second palette change.");
     }
@@ -391,8 +391,8 @@ public class ForestPaletteShadowTests
 
         var originalForest = session.ForestMaterial;
         var originalDarkForest = session.DarkForestMaterial;
-        var forest = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/GreenForestColors.mat"));
-        var darkForest = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat"));
+        var forest = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Spring.mat"));
+        var darkForest = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkSpring.mat"));
         var tree = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/BigTree.prefab"));
         try
         {
@@ -421,6 +421,49 @@ public class ForestPaletteShadowTests
             Object.Destroy(forest);
             Object.Destroy(darkForest);
             if (testSession != null) Object.Destroy(testSession);
+        }
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator SeasonalTilemapsUseRunColorsAndPreservePondSettings()
+    {
+        yield return new EnterPlayMode();
+        yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("SampleScene");
+        var grid = GameObject.Find("Grid");
+        var tall = grid.transform.Find("TallObstacles").GetComponent<TilemapRenderer>();
+        var water = grid.transform.Find("Water").GetComponent<TilemapRenderer>();
+        var pond = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Pond.mat");
+        var obstacles = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/TallObstacles.mat");
+        var session = GameSession.instance;
+        var previousForest = session.ForestMaterial;
+        var previousDark = session.DarkForestMaterial;
+        try
+        {
+            foreach (string season in new[] { "Fall", "Snow" })
+            {
+                var forest = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/{season}.mat");
+                var dark = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/Dark{season}.mat");
+                session.SetForestMaterials(forest, dark);
+                foreach (string key in new[] { "Red", "Green", "Blue", "Yellow", "White", "Black", "Purple" })
+                {
+                    string property = "_" + key + "Replacement";
+                    Color32 expected = forest.GetColor(property);
+                    Assert.That((Color32)tall.sharedMaterial.GetColor(property), Is.EqualTo(expected));
+                    Assert.That((Color32)water.sharedMaterial.GetColor(property), Is.EqualTo(expected));
+                }
+                Assert.That(tall.sharedMaterial.GetFloat("_ReceivePaletteShadows"), Is.Zero);
+                Assert.That(water.sharedMaterial.shader, Is.SameAs(pond.shader));
+                Assert.That(water.sharedMaterial.GetColor("_WaterBaseColor"), Is.EqualTo(pond.GetColor("_WaterBaseColor")));
+                Assert.That(water.sharedMaterial.GetFloat("_WaterSpeed"), Is.EqualTo(pond.GetFloat("_WaterSpeed")));
+            }
+            grid.GetComponent<ForestMaterialBinding>().enabled = false;
+            Assert.That(tall.sharedMaterial, Is.SameAs(obstacles));
+            Assert.That(water.sharedMaterial, Is.SameAs(pond));
+        }
+        finally
+        {
+            session.SetForestMaterials(previousForest, previousDark);
         }
         yield return new ExitPlayMode();
     }

@@ -4,6 +4,23 @@ using UnityEngine;
 /// <summary>Ground placement and reach checks that respect walls while ignoring characters.</summary>
 public static class FrogPlacement
 {
+    internal static Vector3 HopPosition(Vector3 start, Vector3 end, float progress, float height)
+    {
+        Vector3 position = Vector3.Lerp(start, end, progress);
+        float apex = Mathf.Max(start.y, end.y) + height;
+        if (progress < 0.5f)
+        {
+            float ascent = progress * 2f;
+            position.y = Mathf.Lerp(start.y, apex, 1f - (1f - ascent) * (1f - ascent));
+        }
+        else
+        {
+            float descent = (progress - 0.5f) * 2f;
+            position.y = Mathf.Lerp(apex, end.y, descent * descent);
+        }
+        return position;
+    }
+
     private static readonly List<Collider2D> overlaps = new List<Collider2D>();
     private static readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
     private const float Padding = 0.03f;

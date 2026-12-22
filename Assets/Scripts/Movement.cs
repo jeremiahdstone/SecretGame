@@ -11,6 +11,9 @@ public class Movement : MonoBehaviour
     [SerializeField, Min(1f)] private float sprintMultiplier = 1.75f;
     [SerializeField, Min(1f)] private float sprintAnimationMultiplier = 1.75f;
     [SerializeField, Range(0f, 0.95f)] private float movementDeadzone = 0.1f;
+    [Tooltip("Fraction of the remaining walk and sprint speed lost for each carried frog.")]
+    [SerializeField, Range(0f, 0.5f)] private float slowdownPerFrog = 0.12f;
+
     [Header("Rear takedown")]
     [SerializeField, Min(0.1f)] private float attackRange = 1f;
     [SerializeField, Range(1f, 180f)] private float takedownRearAngle = 120f;
@@ -37,6 +40,7 @@ public class Movement : MonoBehaviour
     private Rigidbody2D body;
     private PlayerInput playerInput;
     private Animator animator;
+    private PlayerFrogCarry frogCarry;
     private InputAction moveAction;
     private InputAction sprintAction;
     private InputAction attackAction;
@@ -64,7 +68,8 @@ public class Movement : MonoBehaviour
         (attackRemaining > 0f || Time.time >= nextAttackTime);
     public float HitWobbleAngle => usingShakeSprite && shakeSprite != null
         ? Mathf.DeltaAngle(0f, shakeSprite.transform.localEulerAngles.z) : 0f;
-    public float CurrentSpeed => walkSpeed * (IsSprinting ? sprintMultiplier : 1f);
+    private float CarrySpeedMultiplier => Mathf.Pow(1f - slowdownPerFrog, frogCarry != null ? frogCarry.Count : 0);
+    public float CurrentSpeed => walkSpeed * (IsSprinting ? sprintMultiplier : 1f) * CarrySpeedMultiplier;
 
     private void Awake()
     {
@@ -74,8 +79,9 @@ public class Movement : MonoBehaviour
         playerSprite = GetComponent<SpriteRenderer>();
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
-        if (GetComponent<PlayerFrogCarry>() == null)
-            gameObject.AddComponent<PlayerFrogCarry>();
+        frogCarry = GetComponent<PlayerFrogCarry>();
+        if (frogCarry == null)
+            frogCarry = gameObject.AddComponent<PlayerFrogCarry>();
         FrogCollisionRules.RegisterCharacter(this);
     }
 
@@ -312,6 +318,6 @@ public class Movement : MonoBehaviour
         animator.SetBool(Moving, MoveInput != Vector2.zero);
         animator.SetBool(Attacking, attackRemaining > 0f);
         // Only locomotion uses this parameter, so sprint never accelerates idle animations.
-        animator.SetFloat(AnimationSpeed, IsSprinting ? sprintAnimationMultiplier : 1f);
+        animator.SetFloat(AnimationSpeed, (IsSprinting ? sprintAnimationMultiplier : 1f) * CarrySpeedMultiplier);
     }
 }

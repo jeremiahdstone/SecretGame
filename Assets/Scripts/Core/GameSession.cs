@@ -4,6 +4,8 @@ using UnityEngine.Serialization;
 
 public class GameSession : MonoBehaviour
 {
+    [SerializeField, Tooltip("Use this scene's palette without starting or carrying a timed run into the next scene.")]
+    private bool hubMode;
     [SerializeField, Min(0f), Tooltip("Starting run duration in seconds.")]
     private float initialRunDuration;
     [SerializeField, Min(0), Tooltip("Seconds added when a frog lands in the mailbox.")]
@@ -35,7 +37,7 @@ public class GameSession : MonoBehaviour
             {
                 if (editorDarkForestMaterial == null)
                     editorDarkForestMaterial =
-                        UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkGreenForestColors 1.mat");
+                        UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/DarkSpring.mat");
                 return editorDarkForestMaterial;
             }
 #endif
@@ -47,11 +49,21 @@ public class GameSession : MonoBehaviour
     {
         if (instance != null && instance != this)
         {
-            Destroy(gameObject);
-            return;
+            if (instance.hubMode == hubMode)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Destroy(instance.gameObject);
         }
 
         instance = this;
+        if (hubMode)
+        {
+            ForestMaterialsChanged?.Invoke();
+            return;
+        }
         DontDestroyOnLoad(gameObject);
         BeginRun(initialRunDuration);
     }
@@ -70,8 +82,16 @@ public class GameSession : MonoBehaviour
 
     public void SetForestMaterials(Material forest, Material darkForest)
     {
-        CurrentRun.forestMaterial = forest != null ? forest : forestMaterial;
-        CurrentRun.darkForestMaterial = darkForest != null ? darkForest : darkForestMaterial;
+        if (CurrentRun == null)
+        {
+            if (forest != null) forestMaterial = forest;
+            if (darkForest != null) darkForestMaterial = darkForest;
+        }
+        else
+        {
+            CurrentRun.forestMaterial = forest != null ? forest : forestMaterial;
+            CurrentRun.darkForestMaterial = darkForest != null ? darkForest : darkForestMaterial;
+        }
         ForestMaterialsChanged?.Invoke();
     }
 

@@ -338,22 +338,7 @@ public class FrogWander : MonoBehaviour
     }
 
     private Vector3 CarryHopPosition(Vector3 start, Vector3 end)
-    {
-        Vector3 position = Vector3.Lerp(start, end, carryProgress);
-        // Clear both endpoints before descending, even when jumping onto a tall stack.
-        float apex = Mathf.Max(start.y, end.y) + carryHopHeight;
-        if (carryProgress < 0.5f)
-        {
-            float ascent = carryProgress * 2f;
-            position.y = Mathf.Lerp(start.y, apex, 1f - (1f - ascent) * (1f - ascent));
-        }
-        else
-        {
-            float descent = (carryProgress - 0.5f) * 2f;
-            position.y = Mathf.Lerp(apex, end.y, descent * descent);
-        }
-        return position;
-    }
+        => FrogPlacement.HopPosition(start, end, carryProgress, carryHopHeight);
 
     private void Awake()
     {
