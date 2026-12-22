@@ -210,6 +210,7 @@ public class ForestPaletteShadowTests
             var caster = instance.AddComponent<TilemapPaletteShadow>();
             var settings = new SerializedObject(caster);
             settings.FindProperty("localOffset").vector2Value = new Vector2(1f, -0.5f);
+            settings.FindProperty("flipVertical").boolValue = true;
             settings.ApplyModifiedPropertiesWithoutUndo();
             var collect = typeof(TilemapPaletteShadow).GetMethod("CollectStamps", BindingFlags.Instance | BindingFlags.NonPublic);
             var stamps = (System.Collections.IList)System.Activator.CreateInstance(collect.GetParameters()[0].ParameterType);
@@ -223,6 +224,7 @@ public class ForestPaletteShadowTests
             var matrix = (Matrix4x4)stampType.GetField("Matrix", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stamp);
             Assert.That(Vector3.Distance(matrix.MultiplyPoint3x4(Vector3.zero), new Vector3(13.5f, 23f)), Is.LessThan(0.001f));
             Assert.That(matrix.MultiplyVector(Vector3.right).x, Is.EqualTo(-1f));
+            Assert.That(matrix.MultiplyVector(Vector3.up).y, Is.EqualTo(-1f));
             tilemap.SetTile(cell, null);
             stamps.Clear();
             collect.Invoke(caster, new object[] { stamps });

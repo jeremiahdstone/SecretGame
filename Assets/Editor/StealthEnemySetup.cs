@@ -92,6 +92,10 @@ public static class StealthEnemySetup
         int obstacleMask = LayerMask.GetMask("Obstacle");
         if (obstacleMask == 0)
             throw new InvalidOperationException("Create a layer named Obstacle first.");
+        int lowObstacleMask = LayerMask.GetMask("LowObstacle");
+        if (lowObstacleMask == 0)
+            throw new InvalidOperationException("Create a layer named LowObstacle first.");
+        int navigationObstacleMask = obstacleMask | lowObstacleMask;
 
         EnsurePrefab();
         var astar = UnityEngine.Object.FindFirstObjectByType<AstarPath>();
@@ -128,15 +132,16 @@ public static class StealthEnemySetup
         Physics2D.SyncTransforms();
         foreach (var collider in UnityEngine.Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
         {
-            if ((obstacleMask & (1 << collider.gameObject.layer)) != 0)
+            if ((navigationObstacleMask & (1 << collider.gameObject.layer)) != 0)
                 bounds.Encapsulate(collider.bounds);
         }
         foreach (var enemy in UnityEngine.Object.FindObjectsByType<StealthEnemyAI>(FindObjectsSortMode.None))
         {
             Undo.RecordObject(enemy, "Configure enemy obstacle layers");
             var settings = new SerializedObject(enemy);
-            settings.FindProperty("obstacleLayers").intValue |= obstacleMask;
-            settings.FindProperty("visionBlockingLayers").intValue |= obstacleMask;
+            settings.FindProperty("obstacleLayers").intValue |= navigationObstacleMask;
+            var visionBlockingLayers = settings.FindProperty("visionBlockingLayers");
+            visionBlockingLayers.intValue = (visionBlockingLayers.intValue | obstacleMask) & ~lowObstacleMask;
             settings.ApplyModifiedPropertiesWithoutUndo();
             if (enemy.GetComponent<Seeker>() == null)
                 Undo.AddComponent<Seeker>(enemy.gameObject);
@@ -174,7 +179,7 @@ public static class StealthEnemySetup
         // The enemy navigation helper checks the footprint and offset, including edges.
         grid.collision.collisionCheck = false;
         grid.collision.type = Pathfinding.ColliderType.Sphere;
-        grid.collision.mask = obstacleMask;
+        grid.collision.mask = navigationObstacleMask;
         grid.collision.diameter = 1f;
         var clearance = new StealthNavigationClearance();
         if (!hasFootprint)
@@ -187,7 +192,7 @@ public static class StealthEnemySetup
             footprint = new Bounds(Vector2.Scale(capsule.offset, scale), Vector2.Scale(capsule.size, scale));
             clearancePadding = new SerializedObject(prefab.GetComponent<StealthEnemyAI>()).FindProperty("obstaclePadding").floatValue;
         }
-        clearance.Configure(footprint.size, footprint.center, clearancePadding, obstacleMask);
+        clearance.Configure(footprint.size, footprint.center, clearancePadding, navigationObstacleMask);
         StealthNavigationClearance.RegisterCallbacks();
         astar.scanOnStartup = true;
         astar.data.cacheStartup = false;

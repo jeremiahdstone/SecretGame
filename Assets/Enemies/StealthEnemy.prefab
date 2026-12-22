@@ -222,7 +222,7 @@ MonoBehaviour:
   closeVisionAngle: 180
   visionBlockingLayers:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 119
   nearDetectionTime: 0.15
   farDetectionTime: 3
   suspicionDecay: 0.3

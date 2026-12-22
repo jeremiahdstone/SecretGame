@@ -10,6 +10,7 @@ public class TilemapPaletteShadow : MonoBehaviour
     [Tooltip("Shadow displacement in this Tilemap's local units. Uses the painted tiles' own sprites.")]
     [SerializeField] private Vector2 localOffset = new Vector2(0f, -0.5f);
     [SerializeField, Range(0f, 1f)] private float strength = 1f;
+    [SerializeField] private bool flipVertical;
     [Tooltip("These Sprite or Tilemap Renderers ignore forest palette shadows.")]
     [SerializeField] private Renderer[] excludedRenderers = new Renderer[0];
 
@@ -24,6 +25,7 @@ public class TilemapPaletteShadow : MonoBehaviour
     private bool previousRendererEnabled;
     private Vector2 previousOffset;
     private float previousStrength;
+    private bool previousFlipVertical;
     private readonly HashSet<Renderer> appliedExclusions = new HashSet<Renderer>();
     private bool warnedAboutUnreadableTexture;
     private TilemapFoliageFade foliageFade;
@@ -61,7 +63,7 @@ public class TilemapPaletteShadow : MonoBehaviour
         bool changed = previousMatrix != transform.localToWorldMatrix || previousOrientation != tilemap.orientationMatrix ||
             previousAnchor != tilemap.tileAnchor || previousCellSize != cellSize || previousCellGap != cellGap ||
             previousColor != tilemap.color || previousRendererEnabled != tileRenderer.enabled ||
-            previousOffset != localOffset || previousStrength != strength;
+            previousOffset != localOffset || previousStrength != strength || previousFlipVertical != flipVertical;
         previousMatrix = transform.localToWorldMatrix;
         previousOrientation = tilemap.orientationMatrix;
         previousAnchor = tilemap.tileAnchor;
@@ -71,6 +73,7 @@ public class TilemapPaletteShadow : MonoBehaviour
         previousRendererEnabled = tileRenderer.enabled;
         previousOffset = localOffset;
         previousStrength = strength;
+        previousFlipVertical = flipVertical;
         return changed;
     }
 
@@ -98,7 +101,8 @@ public class TilemapPaletteShadow : MonoBehaviour
             {
                 Sprite = sprite,
                 Matrix = offset * Matrix4x4.Translate(tilemap.GetCellCenterLocal(cell)) *
-                    tilemap.orientationMatrix * tilemap.GetTransformMatrix(cell),
+                    tilemap.orientationMatrix * tilemap.GetTransformMatrix(cell) *
+                    (flipVertical ? Matrix4x4.Scale(new Vector3(1f, -1f, 1f)) : Matrix4x4.identity),
                 Strength = strength * tilemap.color.a * color.a
             });
         }
