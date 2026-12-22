@@ -1,0 +1,133 @@
+using DG.Tweening;
+using TMPro;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public sealed class RunUIManager : MonoBehaviour
+{
+    [SerializeField] private TextMeshProUGUI timerText;
+    [SerializeField] private TextMeshProUGUI moneyText;
+    [SerializeField] private TextMeshProUGUI timeBonusText;
+    [SerializeField] private CanvasGroup timeBonusGroup;
+
+    private RunData displayedRun;
+    private int? displayedSeconds;
+    private int? displayedMoney;
+    private long displayedDepositTime;
+    private long popupSeconds;
+    private Vector2 timerRestPosition;
+    private Vector2 moneyRestPosition;
+    private Vector2 popupRestPosition;
+    private Tween timerBounce;
+    private Tween moneyBounce;
+    private Tween popupTween;
+
+    private void Awake()
+    {
+        if (timerText != null) timerRestPosition = timerText.rectTransform.anchoredPosition;
+        if (moneyText != null) moneyRestPosition = moneyText.rectTransform.anchoredPosition;
+        if (timeBonusText != null)
+            popupRestPosition = timeBonusText.rectTransform.anchoredPosition;
+    }
+
+    private void OnEnable()
+    {
+        displayedRun = null;
+        displayedSeconds = null;
+        displayedMoney = null;
+    }
+
+    private void OnDisable() => StopFeedback();
+
+    private void LateUpdate()
+    {
+        var session = GameSession.instance;
+        var run = session != null ? session.CurrentRun : null;
+        int seconds = Mathf.CeilToInt(Mathf.Max(0f, run?.remainingTime ?? 0f));
+        int money = run?.MoneyEarned ?? 0;
+        long depositTime = run?.DepositTimeEarned ?? 0;
+        bool runChanged = displayedRun != run;
+        if (runChanged)
+            StopFeedback();
+
+        if (timerText != null && displayedSeconds != seconds)
+        {
+            timerText.text = $"{seconds / 60}:{seconds % 60:00}";
+            displayedSeconds = seconds;
+        }
+
+        if (moneyText != null && displayedMoney != money)
+            moneyText.text = "$" + money;
+
+        if (!runChanged && depositTime > displayedDepositTime)
+        {
+            BounceLabel(timerText, timerRestPosition, ref timerBounce);
+            ShowTimeBonus(depositTime - displayedDepositTime);
+        }
+
+        if (!runChanged && displayedMoney.HasValue && money > displayedMoney.Value)
+            BounceLabel(moneyText, moneyRestPosition, ref moneyBounce);
+
+        displayedRun = run;
+        displayedMoney = money;
+        displayedDepositTime = depositTime;
+    }
+
+    private static void BounceLabel(TextMeshProUGUI label, Vector2 restPosition, ref Tween bounce)
+    {
+        if (label == null) return;
+
+        bounce?.Kill();
+        var rect = label.rectTransform;
+        var outline = label.GetComponent<PixelTextOutline>();
+        rect.anchoredPosition = restPosition;
+        bounce = DOTween.Sequence()
+            .SetRecyclable(false)
+            .Append(DOVirtual.Float(0f, 2f, 0.075f, rise => PositionLabel(rect, outline, restPosition, rise))
+                .SetEase(Ease.OutQuad))
+            .Append(DOVirtual.Float(2f, 0f, 0.27f, rise => PositionLabel(rect, outline, restPosition, rise))
+                .SetEase(Ease.OutBack));
+    }
+
+    private void ShowTimeBonus(long seconds)
+    {
+        if (timeBonusText == null || timeBonusGroup == null) return;
+
+        popupTween?.Kill();
+        popupSeconds += seconds;
+        timeBonusText.text = $"(+{popupSeconds})";
+        timeBonusGroup.alpha = 1f;
+
+        var rect = timeBonusText.rectTransform;
+        var outline = timeBonusText.GetComponent<PixelTextOutline>();
+        rect.anchoredPosition = popupRestPosition;
+        popupTween = DOTween.Sequence()
+            .SetRecyclable(false)
+            .Append(DOVirtual.Float(0f, 5f, 0.65f, rise => PositionLabel(rect, outline, popupRestPosition, rise))
+                .SetEase(Ease.OutCubic))
+            .Insert(0.35f, DOTween.To(() => timeBonusGroup.alpha, alpha => timeBonusGroup.alpha = alpha, 0f, 0.3f))
+            .OnComplete(() =>
+            {
+                popupSeconds = 0;
+                popupTween = null;
+            });
+    }
+
+    private static void PositionLabel(RectTransform rect, PixelTextOutline outline, Vector2 restPosition, float rise)
+    {
+        float step = outline != null ? outline.VerticalPixelStep() : 1f;
+        rect.anchoredPosition = restPosition + Vector2.up * (Mathf.Round(rise) * step);
+    }
+
+    private void StopFeedback()
+    {
+        timerBounce?.Kill();
+        moneyBounce?.Kill();
+        popupTween?.Kill();
+        timerBounce = moneyBounce = popupTween = null;
+        popupSeconds = 0;
+        if (timerText != null) timerText.rectTransform.anchoredPosition = timerRestPosition;
+        if (moneyText != null) moneyText.rectTransform.anchoredPosition = moneyRestPosition;
+        if (timeBonusGroup != null) timeBonusGroup.alpha = 0f;
+    }
+}

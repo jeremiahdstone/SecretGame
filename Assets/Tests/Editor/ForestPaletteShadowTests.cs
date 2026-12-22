@@ -331,10 +331,11 @@ public class ForestPaletteShadowTests
         }
     }
 
-    [Test]
-    public void PaletteShaderCompilesLitNormalsAndForwardPasses()
+    [TestCase("SpriteColorReplacer")]
+    [TestCase("PondColorReplacer")]
+    public void PaletteShaderCompilesLitNormalsAndForwardPasses(string shaderName)
     {
-        var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/SpriteColorReplacer.shader");
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>($"Assets/Shaders/{shaderName}.shader");
         Assert.That(shader, Is.Not.Null);
         var material = new Material(shader);
         try

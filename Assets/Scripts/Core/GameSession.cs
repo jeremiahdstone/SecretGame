@@ -4,6 +4,11 @@ using UnityEngine.Serialization;
 
 public class GameSession : MonoBehaviour
 {
+    [SerializeField, Min(0f), Tooltip("Starting run duration in seconds.")]
+    private float initialRunDuration;
+    [SerializeField, Min(0), Tooltip("Seconds added when a frog lands in the mailbox.")]
+    private int secondsPerFrog = 5;
+
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
     [SerializeField] private Material forestMaterial;
@@ -48,12 +53,18 @@ public class GameSession : MonoBehaviour
 
         instance = this;
         DontDestroyOnLoad(gameObject);
-        BeginRun(0f);
+        BeginRun(initialRunDuration);
+    }
+
+    private void Update()
+    {
+        if (CurrentRun != null && CurrentRun.remainingTime > 0f)
+            CurrentRun.remainingTime = Mathf.Max(0f, CurrentRun.remainingTime - Time.deltaTime);
     }
 
     public void BeginRun(float duration)
     {
-        CurrentRun = new RunData(duration, ForestMaterial, DarkForestMaterial);
+        CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, secondsPerFrog);
         ForestMaterialsChanged?.Invoke();
     }
 

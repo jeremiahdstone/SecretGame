@@ -15,7 +15,7 @@ MonoBehaviour:
   id: lagoon-frog
   displayName: Lagoon Frog
   rarity: 2
-  sellValue: 0
+  sellValue: 5
   palette:
     body:
       serializedVersion: 2

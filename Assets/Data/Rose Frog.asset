@@ -15,7 +15,7 @@ MonoBehaviour:
   id: rose-frog
   displayName: Rose Frog
   rarity: 2
-  sellValue: 0
+  sellValue: 5
   palette:
     body:
       serializedVersion: 2

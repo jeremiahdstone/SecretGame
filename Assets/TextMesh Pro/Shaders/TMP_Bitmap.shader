@@ -7,6 +7,7 @@ Properties {
 
 	_VertexOffsetX	    ("Vertex OffsetX", float) = 0
 	_VertexOffsetY	    ("Vertex OffsetY", float) = 0
+	_PixelSnap          ("Snap Vertices to Screen Pixels", Float) = 1
 	_MaskSoftnessX	    ("Mask SoftnessX", float) = 0
 	_MaskSoftnessY	    ("Mask SoftnessY", float) = 0
 
@@ -80,6 +81,7 @@ SubShader{
 
 		uniform float		_VertexOffsetX;
 		uniform float		_VertexOffsetY;
+		uniform float		_PixelSnap;
 		uniform float4		_ClipRect;
 		uniform float		_MaskSoftnessX;
 		uniform float		_MaskSoftnessY;
@@ -93,9 +95,13 @@ SubShader{
 			vert.x += _VertexOffsetX;
 			vert.y += _VertexOffsetY;
 
-			vert.xy += (vert.w * 0.5) / _ScreenParams.xy;
+			// HUD text can align the whole glyph mesh to the art grid before rendering.
+			if (_PixelSnap > 0.5)
+				vert.xy += (vert.w * 0.5) / _ScreenParams.xy;
 
-			float4 vPosition = UnityPixelSnap(UnityObjectToClipPos(vert));
+			float4 vPosition = UnityObjectToClipPos(vert);
+			if (_PixelSnap > 0.5)
+				vPosition = UnityPixelSnap(vPosition);
 
             if (_UIVertexColorAlwaysGammaSpace && !IsGammaSpace())
             {

@@ -8,6 +8,9 @@ public sealed class PixelTextOutline : MonoBehaviour
 {
     [SerializeField, Min(0)] private int thickness = 5;
     [SerializeField] private Color32 outlineColor = new Color32(5, 4, 3, 255);
+    [SerializeField] private bool snapToPixelGrid;
+    [SerializeField, Min(0), Tooltip("Match the bitmap pixel size to this world PPU. Zero keeps the Canvas size.")]
+    private int worldPixelsPerUnit;
 
     private static readonly Vector2Int[] directions =
     {
@@ -50,21 +53,57 @@ public sealed class PixelTextOutline : MonoBehaviour
         text.SetVerticesDirty();
     }
 
+    internal float VerticalPixelStep()
+    {
+        var canvas = text != null ? text.canvas : null;
+        var camera = canvas != null ? GetCanvasCamera(canvas.rootCanvas) : null;
+        if (worldPixelsPerUnit <= 0 || camera == null || !camera.orthographic)
+            return 1f;
+
+        var worldPixel = camera.transform.up / worldPixelsPerUnit;
+        return text.rectTransform.parent.InverseTransformVector(worldPixel).magnitude;
+    }
+
+    private static Camera GetCanvasCamera(Canvas canvas)
+    {
+        return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+    }
+
     private void AddOutline(TMP_TextInfo info)
     {
         for (int i = 0; i < info.materialCount; i++)
             info.meshInfo[i].ClearUnusedVertices();
 
-        if (thickness <= 0 || outlineColor.a == 0 || text.canvas == null ||
-            text.geometrySortingOrder != VertexSortingOrder.Normal)
+        if (text.canvas == null || text.geometrySortingOrder != VertexSortingOrder.Normal)
             return;
 
         var canvas = text.canvas.rootCanvas;
-        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        var camera = GetCanvasCamera(canvas);
         var rect = text.rectTransform;
+        float glyphScale = 1f;
+        float gridSize = 1f;
+        float screenThickness = thickness;
+        Vector2 gridOrigin = Vector2.zero;
+        if (worldPixelsPerUnit > 0 && camera != null && camera.orthographic &&
+            text.font != null && text.fontSize > 0f)
+        {
+            float bitmapScale = text.fontSize / text.font.faceInfo.pointSize;
+            var worldPixel = camera.transform.right / worldPixelsPerUnit;
+            glyphScale = rect.InverseTransformVector(worldPixel).magnitude / bitmapScale;
+            gridSize = camera.pixelHeight / (2f * camera.orthographicSize * worldPixelsPerUnit);
+            gridOrigin = camera.WorldToScreenPoint(Vector3.zero);
+            screenThickness = thickness * gridSize / bitmapScale;
+        }
+
+        if (snapToPixelGrid || !Mathf.Approximately(glyphScale, 1f))
+            AdjustGlyphPixels(info, rect, camera, glyphScale, snapToPixelGrid, gridOrigin, gridSize);
+
+        if (thickness <= 0 || outlineColor.a == 0)
+            return;
+
         Vector2 screen = RectTransformUtility.WorldToScreenPoint(camera, rect.position);
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screen + Vector2.right * thickness, camera, out var right) ||
-            !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screen + Vector2.up * thickness, camera, out var up))
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screen + Vector2.right * screenThickness, camera, out var right) ||
+            !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screen + Vector2.up * screenThickness, camera, out var up))
             return;
 
         for (int i = 0; i < info.materialCount; i++)
@@ -106,6 +145,31 @@ public sealed class PixelTextOutline : MonoBehaviour
             for (int character = 0; character < info.characterCount; character++)
                 if (info.characterInfo[character].isVisible && info.characterInfo[character].materialReferenceIndex == i)
                     info.characterInfo[character].vertexIndex += fillStart;
+        }
+    }
+
+    private static void AdjustGlyphPixels(TMP_TextInfo info, RectTransform rect, Camera camera,
+        float glyphScale, bool snap, Vector2 gridOrigin, float gridSize)
+    {
+        if (info.characterCount == 0) return;
+
+        Vector3 offset = Vector3.zero;
+        if (snap)
+        {
+            // Centered text can start on a half pixel even when its RectTransform is aligned.
+            var first = info.characterInfo[0];
+            var origin = new Vector3(first.origin, first.baseLine, 0f) * glyphScale;
+            var cell = (RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(origin)) - gridOrigin) / gridSize;
+            var pixel = gridOrigin + new Vector2(Mathf.Round(cell.x), Mathf.Round(cell.y)) * gridSize;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, pixel, camera, out var snapped))
+                offset = (Vector3)snapped - origin;
+        }
+
+        for (int i = 0; i < info.materialCount; i++)
+        {
+            ref var mesh = ref info.meshInfo[i];
+            for (int vertex = 0; vertex < mesh.vertexCount; vertex++)
+                mesh.vertices[vertex] = mesh.vertices[vertex] * glyphScale + offset;
         }
     }
 }

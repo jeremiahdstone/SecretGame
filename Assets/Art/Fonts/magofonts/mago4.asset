@@ -37,6 +37,7 @@ Material:
     - _CullMode: 0
     - _MaskSoftnessX: 0
     - _MaskSoftnessY: 0
+    - _PixelSnap: 0
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
@@ -324,7 +325,7 @@ MonoBehaviour:
   - m_Index: 13
     m_Metrics:
       m_Width: 3
-      m_Height: 4
+      m_Height: 3
       m_HorizontalBearingX: 0
       m_HorizontalBearingY: 4
       m_HorizontalAdvance: 4

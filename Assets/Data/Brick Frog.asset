@@ -15,7 +15,7 @@ MonoBehaviour:
   id: brick-frog
   displayName: Brick Frog
   rarity: 1
-  sellValue: 0
+  sellValue: 5
   palette:
     body:
       serializedVersion: 2

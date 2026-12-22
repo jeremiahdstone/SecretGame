@@ -15,7 +15,7 @@ MonoBehaviour:
   id: orchid-frog
   displayName: Orchid Frog
   rarity: 3
-  sellValue: 0
+  sellValue: 5
   palette:
     body:
       serializedVersion: 2

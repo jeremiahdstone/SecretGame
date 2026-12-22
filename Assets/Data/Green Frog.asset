@@ -15,7 +15,7 @@ MonoBehaviour:
   id: green-frog
   displayName: Green Frog
   rarity: 0
-  sellValue: 0
+  sellValue: 5
   palette:
     body:
       serializedVersion: 2
