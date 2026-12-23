@@ -184,6 +184,7 @@ public partial class StealthEnemyAI
             if (!playingPassedOutAnimation)
                 bodySprite.color *= incapacitatedTint;
         }
+        PlayImpactSquash();
     }
 
     private void UpdateIncapacitation(float deltaTime)
@@ -200,6 +201,7 @@ public partial class StealthEnemyAI
 
     private void RestoreAfterIncapacitation()
     {
+        StopImpactSquash();
         incapacitatedRemaining = 0f;
         body.constraints = constraintsBeforeIncapacitation;
         if (playingPassedOutAnimation && animator.runtimeAnimatorController != null && animator.HasState(0, AwakeIdleState))

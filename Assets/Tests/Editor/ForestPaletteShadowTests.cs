@@ -426,6 +426,28 @@ public class ForestPaletteShadowTests
     }
 
     [UnityTest]
+    public IEnumerator HubLevelEdgesFollowTheSelectedDarkMaterial()
+    {
+        yield return new EnterPlayMode();
+        var load = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Hub");
+        while (!load.isDone) yield return null;
+        var grid = GameObject.Find("Grid").transform;
+        var edges = grid.Find("LevelEdges").GetComponent<TilemapRenderer>();
+        var ground = grid.Find("Ground").GetComponent<TilemapRenderer>();
+        var session = GameSession.instance;
+        Assert.That(edges.sharedMaterial, Is.SameAs(session.DarkForestMaterial));
+        foreach (string season in new[] { "Snow", "Spring", "Fall" })
+        {
+            var light = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/{season}.mat");
+            var dark = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/Dark{season}.mat");
+            session.SetForestMaterials(light, dark);
+            Assert.That(edges.sharedMaterial, Is.SameAs(dark));
+            Assert.That(ground.sharedMaterial, Is.SameAs(light));
+        }
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator SeasonalTilemapsUseRunColorsAndPreservePondSettings()
     {
         yield return new EnterPlayMode();

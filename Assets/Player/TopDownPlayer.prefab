@@ -154,6 +154,7 @@ GameObject:
   - component: {fileID: 6196652550196204507}
   - component: {fileID: 4413253923758105236}
   - component: {fileID: 882937478300100010}
+  - component: {fileID: 882937478300100011}
   m_Layer: 0
   m_Name: TopDownPlayer
   m_TagString: Untagged
@@ -161,6 +162,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &882937478300100011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3373510850045119099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa716d39a16b4f9ea9113efc9d24cc7c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerCharacter
+  outfitAnimations:
+  - character: 0
+    outfitId: nina-test
+    controller: {fileID: 22100000, guid: 108b5c580a012d34fad903fe4ea85c18, type: 2}
+    preview: {fileID: -4119509076558174281, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
+  - character: 1
+    outfitId: jeremiah-test
+    controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
+    preview: {fileID: -4119509076558174281, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
 --- !u!4 &7721539521048751705
 Transform:
   m_ObjectHideFlags: 0

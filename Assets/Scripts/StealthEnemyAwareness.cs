@@ -19,12 +19,71 @@ public partial class StealthEnemyAI
     private Sprite detectionBarSprite;
     private SpriteRenderer detectionBarOwnerSprite;
     private Sequence detectionBarPopupTween;
+    private SpriteRenderer impactSprite;
+    private Sequence impactTween;
 
     private void LateUpdate()
     {
         UpdateDetectionBar();
         if (activeReaction != null)
             PositionReaction();
+        if (impactTween != null && bodySprite != null)
+        {
+            impactSprite.sprite = bodySprite.sprite;
+            impactSprite.color = bodySprite.color;
+            impactSprite.flipX = bodySprite.flipX;
+            impactSprite.flipY = bodySprite.flipY;
+            impactSprite.enabled = bodySprite.enabled;
+        }
+    }
+
+    private void PlayImpactSquash()
+    {
+        if (bodySprite == null || bodySprite.sprite == null || !bodySprite.enabled || bodySprite.forceRenderingOff)
+            return;
+
+        // Keep the animator on the root and scale only the temporary visual.
+        if (impactSprite == null)
+        {
+            var visual = new GameObject("Incapacitation Impact Visual");
+            visual.transform.SetParent(bodySprite.transform, false);
+            impactSprite = visual.AddComponent<SpriteRenderer>();
+        }
+        impactSprite.gameObject.layer = bodySprite.gameObject.layer;
+        impactSprite.sharedMaterials = bodySprite.sharedMaterials;
+        impactSprite.sortingLayerID = bodySprite.sortingLayerID;
+        impactSprite.sortingOrder = bodySprite.sortingOrder;
+        impactSprite.spriteSortPoint = bodySprite.spriteSortPoint;
+        impactSprite.maskInteraction = bodySprite.maskInteraction;
+        impactSprite.sprite = bodySprite.sprite;
+        impactSprite.color = bodySprite.color;
+        impactSprite.flipX = bodySprite.flipX;
+        impactSprite.flipY = bodySprite.flipY;
+        impactSprite.enabled = true;
+        bodySprite.forceRenderingOff = true;
+
+        var visualTransform = impactSprite.transform;
+        visualTransform.localScale = new Vector3(1.18f, 0.82f, 1f);
+        impactTween = DOTween.Sequence()
+            .Append(visualTransform.DOScale(new Vector3(0.95f, 1.07f, 1f), 0.09f).SetEase(Ease.OutQuad))
+            .Append(visualTransform.DOScale(Vector3.one, 0.11f).SetEase(Ease.OutQuad))
+            .OnComplete(() =>
+            {
+                StopImpactSquash();
+            });
+    }
+
+    private void StopImpactSquash()
+    {
+        if (impactTween == null)
+            return;
+
+        var tween = impactTween;
+        impactTween = null;
+        tween.Kill();
+        impactSprite.enabled = false;
+        if (bodySprite != null)
+            bodySprite.forceRenderingOff = false;
     }
 
     private void UpdateDetectionBar()

@@ -111,7 +111,12 @@ public sealed class ManholeExit : MonoBehaviour
             .OnComplete(() =>
             {
                 escape = null;
-                if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, this))
+                if (FadeHandler.IsTransitioning) return;
+                var session = GameSession.instance;
+                bool returning = session != null && session.CurrentRun != null
+                    ? session.TryReturnToHub(hubScene)
+                    : LocalMultiplayer.TryLoadWithPlayers(hubScene, gameObject.scene);
+                if (!returning)
                     ResetExit();
             });
     }

@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 
 public class GameSession : MonoBehaviour
 {
-    [SerializeField, Tooltip("Use this scene's palette without starting or carrying a timed run into the next scene.")]
+    private const string BankedMoneyKey = "BankedMoney";
+    private const string DefaultHubScene = "Assets/Scenes/Hub.unity";
+    [SerializeField, Tooltip("Leave the run inactive on the hub; the play sign starts it before players enter a level.")]
     private bool hubMode;
     [SerializeField, Min(0f), Tooltip("Starting run duration in seconds.")]
     private float initialRunDuration;
@@ -20,6 +24,9 @@ public class GameSession : MonoBehaviour
     public static GameSession instance { get; private set; }
     public static event Action ForestMaterialsChanged;
     public RunData CurrentRun { get; private set; }
+    public static int BankedMoney => PlayerPrefs.GetInt(BankedMoneyKey);
+    private bool timeoutRequested;
+    private bool timedRun;
     public Material ForestMaterial => CurrentRun == null ? forestMaterial : CurrentRun.forestMaterial;
     public Material DarkForestMaterial => CurrentRun == null ? darkForestMaterial : CurrentRun.darkForestMaterial;
 
@@ -49,33 +56,73 @@ public class GameSession : MonoBehaviour
     {
         if (instance != null && instance != this)
         {
-            if (instance.hubMode == hubMode)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            Destroy(instance.gameObject);
+            if (hubMode)
+                instance.SetForestMaterials(forestMaterial, darkForestMaterial);
+            Destroy(gameObject);
+            return;
         }
 
         instance = this;
-        if (hubMode)
-        {
-            ForestMaterialsChanged?.Invoke();
-            return;
-        }
         DontDestroyOnLoad(gameObject);
-        BeginRun(initialRunDuration);
+        if (hubMode) ForestMaterialsChanged?.Invoke();
+        else BeginRun(initialRunDuration);
     }
 
     private void Update()
     {
-        if (CurrentRun != null && CurrentRun.remainingTime > 0f)
-            CurrentRun.remainingTime = Mathf.Max(0f, CurrentRun.remainingTime - Time.deltaTime);
+        if (CurrentRun == null || FadeHandler.IsTransitioning || timeoutRequested)
+            return;
+
+        CurrentRun.remainingTime = Mathf.Max(0f, CurrentRun.remainingTime - Time.deltaTime);
+        if (CurrentRun.remainingTime == 0f && timedRun)
+        {
+            timeoutRequested = true;
+            TryReturnToHub(DefaultHubScene);
+        }
+    }
+
+    internal bool TryReturnToHub(string hubScene)
+    {
+        var run = CurrentRun;
+        if (run == null) return false;
+        if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, SceneManager.GetActiveScene(), () => CompleteRun(run)))
+            return false;
+
+        // A frog already thrown before the exit or timeout still counts, even if its
+        // landing tween hadn't finished. Copy the list because completion removes frogs.
+        foreach (var frog in new List<FrogWander>(FrogWander.ActiveFrogs))
+            if (frog != null) frog.CompletePendingDeposit(run);
+        return true;
+    }
+
+    private static void BankRun(RunData run)
+    {
+        if (!run.TryBank()) return;
+        int balance = (int)Math.Min(int.MaxValue, (long)BankedMoney + run.MoneyEarned);
+        PlayerPrefs.SetInt(BankedMoneyKey, balance);
+        PlayerPrefs.Save();
+    }
+
+    private void CompleteRun(RunData run)
+    {
+        BankRun(run);
+        if (CurrentRun != run) return;
+        CurrentRun = null;
+        timeoutRequested = false;
+        timedRun = false;
+        ForestMaterialsChanged?.Invoke();
+    }
+
+    internal void BeginLevelRun()
+    {
+        if (CurrentRun == null)
+            BeginRun(initialRunDuration);
     }
 
     public void BeginRun(float duration)
     {
+        timeoutRequested = false;
+        timedRun = duration > 0f;
         CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, secondsPerFrog);
         ForestMaterialsChanged?.Invoke();
     }

@@ -6,6 +6,7 @@ using UnityEngine;
 public class RunData
 {
     private readonly int secondsPerFrog;
+    private bool banked;
 
     public Material forestMaterial;
     public Material darkForestMaterial;
@@ -30,6 +31,7 @@ public class RunData
 
     public void RecordDeposit(Frog frog)
     {
+        if (banked) return;
         frogsCaught++;
         if (frog == null) return;
 
@@ -38,6 +40,13 @@ public class RunData
         MoneyEarned += frog.SellValue;
         if (frog.Data != null && !string.IsNullOrEmpty(frog.Data.id))
             depositedFrogs.Add(new DepositedFrog { varietyId = frog.Data.id, size = frog.Size });
+    }
+
+    internal bool TryBank()
+    {
+        if (banked) return false;
+        banked = true;
+        return true;
     }
 }
 

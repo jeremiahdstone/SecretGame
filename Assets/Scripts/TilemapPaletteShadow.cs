@@ -29,6 +29,8 @@ public class TilemapPaletteShadow : MonoBehaviour
     private readonly HashSet<Renderer> appliedExclusions = new HashSet<Renderer>();
     private bool warnedAboutUnreadableTexture;
     private TilemapFoliageFade foliageFade;
+    private readonly List<ForestPaletteShadow.MaskStamp> cachedStamps = new List<ForestPaletteShadow.MaskStamp>();
+    private bool stampsDirty = true;
 
 
     private void OnEnable()
@@ -36,6 +38,7 @@ public class TilemapPaletteShadow : MonoBehaviour
         tilemap = GetComponent<Tilemap>();
         tileRenderer = GetComponent<TilemapRenderer>();
         foliageFade = GetComponent<TilemapFoliageFade>();
+        stampsDirty = true;
         Tilemap.tilemapTileChanged += OnTilesChanged;
         PaletteShadowExclusions.Sync(excludedRenderers, appliedExclusions);
         ForestPaletteShadow.Register(this);
@@ -45,12 +48,17 @@ public class TilemapPaletteShadow : MonoBehaviour
     {
         if (changed != tilemap) return;
         if (foliageFade == null) foliageFade = GetComponent<TilemapFoliageFade>();
-        if (foliageFade == null || !foliageFade.IsApplyingColors) ForestPaletteShadow.MarkDirty();
+        if (foliageFade == null || !foliageFade.IsApplyingColors)
+        {
+            stampsDirty = true;
+            ForestPaletteShadow.MarkDirty();
+        }
     }
 
     private void OnValidate()
     {
         warnedAboutUnreadableTexture = false;
+        stampsDirty = true;
         ForestPaletteShadow.MarkDirty();
     }
 
@@ -74,11 +82,20 @@ public class TilemapPaletteShadow : MonoBehaviour
         previousOffset = localOffset;
         previousStrength = strength;
         previousFlipVertical = flipVertical;
+        stampsDirty |= changed;
         return changed;
     }
 
     internal void CollectStamps(List<ForestPaletteShadow.MaskStamp> stamps)
     {
+        if (stampsDirty) RebuildStamps();
+        stamps.AddRange(cachedStamps);
+    }
+
+    private void RebuildStamps()
+    {
+        stampsDirty = false;
+        cachedStamps.Clear();
         if (!tileRenderer.enabled || strength <= 0f) return;
         Matrix4x4 offset = transform.localToWorldMatrix * Matrix4x4.Translate(localOffset);
         foreach (var cell in tilemap.cellBounds.allPositionsWithin)
@@ -97,7 +114,7 @@ public class TilemapPaletteShadow : MonoBehaviour
             Color color = tilemap.GetColor(cell);
             if (foliageFade != null)
                 color = foliageFade.UnfadedColor(cell, sprite, color);
-            stamps.Add(new ForestPaletteShadow.MaskStamp
+            cachedStamps.Add(new ForestPaletteShadow.MaskStamp
             {
                 Sprite = sprite,
                 Matrix = offset * Matrix4x4.Translate(tilemap.GetCellCenterLocal(cell)) *
@@ -117,6 +134,7 @@ public class TilemapPaletteShadow : MonoBehaviour
     public void RebuildShadowMask()
     {
         warnedAboutUnreadableTexture = false;
+        stampsDirty = true;
         ForestPaletteShadow.MarkDirty();
         ForestPaletteShadow.RefreshShadows();
     }

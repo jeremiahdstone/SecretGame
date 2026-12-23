@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Pathfinding;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -9,6 +10,8 @@ using UnityEngine.InputSystem;
 public static class StealthEnemySetup
 {
     public const string PrefabPath = "Assets/Enemies/StealthEnemy.prefab";
+    public const string ControllerPath = "Assets/Enemies/StealthEnemy.controller";
+    public const string SpriteSheetPath = "Assets/Enemies/TempRPGPlayer.png";
 
     [MenuItem("Tools/Stealth Enemies/Create Guard")]
     public static void CreateGuard() => Create(false);
@@ -18,7 +21,6 @@ public static class StealthEnemySetup
 
     public static GameObject EnsurePrefab()
     {
-        UpgradeDiveAnimator(AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Player/TopDownPlayer.controller"));
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (existing != null)
         {
@@ -38,8 +40,11 @@ public static class StealthEnemySetup
         var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab");
         if (player == null)
             throw new InvalidOperationException("Create the top-down player assets first.");
-        if (!AssetDatabase.IsValidFolder("Assets/Enemies"))
-            AssetDatabase.CreateFolder("Assets", "Enemies");
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        var defaultSprite = AssetDatabase.LoadAllAssetsAtPath(SpriteSheetPath).OfType<Sprite>()
+            .FirstOrDefault(sprite => sprite.name == "TempRPGPlayer_0");
+        if (controller == null || defaultSprite == null)
+            throw new InvalidOperationException("The stealth enemy controller and its sliced spritesheet are required.");
         var enemy = UnityEngine.Object.Instantiate(player);
         enemy.name = "StealthEnemy";
         try
@@ -47,8 +52,12 @@ public static class StealthEnemySetup
             UnityEngine.Object.DestroyImmediate(enemy.GetComponent<Movement>());
             UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerFrogCarry>());
             UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerInput>());
+            UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerCharacter>());
             enemy.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
-            enemy.GetComponent<SpriteRenderer>().color = new Color(1f, 0.55f, 0.55f);
+            enemy.GetComponent<Animator>().runtimeAnimatorController = controller;
+            var renderer = enemy.GetComponent<SpriteRenderer>();
+            renderer.sprite = defaultSprite;
+            renderer.color = new Color(1f, 0.55f, 0.55f);
             var ai = enemy.AddComponent<StealthEnemyAI>();
             var reactionSettings = new SerializedObject(ai);
             reactionSettings.FindProperty("shockedReaction").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/ShockedReaction.anim");
@@ -57,31 +66,6 @@ public static class StealthEnemySetup
             return PrefabUtility.SaveAsPrefabAsset(enemy, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(enemy); }
-    }
-
-    public static void UpgradeDiveAnimator(AnimatorController controller)
-    {
-        if (controller == null)
-            return;
-        var machine = controller.layers[0].stateMachine;
-        string[] names = { "EnemyDiveForward", "EnemyDiveRight", "EnemyDiveBack", "EnemyDiveLeft" };
-        for (int i = 0; i < names.Length; i++)
-        {
-            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/Player/{names[i]}.anim");
-            if (clip == null)
-                continue;
-            AnimatorState state = null;
-            foreach (var child in machine.states)
-                if (child.state.name == names[i])
-                    state = child.state;
-            if (state == null)
-                state = machine.AddState(names[i], new Vector3(1000f, 50f + i * 100f));
-            state.motion = clip;
-            state.speed = 0f;
-            state.speedParameterActive = false;
-            EditorUtility.SetDirty(state);
-        }
-        EditorUtility.SetDirty(controller);
     }
 
     [MenuItem("Tools/Stealth Enemies/Configure 2D Navigation")]
@@ -165,7 +149,11 @@ public static class StealthEnemySetup
         }
         foreach (var habitat in UnityEngine.Object.FindObjectsByType<FrogWanderArea>(FindObjectsSortMode.None))
             bounds.Encapsulate(habitat.Bounds);
-        bounds.Expand(new Vector3(10f, 10f, 0f));
+        var layout = astar.GetComponent<LevelLayout>();
+        if (layout != null)
+            bounds = layout.WorldBounds;
+        else
+            bounds.Expand(new Vector3(10f, 10f, 0f));
         const float nodeSize = StealthNavigationClearance.NodeSize;
         grid.name = "Stealth Enemy Navigation";
         grid.center = new Vector3(bounds.center.x, bounds.center.y, 0f);
@@ -194,7 +182,7 @@ public static class StealthEnemySetup
         }
         clearance.Configure(footprint.size, footprint.center, clearancePadding, navigationObstacleMask);
         StealthNavigationClearance.RegisterCallbacks();
-        astar.scanOnStartup = true;
+        astar.scanOnStartup = layout == null;
         astar.data.cacheStartup = false;
         astar.Scan();
         astar.AddWorkItem(context =>

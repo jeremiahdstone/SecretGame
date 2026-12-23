@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerInputManager))]
@@ -8,29 +10,48 @@ public class LocalMultiplayer : MonoBehaviour
 {
     [SerializeField] private Transform[] spawnPoints = new Transform[0];
     [SerializeField, Min(0.5f)] private float spawnSpacing = 1.5f;
+    [SerializeField] private LevelLayout levelLayout;
+    [SerializeField] private CharacterPicker characterPicker;
     private PlayerInputManager manager;
+    private bool joiningAllowed;
+    private bool levelReady;
+    private bool started;
+    private CharacterId? joiningCharacter;
 
-    internal static bool TryLoadWithPlayers(string scenePath, Component source)
+    internal static bool IsChoosingCharacter => PlayerInputManager.instance != null &&
+        PlayerInputManager.instance.TryGetComponent<LocalMultiplayer>(out var local) &&
+        local.characterPicker != null && local.characterPicker.IsChoosing;
+
+    internal static bool TryLoadWithPlayers(string scenePath, Scene source, Action onLoaded = null)
     {
-        var players = new List<(int Index, string Scheme, InputDevice[] Devices)>();
+        var players = new List<(int Index, string Scheme, InputDevice[] Devices, CharacterId? Character)>();
         foreach (var player in PlayerInput.all)
         {
-            if (player.gameObject.scene != source.gameObject.scene || player.devices.Count == 0)
+            if (player.gameObject.scene != source || player.devices.Count == 0)
                 continue;
 
             var devices = new InputDevice[player.devices.Count];
             for (int i = 0; i < devices.Length; i++)
                 devices[i] = player.devices[i];
-            players.Add((player.playerIndex, player.currentControlScheme, devices));
+            var character = player.GetComponent<PlayerCharacter>();
+            players.Add((player.playerIndex, player.currentControlScheme, devices, character?.Data?.characterId));
         }
 
         return FadeHandler.Instance.TryLoadScene(scenePath, scene =>
         {
+            onLoaded?.Invoke();
             var destination = PlayerInputManager.instance;
             if (destination == null || destination.gameObject.scene != scene) return;
+            if (destination.TryGetComponent<LocalMultiplayer>(out var multiplayer) && !multiplayer.PrepareLevel())
+                return;
 
             foreach (var player in players)
-                destination.JoinPlayer(player.Index, controlScheme: player.Scheme, pairWithDevices: player.Devices);
+            {
+                if (multiplayer != null && player.Character.HasValue)
+                    multiplayer.JoinAs(player.Character.Value, player.Scheme, player.Devices, player.Index);
+                else
+                    destination.JoinPlayer(player.Index, controlScheme: player.Scheme, pairWithDevices: player.Devices);
+            }
         });
     }
 
@@ -38,27 +59,87 @@ public class LocalMultiplayer : MonoBehaviour
     {
         manager = GetComponent<PlayerInputManager>();
         manager.notificationBehavior = PlayerNotifications.InvokeCSharpEvents;
+        joiningAllowed = manager.joiningEnabled;
     }
 
     private void OnEnable()
     {
         manager.onPlayerJoined += OnPlayerJoined;
+        if (characterPicker != null || (levelLayout != null && !levelReady))
+            manager.DisableJoining();
+        if (started) PrepareLevel();
+    }
+
+    private void Start()
+    {
+        started = true;
+        PrepareLevel();
+    }
+
+    private bool PrepareLevel()
+    {
+        if (levelReady) return true;
+        if (levelLayout != null && !levelLayout.Prepare(manager.playerPrefab, manager.maxPlayerCount)) return false;
+        levelReady = true;
+        if (joiningAllowed)
+        {
+            if (characterPicker != null) characterPicker.Listen(this, manager);
+            else if (levelLayout != null) manager.EnableJoining();
+        }
+        return true;
     }
 
     private void OnDisable()
     {
         manager.onPlayerJoined -= OnPlayerJoined;
+        if (characterPicker != null) characterPicker.StopListening();
+        levelReady = false;
+    }
+
+    internal bool IsTaken(CharacterId id)
+    {
+        foreach (var player in PlayerInput.all)
+            if (player.gameObject.scene == gameObject.scene && player.GetComponent<PlayerCharacter>()?.Data?.characterId == id)
+                return true;
+        return false;
+    }
+
+    internal PlayerInput JoinAs(CharacterId id, string scheme, InputDevice[] devices, int index = -1)
+    {
+        if (IsTaken(id)) return null;
+        joiningCharacter = id;
+        try
+        {
+            return manager.JoinPlayer(index, controlScheme: scheme, pairWithDevices: devices);
+        }
+        finally
+        {
+            joiningCharacter = null;
+        }
     }
 
     private void OnPlayerJoined(PlayerInput player)
     {
+        // With manual joining, Unity otherwise treats a lone player as single-player
+        // and may move them onto the next controller before the picker sees its Join.
+        player.neverAutoSwitchControlSchemes = true;
         int index = player.playerIndex;
-        Vector3 position = index < spawnPoints.Length && spawnPoints[index] != null
-            ? spawnPoints[index].position
-            : transform.position + new Vector3(index % 4, -(index / 4), 0f) * spawnSpacing;
+        Vector3 position;
+        if (levelLayout != null)
+            position = levelLayout.PlayerSpawns[index];
+        else if (index < spawnPoints.Length && spawnPoints[index] != null)
+            position = spawnPoints[index].position;
+        else
+            position = transform.position + new Vector3(index % 4, -(index / 4), 0f) * spawnSpacing;
         player.transform.position = position;
         if (player.TryGetComponent<Rigidbody2D>(out var body))
             body.position = position;
-        player.gameObject.name = $"Player {index + 1}";
+        if (player.TryGetComponent<PlayerCharacter>(out var character))
+        {
+            var id = joiningCharacter ?? (IsTaken(CharacterId.Nina) ? CharacterId.Jeremiah : CharacterId.Nina);
+            character.Assign(id);
+        }
+        else
+            player.gameObject.name = $"Player {index + 1}";
     }
 }

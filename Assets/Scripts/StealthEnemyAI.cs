@@ -1422,6 +1422,8 @@ public partial class StealthEnemyAI : MonoBehaviour
 /// <summary>Checks the enemy footprint at grid nodes and along their connecting edges.</summary>
 public sealed class StealthNavigationClearance
 {
+    private static readonly Unity.Profiling.ProfilerMarker rebuildMarker =
+        new Unity.Profiling.ProfilerMarker("Stealth Navigation.Rebuild Clearance");
     public const float NodeSize = 0.25f;
     public const string GraphName = "Stealth Enemy Navigation";
 
@@ -1455,7 +1457,9 @@ public sealed class StealthNavigationClearance
 
     public static void QueueRefresh(AstarPath astar)
     {
-        if (astar == null || astar.isScanning || !pendingRefreshes.Add(astar))
+        if (astar == null || astar.isScanning || astar.graphs == null ||
+            !System.Array.Exists(astar.graphs, graph => graph is GridGraph grid && grid.name == GraphName && grid.nodes != null) ||
+            !pendingRefreshes.Add(astar))
             return;
         // Some post-update callbacks run after area calculation. Use a safe work
         // item to refresh both footprint clearance and connectivity before new paths.
@@ -1473,7 +1477,6 @@ public sealed class StealthNavigationClearance
     {
         if (astar == null || astar.graphs == null)
             return;
-        Physics2D.SyncTransforms();
         var clearance = new StealthNavigationClearance();
         var bounds = new Bounds();
         bool hasFootprint = false;
@@ -1506,6 +1509,7 @@ public sealed class StealthNavigationClearance
     {
         if (grid == null || grid.nodes == null)
             return;
+        using var marker = rebuildMarker.Auto();
         Physics2D.SyncTransforms();
         Vector2 size = new Vector2(Mathf.Max(0.01f, footprintSize.x), Mathf.Max(0.01f, footprintSize.y))
             + Vector2.one * (Mathf.Max(0f, clearancePadding) * 2f);

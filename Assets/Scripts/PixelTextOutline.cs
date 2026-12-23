@@ -11,6 +11,8 @@ public sealed class PixelTextOutline : MonoBehaviour
     [SerializeField] private bool snapToPixelGrid;
     [SerializeField, Min(0), Tooltip("Match the bitmap pixel size to this world PPU. Zero keeps the Canvas size.")]
     private int worldPixelsPerUnit;
+    [SerializeField, Min(0f), Tooltip("Orthographic size to match on a shared screen-space overlay. Zero uses Canvas pixels.")]
+    private float overlayReferenceOrthographicSize;
 
     private static readonly Vector2Int[] directions =
     {
@@ -56,17 +58,37 @@ public sealed class PixelTextOutline : MonoBehaviour
     internal float VerticalPixelStep()
     {
         var canvas = text != null ? text.canvas : null;
-        var camera = canvas != null ? GetCanvasCamera(canvas.rootCanvas) : null;
-        if (worldPixelsPerUnit <= 0 || camera == null || !camera.orthographic)
-            return 1f;
-
-        var worldPixel = camera.transform.up / worldPixelsPerUnit;
-        return text.rectTransform.parent.InverseTransformVector(worldPixel).magnitude;
+        if (canvas == null) return 1f;
+        var root = canvas.rootCanvas;
+        var camera = GetCanvasCamera(root);
+        return TryGetArtGrid(root, camera, out float step, out _)
+            ? text.rectTransform.parent.InverseTransformVector(camera != null
+                ? camera.transform.up / worldPixelsPerUnit
+                : Vector3.up * step).magnitude
+            : 1f;
     }
 
     private static Camera GetCanvasCamera(Canvas canvas)
     {
         return canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+    }
+
+    private bool TryGetArtGrid(Canvas canvas, Camera camera, out float step, out Vector2 origin)
+    {
+        step = 1f;
+        origin = Vector2.zero;
+        if (worldPixelsPerUnit <= 0) return false;
+        if (camera != null && camera.orthographic)
+        {
+            step = camera.pixelHeight / (2f * camera.orthographicSize * worldPixelsPerUnit);
+            origin = camera.WorldToScreenPoint(Vector3.zero);
+            return step > 0f;
+        }
+
+        if (canvas.renderMode != RenderMode.ScreenSpaceOverlay || overlayReferenceOrthographicSize <= 0f)
+            return false;
+        step = canvas.pixelRect.height / (2f * overlayReferenceOrthographicSize * worldPixelsPerUnit);
+        return step > 0f;
     }
 
     private void AddOutline(TMP_TextInfo info)
@@ -84,14 +106,13 @@ public sealed class PixelTextOutline : MonoBehaviour
         float gridSize = 1f;
         float screenThickness = thickness;
         Vector2 gridOrigin = Vector2.zero;
-        if (worldPixelsPerUnit > 0 && camera != null && camera.orthographic &&
-            text.font != null && text.fontSize > 0f)
+        if (text.font != null && text.fontSize > 0f &&
+            TryGetArtGrid(canvas, camera, out float step, out gridOrigin))
         {
             float bitmapScale = text.fontSize / text.font.faceInfo.pointSize;
-            var worldPixel = camera.transform.right / worldPixelsPerUnit;
+            var worldPixel = camera != null ? camera.transform.right / worldPixelsPerUnit : Vector3.right * step;
             glyphScale = rect.InverseTransformVector(worldPixel).magnitude / bitmapScale;
-            gridSize = camera.pixelHeight / (2f * camera.orthographicSize * worldPixelsPerUnit);
-            gridOrigin = camera.WorldToScreenPoint(Vector3.zero);
+            gridSize = step;
             screenThickness = thickness * gridSize / bitmapScale;
         }
 

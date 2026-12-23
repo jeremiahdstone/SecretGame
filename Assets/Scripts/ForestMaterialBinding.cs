@@ -4,6 +4,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class ForestMaterialBinding : MonoBehaviour
 {
+    [Tooltip("Use GameSession's dark forest material for these renderers.")]
+    [SerializeField] private bool useDarkMaterial;
     [SerializeField] private Renderer[] renderers = new Renderer[0];
     [Tooltip("Keep these renderers' shaders and settings, and copy the session's replacement colors.")]
     [SerializeField] private Renderer[] paletteOnlyRenderers = new Renderer[0];
@@ -42,7 +44,10 @@ public sealed class ForestMaterialBinding : MonoBehaviour
     private void ApplyMaterial()
     {
         var session = GameSession.instance;
-        SetMaterial(session != null ? session.ForestMaterial : null);
+        Material material = null;
+        if (session != null)
+            material = useDarkMaterial ? session.DarkForestMaterial : session.ForestMaterial;
+        SetMaterial(material);
     }
 
     private void SetMaterial(Material material)
