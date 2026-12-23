@@ -61,12 +61,6 @@ public static class FrogInteractionSetup
                 };
             }
         EnsureAttackState(controller, machine, states);
-        var passedOut = machine.states.FirstOrDefault(child => child.state.name == "EnemyPassedOut").state;
-        if (passedOut == null)
-            passedOut = machine.AddState("EnemyPassedOut", new Vector3(750f, 220f));
-        passedOut.motion = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Player/EnemyPassedOut.anim");
-        passedOut.speedParameterActive = false;
-        // Incapacitation/recovery explicitly enter and leave this state; no timed exit.
         EditorUtility.SetDirty(controller);
     }
 

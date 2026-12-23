@@ -75,7 +75,7 @@ public class StealthEnemyTests
             instance.AddComponent<CircleCollider2D>().radius = 0.25f;
         instance.AddComponent<SpriteRenderer>();
         instance.AddComponent<Animator>().runtimeAnimatorController =
-            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Player/TopDownPlayer.controller");
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Enemies/StealthEnemy.controller");
         var enemy = instance.AddComponent<StealthEnemyAI>();
         var settings = new SerializedObject(enemy);
         settings.FindProperty("guardDirection").enumValueIndex = (int)direction;

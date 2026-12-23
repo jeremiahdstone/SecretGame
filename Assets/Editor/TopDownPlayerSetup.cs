@@ -18,6 +18,8 @@ public static class TopDownPlayerSetup
         var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
         string spritePath = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Player/TempRPGPlayer.png") != null
             ? "Assets/Player/TempRPGPlayer.png" : "Assets/TempRPGPlayer.png";
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(spritePath) == null)
+            spritePath = StealthEnemySetup.SpriteSheetPath;
         var sprites = AssetDatabase.LoadAllAssetsAtPath(spritePath)
             .OfType<Sprite>().ToDictionary(sprite => sprite.name);
         if (actions == null || sprites.Count < 24)
@@ -53,7 +55,6 @@ public static class TopDownPlayerSetup
         }
 
         FrogInteractionSetup.UpgradeAnimator(controller);
-        StealthEnemySetup.UpgradeDiveAnimator(controller);
         string prefabPath = Root + "/TopDownPlayer.prefab";
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         if (prefab == null)

@@ -66,6 +66,10 @@ public class HubTransitionTests
             Assert.That(GameObject.Find("Canvas").transform.Find("Split Screen Divider").gameObject.activeSelf, Is.True);
             Assert.That(first, Is.Not.Null);
             Assert.That(second, Is.Not.Null);
+            var ninaOutfit = first.GetComponent<Animator>().runtimeAnimatorController;
+            var jeremiahOutfit = second.GetComponent<Animator>().runtimeAnimatorController;
+            Assert.That(AssetDatabase.GetAssetPath(ninaOutfit), Does.Contain("Assets/Player/Nina/"));
+            Assert.That(AssetDatabase.GetAssetPath(jeremiahOutfit), Does.Contain("Assets/Player/Jeremiah/"));
             int firstIndex = first.playerIndex;
             int secondIndex = second.playerIndex;
             var handler = FadeHandler.Instance;
@@ -128,6 +132,10 @@ public class HubTransitionTests
             Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(keyboard), Is.True);
             Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(mouse), Is.True);
             Assert.That(PlayerInput.GetPlayerByIndex(secondIndex).devices.Contains(secondPad), Is.True);
+            Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).GetComponent<Animator>().runtimeAnimatorController,
+                Is.EqualTo(ninaOutfit));
+            Assert.That(PlayerInput.GetPlayerByIndex(secondIndex).GetComponent<Animator>().runtimeAnimatorController,
+                Is.EqualTo(jeremiahOutfit));
         }
         finally
         {

@@ -39,6 +39,11 @@ public sealed class CharacterPicker : MonoBehaviour
         multiplayer = local;
         manager = playerManager;
         playerActions = manager.playerPrefab.GetComponent<PlayerInput>().actions;
+        if (manager.playerPrefab.TryGetComponent<PlayerCharacter>(out var character))
+        {
+            SetPreview(nina, character.DefaultOutfitPreview(CharacterId.Nina));
+            SetPreview(jeremiah, character.DefaultOutfitPreview(CharacterId.Jeremiah));
+        }
         eventSystem = uiInput.GetComponent<EventSystem>();
         deselectOnBackgroundClick = uiInput.deselectOnBackgroundClick;
         originalUIActions = uiInput.actionsAsset;
@@ -123,6 +128,12 @@ public sealed class CharacterPicker : MonoBehaviour
         navigation.selectOnLeft = left;
         navigation.selectOnRight = right;
         button.navigation = navigation;
+    }
+
+    private static void SetPreview(Button button, Sprite sprite)
+    {
+        if (sprite != null && button.image != null)
+            button.image.sprite = sprite;
     }
 
     private void LateUpdate()
