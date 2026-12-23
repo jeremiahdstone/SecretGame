@@ -39,7 +39,8 @@ public class HubTransitionTests
     [UnityTest]
     public IEnumerator PlaySignLoadsLevelWithFreshRunAndKeepsJoinedDevices()
     {
-        var firstPad = InputSystem.AddDevice<Gamepad>();
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
         var secondPad = InputSystem.AddDevice<Gamepad>();
         try
         {
@@ -51,8 +52,17 @@ public class HubTransitionTests
 
             var manager = PlayerInputManager.instance;
             Assert.That(manager, Is.Not.Null);
-            var first = manager.JoinPlayer(pairWithDevice: firstPad);
+            var hubPrimary = Camera.main;
+            var hubSecondary = GameObject.Find("Second Player Camera").GetComponent<Camera>();
+            var first = manager.JoinPlayer(controlScheme: "Keyboard&Mouse",
+                pairWithDevices: new InputDevice[] { keyboard, mouse });
+            Assert.That(hubPrimary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 1f)));
+            Assert.That(hubSecondary.enabled, Is.False);
             var second = manager.JoinPlayer(pairWithDevice: secondPad);
+            Assert.That(hubPrimary.rect, Is.EqualTo(new Rect(0f, 0f, 0.5f, 1f)));
+            Assert.That(hubSecondary.rect, Is.EqualTo(new Rect(0.5f, 0f, 0.5f, 1f)));
+            Assert.That(hubSecondary.enabled, Is.True);
+            Assert.That(GameObject.Find("Canvas").transform.Find("Split Screen Divider").gameObject.activeSelf, Is.True);
             Assert.That(first, Is.Not.Null);
             Assert.That(second, Is.Not.Null);
             int firstIndex = first.playerIndex;
@@ -72,8 +82,8 @@ public class HubTransitionTests
             yield return null;
 
             var interact = first.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
-                .First(control => control.device == firstPad);
-            SendButton(firstPad, interact, 1f);
+                .First(control => control.device == keyboard);
+            SendButton(keyboard, interact, 1f);
             float deadline = Time.realtimeSinceStartup + 5f;
             Vector3 signRestScale = sign.transform.localScale;
             bool signBounced = false;
@@ -113,12 +123,14 @@ public class HubTransitionTests
             Assert.That(FadeHandler.Instance, Is.SameAs(handler));
             Assert.That(overlay.alpha, Is.Zero);
             Assert.That(GameSession.instance.CurrentRun.remainingTime, Is.GreaterThan(295f));
-            Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(firstPad), Is.True);
+            Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(keyboard), Is.True);
+            Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(mouse), Is.True);
             Assert.That(PlayerInput.GetPlayerByIndex(secondIndex).devices.Contains(secondPad), Is.True);
         }
         finally
         {
-            InputSystem.RemoveDevice(firstPad);
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(secondPad);
         }
     }
@@ -201,12 +213,65 @@ public class HubTransitionTests
         }
     }
 
-    private static void SendButton(Gamepad pad, ButtonControl button, float value)
+    private static void SendButton(InputDevice device, ButtonControl button, float value)
     {
-        using (StateEvent.From(pad, out var inputEvent))
+        using (StateEvent.From(device, out var inputEvent))
         {
             button.WriteValueIntoEvent(value, inputEvent);
             InputSystem.QueueEvent(inputEvent);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator LevelCamerasFollowEachPlayerAndReturnToASoloView()
+    {
+        var firstPad = InputSystem.AddDevice<Gamepad>();
+        var secondPad = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            var load = SceneManager.LoadSceneAsync("SampleScene");
+            while (!load.isDone) yield return null;
+            var manager = PlayerInputManager.instance;
+            var primary = Camera.main;
+            var secondary = GameObject.Find("Second Player Camera").GetComponent<Camera>();
+            var first = manager.JoinPlayer(pairWithDevice: firstPad);
+            Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 1f)));
+            Assert.That(secondary.enabled, Is.False);
+
+            var second = manager.JoinPlayer(pairWithDevice: secondPad);
+            Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0f, 0.5f, 1f)));
+            Assert.That(secondary.rect, Is.EqualTo(new Rect(0.5f, 0f, 0.5f, 1f)));
+            Assert.That(secondary.enabled, Is.True);
+            Assert.That(GameObject.Find("Canvas").GetComponent<Canvas>().renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+
+            first.GetComponent<Rigidbody2D>().simulated = false;
+            second.GetComponent<Rigidbody2D>().simulated = false;
+            first.transform.position = new Vector3(-4f, 0f, 0f);
+            second.transform.position = new Vector3(4f, 0f, 0f);
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while ((primary.transform.position.x >= -0.5f || secondary.transform.position.x <= 0.5f) &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(primary.transform.position.x, Is.LessThan(-0.5f));
+            Assert.That(secondary.transform.position.x, Is.GreaterThan(0.5f));
+
+            var settings = new SerializedObject(Object.FindFirstObjectByType<LevelCameraRig>());
+            settings.FindProperty("layout").enumValueIndex = (int)LevelCameraRig.SplitLayout.TopAndBottom;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            yield return null;
+            yield return null;
+            Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0.5f, 1f, 0.5f)));
+            Assert.That(secondary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 0.5f)));
+
+            Object.Destroy(first.gameObject);
+            yield return null;
+            Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 1f)));
+            Assert.That(secondary.enabled, Is.False);
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(firstPad);
+            InputSystem.RemoveDevice(secondPad);
         }
     }
 

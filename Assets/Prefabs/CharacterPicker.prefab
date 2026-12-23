@@ -70,7 +70,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 0}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -415,6 +415,7 @@ MonoBehaviour:
     rgba: 4279961358
   snapToPixelGrid: 0
   worldPixelsPerUnit: 16
+  overlayReferenceOrthographicSize: 5
 --- !u!1 &1384237060
 GameObject:
   m_ObjectHideFlags: 0
