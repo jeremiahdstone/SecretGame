@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using Pathfinding;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+/// <summary>Readies a level's painted geometry, navigation, and authored player spawns.</summary>
+[DisallowMultipleComponent, RequireComponent(typeof(AstarPath))]
+public sealed class LevelLayout : MonoBehaviour
+{
+    [SerializeField] private Vector2 center;
+    [SerializeField] private Vector2 size = new Vector2(20f, 12f);
+    [SerializeField] private Vector2[] playerSpawns = Array.Empty<Vector2>();
+
+    public Bounds WorldBounds => new Bounds(center, new Vector3(size.x, size.y, 1f));
+    internal IReadOnlyList<Vector2> PlayerSpawns => playerSpawns;
+    private bool prepared;
+
+    internal bool Prepare(GameObject playerPrefab, int playerLimit)
+    {
+        if (prepared) return true;
+        var navigation = GetComponent<AstarPath>();
+        var grid = Array.Find(navigation.data.graphs,
+            graph => graph is GridGraph && graph.name == StealthNavigationClearance.GraphName) as GridGraph;
+        if (grid == null || size.x <= 0f || size.y <= 0f || playerLimit <= 0 ||
+            playerSpawns.Length < playerLimit || playerPrefab == null ||
+            !playerPrefab.TryGetComponent<CapsuleCollider2D>(out var capsule))
+        {
+            Debug.LogError("Level layout needs positive bounds, a stealth grid, a player capsule, and a spawn for each player.", this);
+            return false;
+        }
+
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+        {
+            foreach (var tileCollider in root.GetComponentsInChildren<TilemapCollider2D>())
+                if (tileCollider.hasTilemapChanges) tileCollider.ProcessTilemapChanges();
+            foreach (var composite in root.GetComponentsInChildren<CompositeCollider2D>())
+                if (composite.generationType == CompositeCollider2D.GenerationType.Manual)
+                    composite.GenerateGeometry();
+        }
+        Physics2D.SyncTransforms();
+        if (!ValidateSpawns(capsule, playerLimit)) return false;
+
+        float nodeSize = StealthNavigationClearance.NodeSize;
+        grid.center = WorldBounds.center;
+        grid.SetDimensions(Mathf.CeilToInt(size.x / nodeSize), Mathf.CeilToInt(size.y / nodeSize), nodeSize);
+        StealthNavigationClearance.RegisterCallbacks();
+        navigation.Scan();
+        var constraint = NNConstraint.Default;
+        constraint.graphMask = GraphMask.FromGraph(grid);
+        var firstSpawn = navigation.GetNearest(playerSpawns[0], constraint);
+        for (int i = 0; i < playerLimit; i++)
+        {
+            var nearest = navigation.GetNearest(playerSpawns[i], constraint);
+            if (nearest.node != null && firstSpawn.node != null &&
+                Vector2.Distance(nearest.position, playerSpawns[i]) <= nodeSize * 1.5f &&
+                PathUtilities.IsPathPossible(firstSpawn.node, nearest.node))
+                continue;
+
+            Debug.LogError($"Player spawn {i + 1} has no nearby path to the starting area.", this);
+            return false;
+        }
+        prepared = true;
+        return true;
+    }
+
+    private bool ValidateSpawns(CapsuleCollider2D capsule, int playerLimit)
+    {
+        Vector3 prefabScale = capsule.transform.localScale;
+        Vector2 footprint = Vector2.Scale(capsule.size, new Vector2(Mathf.Abs(prefabScale.x), Mathf.Abs(prefabScale.y)));
+        Vector2 offset = Vector2.Scale(capsule.offset, prefabScale);
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(Physics2D.DefaultRaycastLayers);
+        var colliders = new List<Collider2D>();
+        Bounds bounds = WorldBounds;
+        for (int i = 0; i < playerLimit; i++)
+        {
+            Vector2 position = playerSpawns[i] + offset;
+            Physics2D.OverlapCapsule(position, footprint, capsule.direction, 0f, filter, colliders);
+            if (!bounds.Contains(position - footprint * 0.5f) || !bounds.Contains(position + footprint * 0.5f) ||
+                colliders.Exists(hit => !FrogCollisionRules.IsCharacter(hit) && !FrogCollisionRules.IsFrog(hit)))
+            {
+                Debug.LogError($"Player spawn {i + 1} is outside the level or overlaps a solid collider.", this);
+                return false;
+            }
+            for (int j = 0; j < i; j++)
+            {
+                Vector2 delta = playerSpawns[i] - playerSpawns[j];
+                if (Mathf.Abs(delta.x) >= footprint.x || Mathf.Abs(delta.y) >= footprint.y) continue;
+                Debug.LogError($"Player spawns {j + 1} and {i + 1} overlap.", this);
+                return false;
+            }
+        }
+        return true;
+    }
+}

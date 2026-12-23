@@ -32,7 +32,7 @@ public sealed class HubPlaySign : MonoBehaviour
     {
         var sign = activeSign;
         if (sign == null || sign.bounce != null || sign.gameObject.scene != player.gameObject.scene ||
-            FadeHandler.IsTransitioning)
+            FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter)
             return null;
 
         Vector2 target = sign.interactionCollider.ClosestPoint(origin);
@@ -43,12 +43,16 @@ public sealed class HubPlaySign : MonoBehaviour
 
     internal void StartLevel()
     {
-        if (bounce != null || FadeHandler.IsTransitioning) return;
+        if (bounce != null || FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return;
         bounce = DOTween.Sequence()
             .Append(transform.DOScale(Vector3.Scale(restScale, new Vector3(1.12f, 0.87f, 1f)), 0.06f))
             .Append(transform.DOScale(Vector3.Scale(restScale, new Vector3(0.96f, 1.08f, 1f)), 0.08f))
             .Append(transform.DOScale(restScale, 0.09f).SetEase(Ease.OutCubic))
-            .OnComplete(() => LocalMultiplayer.TryLoadWithPlayers(levelScene, this))
+            .OnComplete(() =>
+            {
+                if (!LocalMultiplayer.IsChoosingCharacter)
+                    LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene);
+            })
             .OnKill(() => bounce = null);
     }
 }

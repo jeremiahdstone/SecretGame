@@ -954,6 +954,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1222844385}
+  - {fileID: 244792622}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1155,6 +1156,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LocalMultiplayer
   spawnPoints: []
   spawnSpacing: 1.5
+  levelLayout: {fileID: 1070130528}
+  characterPicker: {fileID: 399284587}
 --- !u!114 &950944560
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1168,7 +1171,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInputManager
   m_NotificationBehavior: 3
-  m_MaxPlayerCount: -1
+  m_MaxPlayerCount: 2
   m_AllowJoining: 1
   m_JoinBehavior: 1
   m_PlayerJoinedEvent:
@@ -1305,6 +1308,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1070130527}
   - component: {fileID: 1070130526}
+  - component: {fileID: 1070130528}
   m_Layer: 0
   m_Name: Enemy Navigation
   m_TagString: Untagged
@@ -1341,7 +1345,7 @@ MonoBehaviour:
   unwalkableNodeDebugSize: 0.3
   logPathResults: 1
   maxNearestNodeDistance: 100
-  scanOnStartup: 1
+  scanOnStartup: 0
   fullGetNearestSearch: 0
   prioritizeGraphs: 0
   prioritizeGraphsLimit: 1
@@ -1382,6 +1386,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1070130528
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1070130525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97582285006846288205c26c08b7953d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::LevelLayout
+  center: {x: 0, y: 0}
+  size: {x: 20, y: 12}
+  playerSpawns:
+  - {x: 2.15, y: -1.23}
+  - {x: 3.15, y: -1.23}
+  - {x: 2.15, y: -2.23}
+  - {x: 3.15, y: -2.23}
 --- !u!1 &1077193579
 GameObject:
   m_ObjectHideFlags: 0
@@ -6644,6 +6667,39 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 934131b59bf5edf4b9a2eb81f02cf3b9, type: 3}
+--- !u!1001 &705117845679133003
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 399284581}
+    m_Modifications:
+    - target: {fileID: 399284587, guid: d7ca94cac32e4f3ab6733f6d101a823e, type: 3}
+      propertyPath: uiInput
+      value:
+      objectReference: {fileID: 117904017}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d7ca94cac32e4f3ab6733f6d101a823e, type: 3}
+--- !u!224 &244792622 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 705117845679133002, guid: d7ca94cac32e4f3ab6733f6d101a823e, type: 3}
+  m_PrefabInstance: {fileID: 705117845679133003}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &399284587 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 399284587, guid: d7ca94cac32e4f3ab6733f6d101a823e, type: 3}
+  m_PrefabInstance: {fileID: 705117845679133003}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b03cfc5aadba4904af2551aed8cfbb75, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

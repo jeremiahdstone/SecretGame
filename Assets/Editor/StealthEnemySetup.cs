@@ -165,7 +165,11 @@ public static class StealthEnemySetup
         }
         foreach (var habitat in UnityEngine.Object.FindObjectsByType<FrogWanderArea>(FindObjectsSortMode.None))
             bounds.Encapsulate(habitat.Bounds);
-        bounds.Expand(new Vector3(10f, 10f, 0f));
+        var layout = astar.GetComponent<LevelLayout>();
+        if (layout != null)
+            bounds = layout.WorldBounds;
+        else
+            bounds.Expand(new Vector3(10f, 10f, 0f));
         const float nodeSize = StealthNavigationClearance.NodeSize;
         grid.name = "Stealth Enemy Navigation";
         grid.center = new Vector3(bounds.center.x, bounds.center.y, 0f);
@@ -194,7 +198,7 @@ public static class StealthEnemySetup
         }
         clearance.Configure(footprint.size, footprint.center, clearancePadding, navigationObstacleMask);
         StealthNavigationClearance.RegisterCallbacks();
-        astar.scanOnStartup = true;
+        astar.scanOnStartup = layout == null;
         astar.data.cacheStartup = false;
         astar.Scan();
         astar.AddWorkItem(context =>

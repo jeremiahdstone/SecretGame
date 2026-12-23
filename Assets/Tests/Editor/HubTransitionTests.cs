@@ -209,4 +209,49 @@ public class HubTransitionTests
             InputSystem.QueueEvent(inputEvent);
         }
     }
+
+    [UnityTest]
+    public IEnumerator TimeoutBanksMailboxEarningsAndReturnsToHub()
+    {
+        const string key = "BankedMoney";
+        bool hadBalance = PlayerPrefs.HasKey(key);
+        int balance = PlayerPrefs.GetInt(key);
+        try
+        {
+            PlayerPrefs.SetInt(key, 20);
+            var load = SceneManager.LoadSceneAsync("SampleScene");
+            while (!load.isDone) yield return null;
+            var session = GameSession.instance;
+            var frog = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"));
+            var wander = frog.GetComponent<FrogWander>();
+            var data = frog.GetComponent<Frog>();
+            int sale = data.SellValue;
+            var run = session.CurrentRun;
+            var mailbox = Object.FindFirstObjectByType<Mailbox>();
+            Assert.That(mailbox, Is.Not.Null);
+            Assert.That(wander.TryCarry(session.transform, session), Is.True);
+            var tryDeposit = typeof(FrogWander).GetMethod("TryDeposit",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(tryDeposit.Invoke(wander, new object[] { mailbox, session }), Is.True);
+            Assert.That(run.MoneyEarned, Is.Zero);
+            run.remainingTime = 0.01f;
+
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while ((SceneManager.GetActiveScene().name != "Hub" || FadeHandler.IsTransitioning) &&
+                Time.realtimeSinceStartup < deadline)
+                yield return null;
+
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Hub"));
+            Assert.That(GameSession.instance.CurrentRun, Is.Null);
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale));
+            Assert.That(run.MoneyEarned, Is.EqualTo(sale));
+            Assert.That(run.frogsCaught, Is.EqualTo(1));
+        }
+        finally
+        {
+            if (hadBalance) PlayerPrefs.SetInt(key, balance);
+            else PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
+        }
+    }
 }

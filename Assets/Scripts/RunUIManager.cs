@@ -44,7 +44,7 @@ public sealed class RunUIManager : MonoBehaviour
         var session = GameSession.instance;
         var run = session != null ? session.CurrentRun : null;
         int seconds = Mathf.CeilToInt(Mathf.Max(0f, run?.remainingTime ?? 0f));
-        int money = run?.MoneyEarned ?? 0;
+        int money = run?.MoneyEarned ?? GameSession.BankedMoney;
         long depositTime = run?.DepositTimeEarned ?? 0;
         bool runChanged = displayedRun != run;
         if (runChanged)

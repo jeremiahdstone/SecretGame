@@ -166,6 +166,13 @@ public class FrogWander : MonoBehaviour
         return true;
     }
 
+    internal void CompletePendingDeposit(RunData run)
+    {
+        if (carryMotion != CarryMotion.Deposit || depositRun != run) return;
+        carryTween?.Kill();
+        CompleteCarryMotion();
+    }
+
     public void SettleOnCarryAnchor(Object owner)
     {
         if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Drop ||

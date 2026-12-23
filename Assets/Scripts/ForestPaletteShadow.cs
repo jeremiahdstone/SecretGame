@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Unity.Profiling;
 
 /// <summary>Stamps sprite alpha into a shared world-space palette shadow mask.</summary>
 [ExecuteAlways, DisallowMultipleComponent]
@@ -19,6 +20,10 @@ public class ForestPaletteShadow : MonoBehaviour
     private static readonly List<TilemapPaletteShadow> tilemaps = new List<TilemapPaletteShadow>();
     private static readonly List<ShadowMaker> spriteMasks = new List<ShadowMaker>();
     private static readonly List<MaskStamp> stamps = new List<MaskStamp>();
+    private static readonly ProfilerMarker rebuildMarker = new ProfilerMarker("Forest Palette Shadow.Rebuild Mask");
+    private static readonly Dictionary<Texture2D, Color32[]> sources = new Dictionary<Texture2D, Color32[]>();
+    private static byte[] maskPixels;
+    private static int lastRenderFrame = -1;
     private static readonly Dictionary<Texture2D, (uint Version, Color32[] Pixels)> textureReadbacks =
         new Dictionary<Texture2D, (uint, Color32[])>();
     private static readonly List<Texture2D> unusedReadbacks = new List<Texture2D>();
@@ -66,7 +71,12 @@ public class ForestPaletteShadow : MonoBehaviour
         RefreshShadows();
     }
 
-    private static void BeforeCamera(ScriptableRenderContext context, Camera camera) => RefreshShadows();
+    private static void BeforeCamera(ScriptableRenderContext context, Camera camera)
+    {
+        if (Application.isPlaying && lastRenderFrame == Time.frameCount && !dirty) return;
+        lastRenderFrame = Time.frameCount;
+        RefreshShadows();
+    }
 
     internal static void Register(TilemapPaletteShadow tilemap)
     {
@@ -145,6 +155,7 @@ public class ForestPaletteShadow : MonoBehaviour
 
     private static void RebuildMask()
     {
+        using var marker = rebuildMarker.Auto();
         dirty = false;
         Bounds bounds = default;
         bool hasBounds = false;
@@ -185,16 +196,19 @@ public class ForestPaletteShadow : MonoBehaviour
         float density = Mathf.Min(PixelsPerUnit, MaxMaskSize / Mathf.Max(size.x, size.y));
         int width = Mathf.Clamp(Mathf.CeilToInt(size.x * density), 1, MaxMaskSize);
         int height = Mathf.Clamp(Mathf.CeilToInt(size.y * density), 1, MaxMaskSize);
-        var pixels = new byte[width * height];
-        var sources = new Dictionary<Texture2D, Color32[]>();
+        if (maskPixels == null || maskPixels.Length != width * height)
+            maskPixels = new byte[width * height];
+        else
+            System.Array.Clear(maskPixels, 0, maskPixels.Length);
         foreach (var stamp in stamps)
             if (stamp.IsUsable) StampSprite(stamp.Sprite, stamp.Matrix, stamp.Strength,
-                pixels, width, height, min, size, sources, stamp.DrawMode, stamp.RendererSize);
+                maskPixels, width, height, min, size, sources, stamp.DrawMode, stamp.RendererSize);
         foreach (var texture in textureReadbacks.Keys)
-            if (!sources.ContainsKey(texture) || texture.isReadable) unusedReadbacks.Add(texture);
+            if (!sources.ContainsKey(texture)) unusedReadbacks.Add(texture);
         foreach (var texture in unusedReadbacks)
             textureReadbacks.Remove(texture);
         unusedReadbacks.Clear();
+        sources.Clear();
         if (mask == null || mask.width != width || mask.height != height)
         {
             ReleaseMask();
@@ -202,7 +216,7 @@ public class ForestPaletteShadow : MonoBehaviour
             { name = "Forest Palette Shadow Mask", filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
         }
-        mask.SetPixelData(pixels, 0);
+        mask.SetPixelData(maskPixels, 0);
         mask.Apply(false, false);
         maskBounds = new Vector4(min.x, min.y, 1f / size.x, 1f / size.y);
     }
@@ -241,7 +255,7 @@ public class ForestPaletteShadow : MonoBehaviour
         Texture2D texture = sprite.texture;
         if (!sources.TryGetValue(texture, out var source))
         {
-            source = texture.isReadable ? texture.GetPixels32() : ReadbackPixels(texture);
+            source = ReadbackPixels(texture);
             sources.Add(texture, source);
         }
         Bounds footprint = WorldBounds(sprite, matrix, drawMode, rendererSize);
@@ -285,6 +299,13 @@ public class ForestPaletteShadow : MonoBehaviour
         uint version = texture.updateCount;
         if (textureReadbacks.TryGetValue(texture, out var cached) && cached.Version == version)
             return cached.Pixels;
+
+        if (texture.isReadable)
+        {
+            var pixels = texture.GetPixels32();
+            textureReadbacks[texture] = (version, pixels);
+            return pixels;
+        }
 
         int width = texture.width;
         int height = texture.height;
@@ -347,6 +368,8 @@ public class ForestPaletteShadow : MonoBehaviour
         ReleaseMask();
         textureReadbacks.Clear();
         stamps.Clear();
+        maskPixels = null;
+        lastRenderFrame = -1;
     }
 
     private void OnDrawGizmosSelected()

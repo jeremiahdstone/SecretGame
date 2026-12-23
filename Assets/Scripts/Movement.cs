@@ -106,7 +106,7 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (IsHitReacting)
+        if (IsHitReacting || FadeHandler.IsTransitioning)
         {
             MoveInput = Vector2.zero;
             IsSprinting = false;
@@ -281,6 +281,11 @@ public class Movement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (FadeHandler.IsTransitioning)
+        {
+            body.linearVelocity = Vector2.zero;
+            return;
+        }
         hitStunRemaining = Mathf.Max(0f, hitStunRemaining - Time.fixedDeltaTime);
         if (hitJoltRemaining > 0f)
         {

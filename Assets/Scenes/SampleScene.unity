@@ -1707,6 +1707,7 @@ GameObject:
   m_Component:
   - component: {fileID: 601013847}
   - component: {fileID: 601013846}
+  - component: {fileID: 601013848}
   m_Layer: 0
   m_Name: Enemy Navigation
   m_TagString: Untagged
@@ -1714,6 +1715,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &601013848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601013845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97582285006846288205c26c08b7953d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::LevelLayout
+  center: {x: 0, y: 0}
+  size: {x: 20, y: 12}
+  playerSpawns:
+  - {x: 2.15, y: -1.23}
+  - {x: 3.15, y: -1.23}
+  - {x: 4.35, y: -1.23}
+  - {x: 5.55, y: -1.23}
 --- !u!114 &601013846
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1743,7 +1763,7 @@ MonoBehaviour:
   unwalkableNodeDebugSize: 0.3
   logPathResults: 1
   maxNearestNodeDistance: 100
-  scanOnStartup: 1
+  scanOnStartup: 0
   fullGetNearestSearch: 0
   prioritizeGraphs: 0
   prioritizeGraphsLimit: 1
@@ -2263,6 +2283,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LocalMultiplayer
   spawnPoints: []
   spawnSpacing: 1.5
+  levelLayout: {fileID: 601013848}
 --- !u!114 &992899721
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2276,7 +2297,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInputManager
   m_NotificationBehavior: 3
-  m_MaxPlayerCount: -1
+  m_MaxPlayerCount: 2
   m_AllowJoining: 1
   m_JoinBehavior: 1
   m_PlayerJoinedEvent:
