@@ -257,6 +257,7 @@ MonoBehaviour:
   strength: 1
   excludedRenderers:
   - {fileID: 1286392417625473066}
+  - {fileID: 3633302314790504013}
 --- !u!114 &6083067394559280693
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -267,9 +268,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 106d0a434a8f41089ae86fedbdf72f83, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::ForestMaterialBinding
+  useDarkMaterial: 0
   renderers:
   - {fileID: 3633302314790504013}
   - {fileID: 1286392417625473066}
   - {fileID: 3633302314790504013}
+  paletteOnlyRenderers: []
