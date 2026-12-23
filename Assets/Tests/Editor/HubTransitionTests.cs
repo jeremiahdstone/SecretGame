@@ -49,6 +49,7 @@ public class HubTransitionTests
                 yield return null;
             Assert.That(GameSession.instance, Is.Not.Null);
             Assert.That(GameSession.instance.CurrentRun, Is.Null);
+            var hubSession = GameSession.instance;
 
             var manager = PlayerInputManager.instance;
             Assert.That(manager, Is.Not.Null);
@@ -122,6 +123,7 @@ public class HubTransitionTests
             Assert.That(FadeHandler.IsTransitioning, Is.False);
             Assert.That(FadeHandler.Instance, Is.SameAs(handler));
             Assert.That(overlay.alpha, Is.Zero);
+            Assert.That(GameSession.instance, Is.SameAs(hubSession));
             Assert.That(GameSession.instance.CurrentRun.remainingTime, Is.GreaterThan(295f));
             Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(keyboard), Is.True);
             Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(mouse), Is.True);

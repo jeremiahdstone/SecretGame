@@ -51,7 +51,11 @@ public sealed class HubPlaySign : MonoBehaviour
             .OnComplete(() =>
             {
                 if (!LocalMultiplayer.IsChoosingCharacter)
-                    LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene);
+                    LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene, () =>
+                    {
+                        if (GameSession.instance != null)
+                            GameSession.instance.BeginLevelRun();
+                    });
             })
             .OnKill(() => bounce = null);
     }

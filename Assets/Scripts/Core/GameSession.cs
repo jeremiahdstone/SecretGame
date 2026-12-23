@@ -8,7 +8,7 @@ public class GameSession : MonoBehaviour
 {
     private const string BankedMoneyKey = "BankedMoney";
     private const string DefaultHubScene = "Assets/Scenes/Hub.unity";
-    [SerializeField, Tooltip("Use this scene's palette without starting or carrying a timed run into the next scene.")]
+    [SerializeField, Tooltip("Leave the run inactive on the hub; the play sign starts it before players enter a level.")]
     private bool hubMode;
     [SerializeField, Min(0f), Tooltip("Starting run duration in seconds.")]
     private float initialRunDuration;
@@ -56,23 +56,16 @@ public class GameSession : MonoBehaviour
     {
         if (instance != null && instance != this)
         {
-            if (instance.hubMode == hubMode)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            Destroy(instance.gameObject);
+            if (hubMode)
+                instance.SetForestMaterials(forestMaterial, darkForestMaterial);
+            Destroy(gameObject);
+            return;
         }
 
         instance = this;
-        if (hubMode)
-        {
-            ForestMaterialsChanged?.Invoke();
-            return;
-        }
         DontDestroyOnLoad(gameObject);
-        BeginRun(initialRunDuration);
+        if (hubMode) ForestMaterialsChanged?.Invoke();
+        else BeginRun(initialRunDuration);
     }
 
     private void Update()
@@ -92,7 +85,7 @@ public class GameSession : MonoBehaviour
     {
         var run = CurrentRun;
         if (run == null) return false;
-        if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, SceneManager.GetActiveScene(), () => BankRun(run)))
+        if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, SceneManager.GetActiveScene(), () => CompleteRun(run)))
             return false;
 
         // A frog already thrown before the exit or timeout still counts, even if its
@@ -108,6 +101,22 @@ public class GameSession : MonoBehaviour
         int balance = (int)Math.Min(int.MaxValue, (long)BankedMoney + run.MoneyEarned);
         PlayerPrefs.SetInt(BankedMoneyKey, balance);
         PlayerPrefs.Save();
+    }
+
+    private void CompleteRun(RunData run)
+    {
+        BankRun(run);
+        if (CurrentRun != run) return;
+        CurrentRun = null;
+        timeoutRequested = false;
+        timedRun = false;
+        ForestMaterialsChanged?.Invoke();
+    }
+
+    internal void BeginLevelRun()
+    {
+        if (CurrentRun == null)
+            BeginRun(initialRunDuration);
     }
 
     public void BeginRun(float duration)
