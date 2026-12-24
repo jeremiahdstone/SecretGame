@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,6 +9,7 @@ using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
 
 public class HubTransitionTests
 {
@@ -70,6 +72,13 @@ public class HubTransitionTests
             var jeremiahOutfit = second.GetComponent<Animator>().runtimeAnimatorController;
             Assert.That(AssetDatabase.GetAssetPath(ninaOutfit), Does.Contain("Assets/Player/Nina/"));
             Assert.That(AssetDatabase.GetAssetPath(jeremiahOutfit), Does.Contain("Assets/Player/Jeremiah/"));
+            var ninaSprite = first.GetComponent<SpriteRenderer>().sprite;
+            var jeremiahSprite = second.GetComponent<SpriteRenderer>().sprite;
+            Assert.That(ninaSprite.pivot, Is.EqualTo(new Vector2(8f, 2f)));
+            Assert.That(jeremiahSprite.pivot, Is.EqualTo(new Vector2(8f, 2f)));
+            float ninaAnchorY = first.transform.Find("anchorPoint").localPosition.y;
+            float jeremiahAnchorY = second.transform.Find("anchorPoint").localPosition.y;
+            Assert.That(jeremiahAnchorY - ninaAnchorY, Is.EqualTo(1f / jeremiahSprite.pixelsPerUnit));
             int firstIndex = first.playerIndex;
             int secondIndex = second.playerIndex;
             var handler = FadeHandler.Instance;
@@ -235,7 +244,8 @@ public class HubTransitionTests
     [UnityTest]
     public IEnumerator LevelCamerasFollowEachPlayerAndReturnToASoloView()
     {
-        var firstPad = InputSystem.AddDevice<Gamepad>();
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
         var secondPad = InputSystem.AddDevice<Gamepad>();
         try
         {
@@ -244,9 +254,11 @@ public class HubTransitionTests
             var manager = PlayerInputManager.instance;
             var primary = Camera.main;
             var secondary = GameObject.Find("Second Player Camera").GetComponent<Camera>();
-            var first = manager.JoinPlayer(pairWithDevice: firstPad);
+            var first = manager.JoinPlayer(controlScheme: "Keyboard&Mouse",
+                pairWithDevices: new InputDevice[] { keyboard, mouse });
             Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 1f)));
             Assert.That(secondary.enabled, Is.False);
+            float soloSize = primary.orthographicSize;
 
             var second = manager.JoinPlayer(pairWithDevice: secondPad);
             Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0f, 0.5f, 1f)));
@@ -273,15 +285,195 @@ public class HubTransitionTests
             Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0.5f, 1f, 0.5f)));
             Assert.That(secondary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 0.5f)));
 
+            float firstSize = primary.orthographicSize;
+            float secondSize = secondary.orthographicSize;
+            float minimumScale = settings.FindProperty("minimumZoomScale").floatValue;
+            float maximumScale = settings.FindProperty("maximumZoomScale").floatValue;
+            var zoomIn = second.actions.FindAction("Player/ZoomIn").controls.OfType<ButtonControl>()
+                .First(control => control.device == secondPad);
+            var zoomOut = second.actions.FindAction("Player/ZoomOut").controls.OfType<ButtonControl>()
+                .First(control => control.device == secondPad);
+            SendButton(secondPad, zoomIn, 1f);
+            yield return null;
+            yield return null;
+            Assert.That(secondary.orthographicSize, Is.LessThan(secondSize));
+            Assert.That(primary.orthographicSize, Is.EqualTo(firstSize));
+            Assert.That(second.actions.FindAction("Player/Move").ReadValue<Vector2>(), Is.EqualTo(Vector2.zero));
+
+            float closestSize = secondSize * minimumScale;
+            deadline = Time.realtimeSinceStartup + 3f;
+            while (secondary.orthographicSize > closestSize && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            yield return new WaitForSecondsRealtime(0.1f);
+            Assert.That(secondary.orthographicSize, Is.EqualTo(closestSize).Within(0.001f));
+            Assert.That(primary.orthographicSize, Is.EqualTo(firstSize));
+            SendButton(secondPad, zoomIn, 0f);
+            yield return null;
+
+            var exit = Object.FindFirstObjectByType<ManholeExit>();
+            Vector3 nearExit = exit.transform.position + Vector3.down * 0.6f;
+            foreach (var player in new[] { first, second })
+            {
+                player.GetComponent<Rigidbody2D>().position = nearExit;
+                player.transform.position = nearExit;
+            }
+            Physics2D.SyncTransforms();
+            yield return null;
+            yield return null;
+
+            var firstPrompt = first.transform.Find("Pickup Prompt").gameObject;
+            var secondPrompt = second.transform.Find("Pickup Prompt").gameObject;
+            Assert.That(firstPrompt.activeInHierarchy && secondPrompt.activeInHierarchy, Is.True);
+            var firstLabel = firstPrompt.GetComponentInChildren<TextMeshPro>();
+            Assert.That(firstLabel, Is.Not.Null);
+            Assert.That(firstLabel.gameObject.layer, Is.EqualTo(firstPrompt.layer));
+            Assert.That(secondPrompt.GetComponent<SpriteRenderer>().sprite.texture.name, Is.EqualTo("controller_xbox"));
+            Assert.That(primary.cullingMask & (1 << firstPrompt.layer), Is.Not.Zero);
+            Assert.That(primary.cullingMask & (1 << secondPrompt.layer), Is.Zero);
+            Assert.That(secondary.cullingMask & (1 << firstPrompt.layer), Is.Zero);
+            Assert.That(secondary.cullingMask & (1 << secondPrompt.layer), Is.Not.Zero);
+
             Object.Destroy(first.gameObject);
             yield return null;
             Assert.That(primary.rect, Is.EqualTo(new Rect(0f, 0f, 1f, 1f)));
             Assert.That(secondary.enabled, Is.False);
+            Assert.That(primary.cullingMask & (1 << secondPrompt.layer), Is.Not.Zero);
+            Assert.That(primary.orthographicSize, Is.EqualTo(soloSize * minimumScale).Within(0.001f));
+            SendButton(secondPad, zoomOut, 1f);
+            float farthestSize = soloSize * maximumScale;
+            deadline = Time.realtimeSinceStartup + 3f;
+            while (primary.orthographicSize < farthestSize && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            yield return new WaitForSecondsRealtime(0.1f);
+            Assert.That(primary.orthographicSize, Is.EqualTo(farthestSize).Within(0.001f));
+            var move = second.actions.FindAction("Player/Move");
+            Assert.That(move.ReadValue<Vector2>(), Is.EqualTo(Vector2.zero));
+            SendButton(secondPad, zoomOut, 0f);
+            yield return null;
+
+            var dpad = move.controls.OfType<DpadControl>().First(control => control.device == secondPad);
+            SendButton(secondPad, dpad.up, 1f);
+            yield return null;
+            yield return null;
+            Assert.That(move.ReadValue<Vector2>(), Is.EqualTo(Vector2.up));
+            Assert.That(primary.orthographicSize, Is.EqualTo(farthestSize).Within(0.001f));
         }
         finally
         {
-            InputSystem.RemoveDevice(firstPad);
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(secondPad);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator BothBridgeOrientationsCutPassagesThroughWaterInEachScene()
+    {
+        var waterTile = ScriptableObject.CreateInstance<Tile>();
+        waterTile.colliderType = Tile.ColliderType.Grid;
+        var horizontal = AssetDatabase.LoadAssetAtPath<TileBase>("Assets/Art/Tilesets/HorizontalBridgeTiles.asset");
+        var vertical = AssetDatabase.LoadAssetAtPath<TileBase>("Assets/Art/Tilesets/VerticalBridgeTiles.asset");
+        try
+        {
+            foreach (string scene in new[] { "Hub", "SampleScene" })
+            {
+                yield return SceneManager.LoadSceneAsync(scene);
+                var water = GameObject.Find("Water").GetComponent<Tilemap>();
+                var bridges = water.transform.Find("Bridges").GetComponent<Tilemap>();
+                var composite = water.GetComponent<CompositeCollider2D>();
+                var waterCollider = water.GetComponent<TilemapCollider2D>();
+                var bridgeCollider = bridges.GetComponent<TilemapCollider2D>();
+                var cutout = bridges.GetComponent<PolygonCollider2D>();
+                Assert.That(bridges.layoutGrid, Is.SameAs(water.layoutGrid));
+                Assert.That(bridgeCollider.compositeOperation, Is.EqualTo(Collider2D.CompositeOperation.None));
+                Assert.That(cutout.attachedRigidbody, Is.SameAs(waterCollider.attachedRigidbody));
+                Assert.That(cutout.composite, Is.SameAs(composite));
+
+                var pond = new BoundsInt(40, 40, 0, 6, 6, 1);
+                foreach (var cell in pond.allPositionsWithin)
+                    water.SetTile(cell, waterTile);
+                waterCollider.ProcessTilemapChanges();
+                composite.GenerateGeometry();
+
+                var horizontalDeck = new BoundsInt(39, 41, 0, 8, 3, 1);
+                var verticalDeck = new BoundsInt(41, 39, 0, 3, 8, 1);
+                foreach (var (deck, tile, bankToBank) in new[]
+                {
+                    (horizontalDeck, horizontal, new BoundsInt(39, 42, 0, 8, 1, 1)),
+                    (verticalDeck, vertical, new BoundsInt(42, 39, 0, 1, 8, 1))
+                })
+                {
+                    foreach (var cell in deck.allPositionsWithin)
+                        bridges.SetTile(cell, tile);
+                    bridgeCollider.ProcessTilemapChanges();
+                    yield return null;
+                    yield return null;
+                    composite.GenerateGeometry();
+                    Physics2D.SyncTransforms();
+                    Assert.That(bridgeCollider.shapeCount, Is.GreaterThan(0), $"{scene} bridge rails");
+
+                    foreach (var cell in pond.allPositionsWithin)
+                    {
+                        Assert.That(water.GetTile(cell), Is.SameAs(waterTile));
+                        Assert.That(composite.OverlapPoint(water.GetCellCenterWorld(cell)),
+                            Is.EqualTo(!deck.Contains(cell)), $"{scene} water collision at {cell}");
+                    }
+                    foreach (var cell in bankToBank.allPositionsWithin)
+                    {
+                        Vector3 position = bridges.GetCellCenterWorld(cell);
+                        Assert.That(composite.OverlapPoint(position), Is.False);
+                        Assert.That(bridgeCollider.OverlapPoint(position), Is.False, $"{scene} bridge deck at {cell}");
+                    }
+                    bridges.ClearAllTiles();
+                    bridgeCollider.ProcessTilemapChanges();
+                    yield return null;
+                    yield return null;
+                    composite.GenerateGeometry();
+                    Assert.That(composite.OverlapPoint(water.GetCellCenterWorld(new Vector3Int(42, 42, 0))), Is.True);
+                }
+            }
+        }
+        finally
+        {
+            Object.Destroy(waterTile);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HubDisplaysOnlyCollectedFrogSpecies()
+    {
+        var species = AssetDatabase.FindAssets("t:FrogData", new[] { "Assets/Data" })
+            .Select(guid => AssetDatabase.LoadAssetAtPath<FrogData>(AssetDatabase.GUIDToAssetPath(guid)))
+            .ToArray();
+        var keys = species.Select(frog => "CollectedFrog." + frog.id).ToArray();
+        var previous = keys.Where(PlayerPrefs.HasKey).ToDictionary(key => key, key => PlayerPrefs.GetInt(key));
+        try
+        {
+            foreach (string key in keys)
+                PlayerPrefs.DeleteKey(key);
+
+            yield return SceneManager.LoadSceneAsync("Hub");
+            yield return null;
+            Assert.That(FrogWander.ActiveFrogs, Is.Empty);
+
+            PlayerPrefs.SetInt(keys[0], 1);
+            PlayerPrefs.SetInt(keys[1], 2);
+            yield return SceneManager.LoadSceneAsync("Hub");
+            yield return null;
+            Assert.That(FrogWander.ActiveFrogs.Select(frog => frog.GetComponent<Frog>().Data.id),
+                Is.EquivalentTo(new[] { species[0].id, species[1].id }));
+            var sizes = FrogWander.ActiveFrogs.Select(frog => frog.GetComponent<Frog>())
+                .ToDictionary(frog => frog.Data.id, frog => frog.Size);
+            Assert.That(sizes[species[0].id], Is.EqualTo(FrogSize.Small));
+            Assert.That(sizes[species[1].id], Is.EqualTo(FrogSize.Large));
+        }
+        finally
+        {
+            foreach (string key in keys)
+                PlayerPrefs.DeleteKey(key);
+            foreach (var entry in previous)
+                PlayerPrefs.SetInt(entry.Key, entry.Value);
+            PlayerPrefs.Save();
         }
     }
 

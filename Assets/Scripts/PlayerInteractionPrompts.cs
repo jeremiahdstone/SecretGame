@@ -1,13 +1,25 @@
+using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.DualShock;
+using UnityEngine.InputSystem.Utilities;
+using UnityEngine.InputSystem.XInput;
 
 /// <summary>Per-player, world-space hints for currently available interactions.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerInput), typeof(PlayerFrogCarry), typeof(Movement))]
 public class PlayerInteractionPrompts : MonoBehaviour
 {
-    [SerializeField] private Sprite pickupIcon;
-    [SerializeField] private Sprite takedownIcon;
+    [Serializable]
+    private struct GamepadIcon
+    {
+        public string controlName;
+        public Sprite playStation;
+        public Sprite xbox;
+    }
+
+    [SerializeField] private GamepadIcon[] gamepadIcons = Array.Empty<GamepadIcon>();
     [Tooltip("Gap above the frog's head anchor, excluding transparent sprite padding.")]
     [SerializeField, Min(0f)] private float pickupHeightAboveTarget = 0.0625f;
     [SerializeField, Min(0f)] private float heightAboveTarget = 0.0625f;
@@ -22,10 +34,12 @@ public class PlayerInteractionPrompts : MonoBehaviour
     private Movement movement;
     private Hint pickup;
     private Hint takedown;
+    private int? viewLayer;
 
     private sealed class Hint
     {
         public SpriteRenderer Renderer;
+        public TextMeshPro Label;
         public Transform Target;
         public float Elapsed;
     }
@@ -44,35 +58,69 @@ public class PlayerInteractionPrompts : MonoBehaviour
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
             !movement.IsHitReacting && !FadeHandler.IsTransitioning;
-        bool canInteract = available && ActionEnabled("Player/Interact");
+        var interactControl = available ? GetPromptControl("Player/Interact") : null;
+        var attackControl = available && movement.CanStartAttack ? GetPromptControl("Player/Attack") : null;
+        bool canInteract = interactControl != null;
         var playSign = canInteract ? carry.FindHubPlayTarget() : null;
         var exit = canInteract && playSign == null ? carry.FindManholeTarget() : null;
         bool canUseScenery = canInteract && playSign == null && exit == null;
         Mailbox mailbox = canUseScenery ? carry.FindMailboxTarget() : null;
         PickupTarget = canUseScenery && mailbox == null ? carry.FindPickupTarget() : null;
-        TakedownTarget = available && ActionEnabled("Player/Attack") && movement.CanStartAttack
-            ? movement.FindTakedownTarget() : null;
+        TakedownTarget = attackControl != null ? movement.FindTakedownTarget() : null;
         Transform interactTarget = playSign != null ? playSign.transform :
             exit != null ? exit.transform : mailbox != null ? mailbox.Visual :
             PickupTarget != null ? PickupTarget.transform : null;
-        UpdateHint(ref pickup, interactTarget, pickupIcon, "Pickup Prompt",
+        UpdateHint(ref pickup, interactTarget, interactControl, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
             mailbox != null ? MailboxPromptOffset : Vector2.zero);
         var enemyAnchor = TakedownTarget != null ? TakedownTarget.transform.Find("anchorPoint") : null;
-        UpdateHint(ref takedown, TakedownTarget != null ? TakedownTarget.transform : null, takedownIcon, "Takedown Prompt",
+        UpdateHint(ref takedown, TakedownTarget != null ? TakedownTarget.transform : null, attackControl, "Takedown Prompt",
             heightAboveTarget, enemyAnchor != null ? (Vector3?)enemyAnchor.position : null);
     }
 
-    private bool ActionEnabled(string actionName)
+    private InputControl GetPromptControl(string actionName)
     {
-        // Read this player's action copy; icons never change the player's bindings.
-        return input.actions != null && input.actions.FindAction(actionName)?.enabled == true;
+        var action = input.actions?.FindAction(actionName);
+        if (action?.enabled == true)
+            foreach (var control in action.controls)
+                if (input.devices.ContainsReference(control.device))
+                    return control;
+        return null;
     }
 
-    private void UpdateHint(ref Hint hint, Transform target, Sprite icon, string objectName,
+    private Sprite GetGamepadIcon(InputControl control)
+    {
+        bool playStation = control.device is DualShockGamepad;
+        if (playStation || control.device is XInputController || control.device.GetType() == typeof(Gamepad))
+            foreach (var icon in gamepadIcons)
+                if (icon.controlName == control.name)
+                    return playStation ? icon.playStation : icon.xbox;
+        return null;
+    }
+
+    internal void SetViewLayer(int layer)
+    {
+        if (viewLayer == layer) return;
+        viewLayer = layer;
+        SetHintLayer(pickup, layer);
+        SetHintLayer(takedown, layer);
+    }
+
+    private static void SetHintLayer(Hint hint, int layer)
+    {
+        if (hint == null) return;
+        hint.Renderer.gameObject.layer = layer;
+        if (hint.Label == null) return;
+        hint.Label.gameObject.layer = layer;
+        // TextMesh Pro adds child renderers when a binding label uses a fallback font.
+        foreach (Transform subMesh in hint.Label.transform)
+            subMesh.gameObject.layer = layer;
+    }
+
+    private void UpdateHint(ref Hint hint, Transform target, InputControl control, string objectName,
         float gap, Vector3? targetTop = null, Vector2 offset = default)
     {
-        if (target == null || icon == null)
+        if (target == null || control == null)
         {
             HideHint(hint);
             return;
@@ -80,7 +128,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
         if (hint == null)
         {
             var instance = new GameObject(objectName);
-            instance.layer = gameObject.layer;
+            instance.layer = viewLayer ?? gameObject.layer;
             instance.transform.SetParent(transform, false);
             hint = new Hint { Renderer = instance.AddComponent<SpriteRenderer>() };
         }
@@ -90,19 +138,47 @@ public class PlayerInteractionPrompts : MonoBehaviour
             hint.Elapsed = 0f;
         }
         hint.Renderer.gameObject.SetActive(true);
+        Sprite icon = GetGamepadIcon(control);
         hint.Renderer.sprite = icon;
+        hint.Renderer.enabled = icon != null;
+        if (icon == null)
+        {
+            if (hint.Label == null)
+            {
+                var label = new GameObject("Binding Label", typeof(RectTransform));
+                label.layer = hint.Renderer.gameObject.layer;
+                label.transform.SetParent(hint.Renderer.transform, false);
+                hint.Label = label.AddComponent<TextMeshPro>();
+                hint.Label.fontSize = 3f;
+                hint.Label.fontStyle = FontStyles.Bold;
+                hint.Label.alignment = TextAlignmentOptions.Bottom;
+                hint.Label.richText = false;
+                hint.Label.rectTransform.pivot = new Vector2(0.5f, 0f);
+                hint.Label.rectTransform.sizeDelta = new Vector2(4f, 1f);
+            }
+            hint.Label.text = control.shortDisplayName ?? control.displayName;
+        }
+        if (hint.Label != null)
+            hint.Label.gameObject.SetActive(icon == null);
+
         var targetSprite = target.GetComponentInChildren<SpriteRenderer>();
         Vector3 position = targetTop ?? target.position;
         if (!targetTop.HasValue && targetSprite != null)
             position.y = targetSprite.bounds.max.y;
-        position.y += gap + icon.bounds.extents.y * Mathf.Abs(transform.lossyScale.y);
+        position.y += gap;
+        if (icon != null)
+            position.y += icon.bounds.extents.y * Mathf.Abs(transform.lossyScale.y);
         position += (Vector3)offset;
         position.z -= 0.1f;
         hint.Renderer.transform.position = position;
-        if (targetSprite != null)
+        int sortingLayer = targetSprite != null ? targetSprite.sortingLayerID : 0;
+        int sortingOrder = (targetSprite != null ? targetSprite.sortingOrder : 0) + 20;
+        hint.Renderer.sortingLayerID = sortingLayer;
+        hint.Renderer.sortingOrder = sortingOrder;
+        if (hint.Label != null)
         {
-            hint.Renderer.sortingLayerID = targetSprite.sortingLayerID;
-            hint.Renderer.sortingOrder = targetSprite.sortingOrder + 20;
+            hint.Label.sortingLayerID = sortingLayer;
+            hint.Label.sortingOrder = sortingOrder;
         }
         hint.Elapsed += Time.deltaTime;
         float progress = popupDuration > 0f ? Mathf.Clamp01(hint.Elapsed / popupDuration) : 1f;

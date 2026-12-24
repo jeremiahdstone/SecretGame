@@ -74,7 +74,26 @@ public static class FrogPlacement
         return true;
     }
 
-    private static bool CanPlace(FrogWander frog, Vector2 position)
+    internal static bool TryFindSpawnPosition(FrogWander frog, FrogWanderArea area, out Vector2 position)
+    {
+        Vector2 offset = frog.GroundColliderOffset;
+        Vector2 extents = frog.GroundExtents + new Vector2(Mathf.Abs(offset.x), Mathf.Abs(offset.y));
+        if (area.TryGetPlacementBounds(extents, Padding, out var bounds))
+        {
+            for (int i = 0; i < 32; i++)
+            {
+                Vector2 candidate = new Vector2(Random.Range(bounds.min.x, bounds.max.x),
+                    Random.Range(bounds.min.y, bounds.max.y));
+                if (!CanPlace(frog, candidate, avoidCharacters: true)) continue;
+                position = candidate;
+                return true;
+            }
+        }
+        position = default;
+        return false;
+    }
+
+    private static bool CanPlace(FrogWander frog, Vector2 position, bool avoidCharacters = false)
     {
         // Reserve in-flight landings too; unsimulated frogs do not appear in physics queries yet.
         foreach (var other in FrogWander.ActiveFrogs)
@@ -89,7 +108,8 @@ public static class FrogPlacement
         Physics2D.OverlapBox(position + frog.GroundColliderOffset,
             (frog.GroundExtents + Vector2.one * Padding) * 2f, 0f, Filter(frog.BlockingLayers), overlaps);
         foreach (var collider in overlaps)
-            if (!FrogCollisionRules.IsCharacter(collider) && collider.GetComponentInParent<FrogWander>() != frog)
+            if ((avoidCharacters || !FrogCollisionRules.IsCharacter(collider)) &&
+                collider.GetComponentInParent<FrogWander>() != frog)
                 return false;
         return true;
     }

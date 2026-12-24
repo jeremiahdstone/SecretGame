@@ -11,12 +11,15 @@ public sealed class PlayerCharacter : MonoBehaviour
         public string outfitId;
         public AnimatorOverrideController controller;
         public Sprite preview;
+        public float headAnchorOffset;
     }
 
     [SerializeField] private OutfitAnimation[] outfitAnimations = Array.Empty<OutfitAnimation>();
+    [SerializeField] private Transform headAnchor;
 
     private Animator animator;
     private RuntimeAnimatorController defaultController;
+    private float? defaultHeadAnchorY;
 
     public CharacterData Data { get; private set; }
 
@@ -57,6 +60,14 @@ public sealed class PlayerCharacter : MonoBehaviour
     private Sprite ApplyOutfitAnimation()
     {
         var outfit = ResolveOutfit(Data.characterId, Data.equippedOutfitId);
+        if (headAnchor != null)
+        {
+            var position = headAnchor.localPosition;
+            defaultHeadAnchorY ??= position.y;
+            position.y = defaultHeadAnchorY.Value + outfit.headAnchorOffset;
+            headAnchor.localPosition = position;
+        }
+
         // PlayerInput can notify the join manager before this component's Awake.
         if (animator == null)
         {

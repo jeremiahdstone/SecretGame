@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,6 +18,9 @@ public sealed class LevelCameraRig : MonoBehaviour
     [SerializeField] private SplitLayout layout = SplitLayout.SideBySide;
     [SerializeField, Min(0.1f)] private float soloOrthographicSize = 5f;
     [SerializeField, Min(0.1f)] private float splitOrthographicSize = 4f;
+    [SerializeField, Min(0f)] private float zoomSpeed = 0.6f;
+    [SerializeField, Range(0.1f, 1f)] private float minimumZoomScale = 0.625f;
+    [SerializeField, Min(1f)] private float maximumZoomScale = 1.375f;
     [SerializeField, Min(0f)] private float damping = 0.12f;
     [SerializeField] private bool confineToLevel = true;
     [SerializeField] private bool snapToOutputPixels = true;
@@ -24,6 +28,7 @@ public sealed class LevelCameraRig : MonoBehaviour
     [SerializeField] private Color dividerColor = new Color32(18, 15, 25, 255);
 
     private static readonly Rect FullScreen = new Rect(0f, 0f, 1f, 1f);
+    private readonly Dictionary<PlayerInput, float> zoomScalesByPlayer = new Dictionary<PlayerInput, float>();
     private View primary;
     private View secondary;
     private Vector3 overviewPosition;
@@ -31,6 +36,8 @@ public sealed class LevelCameraRig : MonoBehaviour
     private float overviewSize;
     private bool refreshRequested;
     private RectTransform divider;
+    private int primaryPromptLayer;
+    private int secondaryPromptLayer;
 
     private sealed class View
     {
@@ -39,6 +46,10 @@ public sealed class LevelCameraRig : MonoBehaviour
         internal CinemachineCamera Tracking;
         internal CinemachinePositionComposer Composer;
         internal LevelCameraFraming Framing;
+        internal PlayerInput Owner;
+        internal InputAction ZoomIn;
+        internal InputAction ZoomOut;
+        internal float DefaultSize;
     }
 
     private void Awake()
@@ -53,6 +64,10 @@ public sealed class LevelCameraRig : MonoBehaviour
         overviewPosition = primaryCamera.transform.position;
         overviewRotation = primaryCamera.transform.rotation;
         overviewSize = primaryCamera.orthographicSize;
+        primaryPromptLayer = LayerMask.NameToLayer("Primary Player Prompts");
+        secondaryPromptLayer = LayerMask.NameToLayer("Secondary Player Prompts");
+        primaryCamera.cullingMask = (primaryCamera.cullingMask | (1 << primaryPromptLayer)) & ~(1 << secondaryPromptLayer);
+        secondaryCamera.cullingMask = (secondaryCamera.cullingMask | (1 << secondaryPromptLayer)) & ~(1 << primaryPromptLayer);
         primary = CreateView(primaryCamera, OutputChannels.Channel01);
         secondary = CreateView(secondaryCamera, OutputChannels.Channel02);
         if (sharedHud != null)
@@ -92,9 +107,51 @@ public sealed class LevelCameraRig : MonoBehaviour
     }
 
     private void OnPlayerJoined(PlayerInput player) => RefreshViews();
-    private void OnPlayerLeft(PlayerInput player) => RefreshViews(player);
+    private void OnPlayerLeft(PlayerInput player)
+    {
+        zoomScalesByPlayer.Remove(player);
+        RefreshViews(player);
+    }
 
     private void OnValidate() => refreshRequested = true;
+
+    private void Update()
+    {
+        if (FadeHandler.IsTransitioning) return;
+        UpdateZoom(primary);
+        UpdateZoom(secondary);
+    }
+
+    private void UpdateZoom(View view)
+    {
+        if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices)
+            return;
+
+        float zoomIn = view.ZoomIn?.ReadValue<float>() ?? 0f;
+        float zoomOut = view.ZoomOut?.ReadValue<float>() ?? 0f;
+        float direction = zoomOut - zoomIn;
+        if (direction == 0f) return;
+
+        float scale = GetZoomScale(view.Owner);
+        float next = Mathf.Clamp(scale + direction * zoomSpeed * Time.deltaTime, minimumZoomScale, maximumZoomScale);
+        if (scale == next) return;
+        zoomScalesByPlayer[view.Owner] = next;
+        ApplyZoom(view, next);
+    }
+
+    private float GetZoomScale(PlayerInput owner)
+    {
+        return owner != null && zoomScalesByPlayer.TryGetValue(owner, out float scale) ? scale : 1f;
+    }
+
+    private static void ApplyZoom(View view, float scale)
+    {
+        float size = view.DefaultSize * scale;
+        var lens = view.Tracking.Lens;
+        lens.OrthographicSize = size;
+        view.Tracking.Lens = lens;
+        view.Output.orthographicSize = size;
+    }
 
     private void LateUpdate()
     {
@@ -132,6 +189,11 @@ public sealed class LevelCameraRig : MonoBehaviour
                 second = player;
         }
 
+        if (first != null && first.TryGetComponent<PlayerInteractionPrompts>(out var firstPrompts))
+            firstPrompts.SetViewLayer(primaryPromptLayer);
+        if (second != null && second.TryGetComponent<PlayerInteractionPrompts>(out var secondPrompts))
+            secondPrompts.SetViewLayer(secondaryPromptLayer);
+
         bool split = splitScreen && second != null;
         Rect firstRect = FullScreen;
         Rect secondRect = FullScreen;
@@ -149,10 +211,10 @@ public sealed class LevelCameraRig : MonoBehaviour
             }
         }
 
-        ApplyView(secondary, split ? second.transform : null, secondRect, splitOrthographicSize);
+        ApplyView(secondary, split ? second : null, secondRect, splitOrthographicSize);
         UpdateDivider(split);
         if (first != null)
-            ApplyView(primary, first.transform, firstRect, split ? splitOrthographicSize : soloOrthographicSize);
+            ApplyView(primary, first, firstRect, split ? splitOrthographicSize : soloOrthographicSize);
         else
             ShowOverview();
     }
@@ -175,21 +237,26 @@ public sealed class LevelCameraRig : MonoBehaviour
         primaryCamera.enabled = true;
     }
 
-    private void ApplyView(View view, Transform target, Rect viewport, float orthographicSize)
+    private void ApplyView(View view, PlayerInput owner, Rect viewport, float orthographicSize)
     {
+        Transform target = owner != null ? owner.transform : null;
         if (view.Tracking.Follow != target || view.Output.rect != viewport)
             view.Tracking.PreviousStateIsValid = false;
 
+        if (view.Owner != owner)
+        {
+            view.Owner = owner;
+            view.ZoomIn = owner != null ? owner.actions?.FindAction("Player/ZoomIn") : null;
+            view.ZoomOut = owner != null ? owner.actions?.FindAction("Player/ZoomOut") : null;
+        }
+        view.DefaultSize = orthographicSize;
         view.Output.rect = viewport;
-        var lens = view.Tracking.Lens;
-        lens.OrthographicSize = orthographicSize;
-        view.Tracking.Lens = lens;
+        ApplyZoom(view, GetZoomScale(owner));
         view.Composer.Damping = new Vector3(damping, damping, 0f);
         view.Framing.Configure(view.Output, confineToLevel ? levelLayout : null, snapToOutputPixels);
         view.Tracking.Follow = target;
         view.Tracking.enabled = target != null;
         view.Brain.enabled = target != null;
-        view.Output.orthographicSize = orthographicSize;
         view.Output.enabled = target != null;
     }
 

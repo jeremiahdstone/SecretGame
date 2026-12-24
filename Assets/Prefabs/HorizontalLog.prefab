@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 8123674610592588299}
   - component: {fileID: 1713017805749760074}
   - component: {fileID: 6178670192749858827}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HorizontalLog
   m_TagString: Untagged
   m_Icon: {fileID: 0}

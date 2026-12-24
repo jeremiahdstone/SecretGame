@@ -2,10 +2,12 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.DualShock;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
@@ -213,9 +215,11 @@ public class PlayerFrogCarryTests
         yield return null;
         yield return null;
         Assert.That(prompts.PickupTarget, Is.SameAs(frog));
-        var icon = player.transform.Find("Pickup Prompt").GetComponent<SpriteRenderer>();
-        Assert.That(icon.sprite.name, Is.EqualTo("controller_ps_0"));
-        Assert.That(icon.gameObject.activeSelf, Is.True);
+        var prompt = player.transform.Find("Pickup Prompt");
+        var label = prompt.GetComponentInChildren<TextMeshPro>();
+        var control = player.actions.FindAction("Player/Interact").controls.First();
+        Assert.That(label.text, Is.EqualTo(control.shortDisplayName ?? control.displayName));
+        Assert.That(prompt.gameObject.activeSelf, Is.True);
 
         var wall = new GameObject("Prompt Wall");
         wall.transform.SetParent(root.transform);
@@ -225,7 +229,7 @@ public class PlayerFrogCarryTests
         yield return null;
         yield return null;
         Assert.That(prompts.PickupTarget, Is.Null);
-        Assert.That(icon.gameObject.activeSelf, Is.False);
+        Assert.That(prompt.gameObject.activeSelf, Is.False);
         wall.SetActive(false);
         Physics2D.SyncTransforms();
 
@@ -241,14 +245,15 @@ public class PlayerFrogCarryTests
         yield return null;
         yield return null;
         Assert.That(prompts.PickupTarget, Is.Null);
-        Assert.That(icon.gameObject.activeSelf, Is.False);
+        Assert.That(prompt.gameObject.activeSelf, Is.False);
     }
 
     [UnityTest]
     public IEnumerator TakedownPromptRequiresRearPositionAndHidesAfterIncapacitation()
     {
         Vector2 origin = new Vector2(1000f, 1000f);
-        var player = MakePlayer(origin);
+        firstPad = InputSystem.AddDevice<DualShockGamepad>();
+        var player = MakePlayer(origin, firstPad);
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Enemies/StealthEnemy.prefab");
         var enemy = Object.Instantiate(prefab, origin + Vector2.down * 0.7f,
             Quaternion.identity, root.transform).GetComponent<StealthEnemyAI>();
@@ -263,7 +268,7 @@ public class PlayerFrogCarryTests
         yield return null;
         Assert.That(prompts.TakedownTarget, Is.SameAs(enemy));
         var icon = player.transform.Find("Takedown Prompt").GetComponent<SpriteRenderer>();
-        Assert.That(icon.sprite.name, Is.EqualTo("controller_ps_218"));
+        Assert.That(icon.sprite.texture.name, Is.EqualTo("controller_ps"));
         Assert.That(icon.gameObject.activeSelf, Is.True);
 
         // Put the guard behind the player: close enough, but the player faces away.
