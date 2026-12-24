@@ -341,7 +341,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c93585a00b9b455da401254261fde461, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::HubPlaySign
-  levelScene: Assets/Scenes/SampleScene.unity
+  levelScene: Assets/Scenes/LevelLoader.unity
+  preset: 0
+  mapSize: 1
   interactionRange: 0.9
 --- !u!1 &202239815
 GameObject:

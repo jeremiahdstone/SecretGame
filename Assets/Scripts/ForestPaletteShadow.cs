@@ -23,6 +23,9 @@ public class ForestPaletteShadow : MonoBehaviour
     private static readonly ProfilerMarker rebuildMarker = new ProfilerMarker("Forest Palette Shadow.Rebuild Mask");
     private static readonly Dictionary<Texture2D, Color32[]> sources = new Dictionary<Texture2D, Color32[]>();
     private static byte[] maskPixels;
+    private static readonly Dictionary<Component, MaskStamp> scenery = new();
+    private static byte[] sceneryPixels;
+    private static Bounds sceneryBounds;
     private static int lastRenderFrame = -1;
     private static readonly Dictionary<Texture2D, (uint Version, Color32[] Pixels)> textureReadbacks =
         new Dictionary<Texture2D, (uint, Color32[])>();
@@ -83,17 +86,40 @@ public class ForestPaletteShadow : MonoBehaviour
         if (!tilemaps.Contains(tilemap)) tilemaps.Add(tilemap);
         RenderPipelineManager.beginCameraRendering -= BeforeCamera;
         RenderPipelineManager.beginCameraRendering += BeforeCamera;
-        dirty = true;
+        MarkDirty();
     }
 
     internal static void Unregister(TilemapPaletteShadow tilemap)
     {
         tilemaps.Remove(tilemap);
-        dirty = true;
+        MarkDirty();
         ReleaseIfUnused();
     }
 
-    internal static void MarkDirty() => dirty = true;
+    // Generated props stay fixed for the lifetime of the run. Remove them from
+    // the per-frame transform checks and stamp them once alongside the hedges.
+    internal static void CacheScenery(Transform root, Bounds bounds)
+    {
+        foreach (var caster in root.GetComponentsInChildren<ForestPaletteShadow>())
+        {
+            if (!caster.isActiveAndEnabled || !caster.IsUsable()) continue;
+            scenery[caster] = new MaskStamp { Sprite = caster.shadowSprite,
+                Matrix = caster.MaskMatrix, Strength = caster.strength };
+        }
+        foreach (var caster in root.GetComponentsInChildren<ShadowMaker>())
+            if (caster.isActiveAndEnabled) scenery[caster] = caster.Stamp;
+        active.RemoveAll(s => scenery.ContainsKey(s));
+        spriteMasks.RemoveAll(s => scenery.ContainsKey(s));
+        sceneryBounds = bounds;
+        sceneryBounds.Expand(6f);
+        MarkDirty();
+    }
+
+    internal static void MarkDirty()
+    {
+        sceneryPixels = null;
+        dirty = true;
+    }
 
     internal static void InvalidateTextureReadback(Texture2D texture)
     {
@@ -111,6 +137,7 @@ public class ForestPaletteShadow : MonoBehaviour
 
     internal static void Unregister(ShadowMaker shadow)
     {
+        if (scenery.Remove(shadow)) sceneryPixels = null;
         spriteMasks.Remove(shadow);
         dirty = true;
         ReleaseIfUnused();
@@ -130,7 +157,7 @@ public class ForestPaletteShadow : MonoBehaviour
         foreach (var tilemap in tilemaps)
         {
             if (tilemap == null) continue;
-            if (tilemap.CaptureChanges()) dirty = true;
+            if (tilemap.CaptureChanges()) MarkDirty();
         }
         foreach (var shadow in spriteMasks)
         {
@@ -157,8 +184,9 @@ public class ForestPaletteShadow : MonoBehaviour
     {
         using var marker = rebuildMarker.Auto();
         dirty = false;
-        Bounds bounds = default;
-        bool hasBounds = false;
+        bool cache = scenery.Count != 0;
+        Bounds bounds = cache ? sceneryBounds : default;
+        bool hasBounds = cache;
         stamps.Clear();
         foreach (var shadow in active)
         {
@@ -169,12 +197,12 @@ public class ForestPaletteShadow : MonoBehaviour
             if (!shadow.IsUsable()) continue;
             stamps.Add(new MaskStamp { Sprite = shadow.shadowSprite, Matrix = shadow.MaskMatrix, Strength = shadow.strength });
         }
-        foreach (var tilemap in tilemaps)
-            if (tilemap != null) tilemap.CollectStamps(stamps);
+        if (!cache) CollectTilemaps(stamps);
         foreach (var shadow in spriteMasks)
             if (shadow != null) stamps.Add(shadow.Stamp);
         foreach (var stamp in stamps)
         {
+            if (cache) break; // The generated bounds already cover the entire playable area.
             if (!stamp.IsUsable) continue;
             Bounds footprint = WorldBounds(stamp.Sprite, stamp.Matrix, stamp.DrawMode, stamp.RendererSize);
             if (hasBounds) bounds.Encapsulate(footprint);
@@ -198,8 +226,22 @@ public class ForestPaletteShadow : MonoBehaviour
         int height = Mathf.Clamp(Mathf.CeilToInt(size.y * density), 1, MaxMaskSize);
         if (maskPixels == null || maskPixels.Length != width * height)
             maskPixels = new byte[width * height];
-        else
+        else if (!cache)
             System.Array.Clear(maskPixels, 0, maskPixels.Length);
+        if (cache)
+        {
+            // A moving actor only needs a copy of the baked mask and its own stamp.
+            if (sceneryPixels == null || sceneryPixels.Length != maskPixels.Length)
+            {
+                sceneryPixels = new byte[maskPixels.Length];
+                var fixedStamps = new List<MaskStamp>(scenery.Values);
+                CollectTilemaps(fixedStamps);
+                foreach (var stamp in fixedStamps)
+                    if (stamp.IsUsable) StampSprite(stamp.Sprite, stamp.Matrix, stamp.Strength,
+                        sceneryPixels, width, height, min, size, sources, stamp.DrawMode, stamp.RendererSize);
+            }
+            System.Buffer.BlockCopy(sceneryPixels, 0, maskPixels, 0, maskPixels.Length);
+        }
         foreach (var stamp in stamps)
             if (stamp.IsUsable) StampSprite(stamp.Sprite, stamp.Matrix, stamp.Strength,
                 maskPixels, width, height, min, size, sources, stamp.DrawMode, stamp.RendererSize);
@@ -219,6 +261,12 @@ public class ForestPaletteShadow : MonoBehaviour
         mask.SetPixelData(maskPixels, 0);
         mask.Apply(false, false);
         maskBounds = new Vector4(min.x, min.y, 1f / size.x, 1f / size.y);
+    }
+
+    private static void CollectTilemaps(List<MaskStamp> destination)
+    {
+        foreach (var tilemap in tilemaps)
+            if (tilemap != null) tilemap.CollectStamps(destination);
     }
 
     private bool IsUsable() => shadowSprite != null && shadowSprite.texture.isReadable && strength > 0f &&
@@ -354,6 +402,7 @@ public class ForestPaletteShadow : MonoBehaviour
 
     private void OnDisable()
     {
+        if (scenery.Remove(this)) sceneryPixels = null;
         PaletteShadowExclusions.Clear(appliedExclusions);
         active.Remove(this);
         dirty = true;
@@ -362,7 +411,7 @@ public class ForestPaletteShadow : MonoBehaviour
 
     private static void ReleaseIfUnused()
     {
-        if (active.Count != 0 || tilemaps.Count != 0 || spriteMasks.Count != 0) return;
+        if (active.Count != 0 || tilemaps.Count != 0 || spriteMasks.Count != 0 || scenery.Count != 0) return;
         RenderPipelineManager.beginCameraRendering -= BeforeCamera;
         Shader.SetGlobalFloat("_ForestShadowEnabled", 0f);
         ReleaseMask();

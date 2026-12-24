@@ -36,8 +36,7 @@ public class TreeFoliageFade : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (foliage == null)
-            return;
+        if (foliage == null || !foliage.isVisible) return;
         float targetFade = IsCharacterBehindFoliage() ? 1f : 0f;
         fadeAmount = fadeDuration > 0f
             ? Mathf.MoveTowards(fadeAmount, targetFade, Time.deltaTime / fadeDuration)

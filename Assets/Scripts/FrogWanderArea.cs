@@ -21,6 +21,15 @@ public class FrogWanderArea : MonoBehaviour
     };
 
     public FrogRarity Rarity => rarity;
+    private int? spawnSeed;
+
+    internal void Configure(FrogRarity tier, FrogData[] pool, Vector2 dimensions, int seed)
+    {
+        rarity = tier;
+        spawnPool = pool;
+        size = dimensions;
+        spawnSeed = seed;
+    }
 
     public Bounds Bounds => new Bounds(transform.position, new Vector3(size.x, size.y, 1f));
 
@@ -32,6 +41,22 @@ public class FrogWanderArea : MonoBehaviour
             return;
         }
 
+        if (!spawnSeed.HasValue)
+        {
+            Populate();
+            return;
+        }
+        var state = Random.state;
+        try
+        {
+            Random.InitState(spawnSeed.Value);
+            Populate();
+        }
+        finally { Random.state = state; }
+    }
+
+    private void Populate()
+    {
         var available = new List<FrogData>[SpawnWeights.GetLength(1)];
         for (int i = 0; i < available.Length; i++)
             available[i] = new List<FrogData>();

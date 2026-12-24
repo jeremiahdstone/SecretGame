@@ -85,6 +85,8 @@ public class HubTransitionTests
             var overlay = handler.GetComponent<CanvasGroup>();
             var sign = Object.FindFirstObjectByType<HubPlaySign>();
             Assert.That(sign, Is.Not.Null);
+            sign.Preset = LevelPreset.BriarKeep;
+            sign.MapSize = LevelSize.Small;
             Assert.That(overlay, Is.Not.Null);
             var collider = sign.GetComponent<Collider2D>();
             Assert.That(collider, Is.Not.Null);
@@ -117,7 +119,7 @@ public class HubTransitionTests
             float previousAlpha = 1f;
             while (FadeHandler.IsTransitioning && Time.realtimeSinceStartup < deadline)
             {
-                if (SceneManager.GetActiveScene().name == "SampleScene")
+                if (SceneManager.GetActiveScene().path == ProceduralLevel.ScenePath)
                 {
                     Assert.That(screen.enabled, Is.True);
                     float alpha = overlay.alpha;
@@ -130,7 +132,9 @@ public class HubTransitionTests
                 yield return null;
             }
 
-            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("SampleScene"));
+            Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(ProceduralLevel.ScenePath));
+            Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().Preset, Is.EqualTo(LevelPreset.BriarKeep));
+            Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().MapSize, Is.EqualTo(LevelSize.Small));
             Assert.That(sawLevelUnderBlack, Is.True);
             Assert.That(fadeInSteps, Is.GreaterThanOrEqualTo(5));
             Assert.That(FadeHandler.IsTransitioning, Is.False);
@@ -436,6 +440,79 @@ public class HubTransitionTests
         finally
         {
             Object.Destroy(waterTile);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator MapSizesChangePlayableAreaAcrossPresets()
+    {
+        foreach (LevelPreset preset in System.Enum.GetValues(typeof(LevelPreset)))
+        {
+            float previousArea = 0;
+            foreach (var size in new[] { LevelSize.Small, LevelSize.Medium, LevelSize.Large })
+            {
+                ProceduralLevel.SelectNextPreset(preset, size);
+                yield return SceneManager.LoadSceneAsync(ProceduralLevel.ScenePath);
+                yield return null;
+                var level = Object.FindFirstObjectByType<ProceduralLevel>();
+                Assert.That(level.MapSize, Is.EqualTo(size));
+                Assert.That(level.RoutesConnected, Is.True, $"{preset} {size}, seed {level.Seed}");
+                var bounds = level.GetComponent<LevelLayout>().WorldBounds;
+                float area = bounds.size.x * bounds.size.y;
+                Assert.That(area, Is.GreaterThan(previousArea));
+                previousArea = area;
+            }
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator GeneratedRunsHaveConnectedHabitatsAndOpenCrossings()
+    {
+        foreach (var (preset, habitats, posts, exits, crossings, frogs) in new[]
+        {
+            (LevelPreset.Riverbend, 3, 2, 2, 2, 9),
+            (LevelPreset.WillowMarsh, 5, 3, 3, 3, 20),
+            (LevelPreset.BriarKeep, 3, 2, 1, 2, 9)
+        })
+        {
+            ProceduralLevel.SelectNextPreset(preset);
+            yield return SceneManager.LoadSceneAsync(ProceduralLevel.ScenePath);
+            yield return null;
+            var level = Object.FindFirstObjectByType<ProceduralLevel>();
+            Assert.That(level.Preset, Is.EqualTo(preset));
+            Assert.That(level.RoutesConnected, Is.True, $"{preset}, seed {level.Seed}");
+            var areas = Object.FindObjectsByType<FrogWanderArea>(FindObjectsSortMode.None);
+            Assert.That(areas.Length, Is.EqualTo(habitats));
+            Assert.That(areas.Select(a => a.Bounds.size).Distinct().Count(), Is.GreaterThan(1));
+            Assert.That(StealthEnemyAI.ActiveEnemies.Count, Is.GreaterThanOrEqualTo(habitats * 2 + crossings));
+            foreach (var area in areas)
+            {
+                Assert.That(area.Bounds.size.x, Is.InRange(3f, 5f));
+                Assert.That(area.Bounds.size.y, Is.InRange(3f, 5f));
+                var hits = Physics2D.OverlapBoxAll(area.Bounds.center, area.Bounds.size, 0f);
+                Assert.That(hits.Any(c => c is CompositeCollider2D), Is.False, $"Blocked clearing in {level.Seed}");
+            }
+            Assert.That(Object.FindObjectsByType<Mailbox>(FindObjectsSortMode.None).Length, Is.EqualTo(posts));
+            Assert.That(Object.FindObjectsByType<ManholeExit>(FindObjectsSortMode.None).Length, Is.EqualTo(exits));
+            Assert.That(FrogWander.ActiveFrogs.Count, Is.EqualTo(frogs));
+            Assert.That(FrogWander.ActiveFrogs.All(f => f.WanderArea.Contains(f.transform.position)), Is.True);
+            var deck = GameObject.Find("Bridges").GetComponent<Tilemap>();
+            Assert.That(deck.GetComponent<ForestMaterialBinding>(), Is.Not.Null);
+            Assert.That(deck.GetComponent<TilemapRenderer>().sharedMaterial, Is.SameAs(GameSession.instance.ForestMaterial));
+            var rails = deck.GetComponent<TilemapCollider2D>();
+            var pond = deck.GetComponentInParent<CompositeCollider2D>();
+            int centers = 0;
+            foreach (var cell in deck.cellBounds.allPositionsWithin)
+            {
+                if (!deck.HasTile(cell)) continue;
+                var across = deck.GetTile(cell).name == "HorizontalBridgeTiles" ? Vector3Int.up : Vector3Int.right;
+                if (!deck.HasTile(cell + across) || !deck.HasTile(cell - across)) continue;
+                var point = deck.GetCellCenterWorld(cell);
+                Assert.That(pond.OverlapPoint(point), Is.False, $"{preset} water at {cell}, seed {level.Seed}");
+                Assert.That(rails.OverlapPoint(point), Is.False, $"{preset} rail at {cell}, seed {level.Seed}");
+                centers++;
+            }
+            Assert.That(centers, Is.EqualTo(crossings * (preset == LevelPreset.WillowMarsh ? 9 : 7)));
         }
     }
 

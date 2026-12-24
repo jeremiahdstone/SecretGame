@@ -247,6 +247,13 @@ public partial class StealthEnemyAI : MonoBehaviour
         InitializeRoutine();
     }
 
+    internal void SetPatrol(Transform[] points, float pause)
+    {
+        patrolPoints = points;
+        waypointPause = pause;
+        routine = Routine.Patrolling;
+    }
+
     private void InitializeRoutine()
     {
         if (routineInitialized)
