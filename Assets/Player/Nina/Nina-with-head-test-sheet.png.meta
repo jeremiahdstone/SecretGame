@@ -1,0 +1,1950 @@
+fileFormatVersion: 2
+guid: b6a3ede51f21fb74cbc8259723350905
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1551786498852453047
+    second: Nina-with-head-test-sheet_0
+  - first:
+      213: 5400341004935007894
+    second: Nina-with-head-test-sheet_1
+  - first:
+      213: -6128478656343087338
+    second: Nina-with-head-test-sheet_2
+  - first:
+      213: 7737528074785360797
+    second: Nina-with-head-test-sheet_3
+  - first:
+      213: -6801320244699510718
+    second: Nina-with-head-test-sheet_4
+  - first:
+      213: 6926571349198183537
+    second: Nina-with-head-test-sheet_5
+  - first:
+      213: -3904321027650027275
+    second: Nina-with-head-test-sheet_6
+  - first:
+      213: 1345928899808759728
+    second: Nina-with-head-test-sheet_7
+  - first:
+      213: 6394929506987857960
+    second: Nina-with-head-test-sheet_8
+  - first:
+      213: -2830818576343164549
+    second: Nina-with-head-test-sheet_9
+  - first:
+      213: 3213835656942765026
+    second: Nina-with-head-test-sheet_10
+  - first:
+      213: 5981463400113607008
+    second: Nina-with-head-test-sheet_11
+  - first:
+      213: -623740165836991735
+    second: Nina-with-head-test-sheet_12
+  - first:
+      213: -3787521476623849790
+    second: Nina-with-head-test-sheet_13
+  - first:
+      213: -861291395637886186
+    second: Nina-with-head-test-sheet_14
+  - first:
+      213: 6897564833794427948
+    second: Nina-with-head-test-sheet_15
+  - first:
+      213: 4522190590925745131
+    second: Nina-with-head-test-sheet_16
+  - first:
+      213: 4349822742103456735
+    second: Nina-with-head-test-sheet_17
+  - first:
+      213: -734097679542378049
+    second: Nina-with-head-test-sheet_18
+  - first:
+      213: 7772216233937377090
+    second: Nina-with-head-test-sheet_19
+  - first:
+      213: 7312728652872875202
+    second: Nina-with-head-test-sheet_20
+  - first:
+      213: 4481997886780686649
+    second: Nina-with-head-test-sheet_21
+  - first:
+      213: -632647235354909724
+    second: Nina-with-head-test-sheet_22
+  - first:
+      213: -5618422811057671134
+    second: Nina-with-head-test-sheet_23
+  - first:
+      213: -7954618853703762568
+    second: Nina-with-head-test-sheet_24
+  - first:
+      213: 2376484631211793682
+    second: Nina-with-head-test-sheet_25
+  - first:
+      213: -6659532679174396642
+    second: Nina-with-head-test-sheet_26
+  - first:
+      213: 2776294872242690724
+    second: Nina-with-head-test-sheet_27
+  - first:
+      213: -7017621546510203715
+    second: Nina-with-head-test-sheet_28
+  - first:
+      213: 1871420918299505454
+    second: Nina-with-head-test-sheet_29
+  - first:
+      213: 4486980329897451886
+    second: Nina-with-head-test-sheet_30
+  - first:
+      213: -3602676419483701754
+    second: Nina-with-head-test-sheet_31
+  - first:
+      213: 2776101516884667506
+    second: Nina-with-head-test-sheet_32
+  - first:
+      213: 2370775647982337639
+    second: Nina-with-head-test-sheet_33
+  - first:
+      213: -4140701609928379374
+    second: Nina-with-head-test-sheet_34
+  - first:
+      213: -8018842764960380481
+    second: Nina-with-head-test-sheet_35
+  - first:
+      213: -3623933038409539156
+    second: Nina-with-head-test-sheet_36
+  - first:
+      213: 9071832022461572849
+    second: Nina-with-head-test-sheet_37
+  - first:
+      213: 8281525637297420759
+    second: Nina-with-head-test-sheet_38
+  - first:
+      213: -8506706368564538052
+    second: Nina-with-head-test-sheet_39
+  - first:
+      213: 7338841678227414071
+    second: Nina-with-head-test-sheet_40
+  - first:
+      213: 8005848279499337331
+    second: Nina-with-head-test-sheet_41
+  - first:
+      213: -8969384697024015893
+    second: Nina-with-head-test-sheet_42
+  - first:
+      213: -5248566038688616001
+    second: Nina-with-head-test-sheet_43
+  - first:
+      213: -3497852445990198401
+    second: Nina-with-head-test-sheet_44
+  - first:
+      213: -8758546347529397962
+    second: Nina-with-head-test-sheet_45
+  - first:
+      213: 7059632869989247213
+    second: Nina-with-head-test-sheet_46
+  - first:
+      213: 5158057807509449822
+    second: Nina-with-head-test-sheet_47
+  - first:
+      213: 8321618957919960744
+    second: Nina-with-head-test-sheet_48
+  - first:
+      213: -8852422791622096575
+    second: Nina-with-head-test-sheet_49
+  - first:
+      213: -954096819964493285
+    second: Nina-with-head-test-sheet_50
+  - first:
+      213: 1776912915701632800
+    second: Nina-with-head-test-sheet_51
+  - first:
+      213: -4174434318047349902
+    second: Nina-with-head-test-sheet_52
+  - first:
+      213: -1791472724450124857
+    second: Nina-with-head-test-sheet_53
+  - first:
+      213: -9035756676980372276
+    second: Nina-with-head-test-sheet_54
+  - first:
+      213: 4166478561475284079
+    second: Nina-with-head-test-sheet_55
+  - first:
+      213: -840907098836782264
+    second: Nina-with-head-test-sheet_56
+  - first:
+      213: -6012208654623869388
+    second: Nina-with-head-test-sheet_57
+  - first:
+      213: -950733242813547595
+    second: Nina-with-head-test-sheet_58
+  - first:
+      213: -139886160823609685
+    second: Nina-with-head-test-sheet_59
+  - first:
+      213: 8894239914633452228
+    second: Nina-with-head-test-sheet_60
+  - first:
+      213: -3911063466098715447
+    second: Nina-with-head-test-sheet_61
+  - first:
+      213: -5987355871790786325
+    second: Nina-with-head-test-sheet_62
+  - first:
+      213: 5114408591198821951
+    second: Nina-with-head-test-sheet_63
+  - first:
+      213: -3998116811303181924
+    second: Nina-with-head-test-sheet_64
+  - first:
+      213: 4086319905233393466
+    second: Nina-with-head-test-sheet_65
+  - first:
+      213: -554526253530926256
+    second: Nina-with-head-test-sheet_66
+  - first:
+      213: 2620255855454140142
+    second: Nina-with-head-test-sheet_67
+  - first:
+      213: -202111954584450346
+    second: Nina-with-head-test-sheet_68
+  - first:
+      213: -6366766069293631065
+    second: Nina-with-head-test-sheet_69
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_0
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 319
+        width: 29
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7baf857599d098510800000000000000
+      internalID: 1551786498852453047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_1
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 301
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69e8021288dd1fa40800000000000000
+      internalID: 5400341004935007894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_2
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 295
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6176b13d12543faa0800000000000000
+      internalID: -6128478656343087338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_3
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 296
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9b8131f9c8316b60800000000000000
+      internalID: 7737528074785360797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_4
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 296
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 248430bb54bdc91a0800000000000000
+      internalID: -6801320244699510718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_5
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 295
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17c1b5c81ff102060800000000000000
+      internalID: 6926571349198183537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_6
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 296
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f005d916b011d9c0800000000000000
+      internalID: -3904321027650027275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_7
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 296
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bf880e0433bda210800000000000000
+      internalID: 1345928899808759728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_8
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 277
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 828dcab318a5fb850800000000000000
+      internalID: 6394929506987857960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_9
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 271
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b791d7dc089e6b8d0800000000000000
+      internalID: -2830818576343164549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_10
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 272
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e3ce8a9086d99c20800000000000000
+      internalID: 3213835656942765026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_11
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 272
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06195c0754d620350800000000000000
+      internalID: 5981463400113607008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_12
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 271
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9039427bf970857f0800000000000000
+      internalID: -623740165836991735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_13
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 272
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c62caeb845007bc0800000000000000
+      internalID: -3787521476623849790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_14
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 272
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61347eaf9041c04f0800000000000000
+      internalID: -861291395637886186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_15
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 253
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2c0b85eba219bf50800000000000000
+      internalID: 6897564833794427948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_16
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 247
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: beb2eb2026c02ce30800000000000000
+      internalID: 4522190590925745131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_17
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 248
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdbfdf2dcbcad5c30800000000000000
+      internalID: 4349822742103456735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_18
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 248
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb12074cc06ffc5f0800000000000000
+      internalID: -734097679542378049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_19
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 247
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2479c5d5c757cdb60800000000000000
+      internalID: 7772216233937377090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_20
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 248
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ccfe4d17f70c7560800000000000000
+      internalID: 7312728652872875202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_21
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 248
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9314d95d451433e30800000000000000
+      internalID: 4481997886780686649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_22
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 228
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e3a98cf0b26837f0800000000000000
+      internalID: -632647235354909724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_23
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 223
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 224b4f4983a5702b0800000000000000
+      internalID: -5618422811057671134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_24
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 224
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87dbc554c448b9190800000000000000
+      internalID: -7954618853703762568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_25
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 224
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21ddd815e28faf020800000000000000
+      internalID: 2376484631211793682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_26
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 223
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1564bfdf469493a0800000000000000
+      internalID: -6659532679174396642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_27
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 224
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4aa93c31a71678620800000000000000
+      internalID: 2776294872242690724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_28
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 224
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db4c12862666c9e90800000000000000
+      internalID: -7017621546510203715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_29
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 201
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e233a74f86f98f910800000000000000
+      internalID: 1871420918299505454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_30
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 201
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e61e3b546d4f44e30800000000000000
+      internalID: 4486980329897451886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_31
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 199
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60e6fff52e8b00ec0800000000000000
+      internalID: -3602676419483701754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_32
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 200
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27c65560f91b68620800000000000000
+      internalID: 2776101516884667506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_33
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 200
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76e322414efa6e020800000000000000
+      internalID: 2370775647982337639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_34
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 199
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 214b45bf2d54986c0800000000000000
+      internalID: -4140701609928379374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_35
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 200
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb943dcadf857b090800000000000000
+      internalID: -8018842764960380481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_36
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 200
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca12ccb1a1435bdc0800000000000000
+      internalID: -3623933038409539156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_37
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 176
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f6e5d8e82f95ed70800000000000000
+      internalID: 9071832022461572849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_38
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 176
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d9376190b3ede270800000000000000
+      internalID: 8281525637297420759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_39
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 175
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c355825d0ab12f980800000000000000
+      internalID: -8506706368564538052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_40
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 176
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73c939d9f9dc8d560800000000000000
+      internalID: 7338841678227414071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_41
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 176
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37eea39e79c7a1f60800000000000000
+      internalID: 8005848279499337331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_42
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 175
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be11f00d328568380800000000000000
+      internalID: -8969384697024015893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_43
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 176
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb139c3fef85927b0800000000000000
+      internalID: -5248566038688616001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_44
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 176
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f73e5089bb1257fc0800000000000000
+      internalID: -3497852445990198401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_45
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 152
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63917be6084637680800000000000000
+      internalID: -8758546347529397962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_46
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 152
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de8616411bad8f160800000000000000
+      internalID: 7059632869989247213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_47
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 151
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5ce7835f3a159740800000000000000
+      internalID: 5158057807509449822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_48
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 152
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8aeb9f63a545c7370800000000000000
+      internalID: 8321618957919960744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_49
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 152
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1490bc78f50e52580800000000000000
+      internalID: -8852422791622096575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_50
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 151
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b12cfac4ffd52c2f0800000000000000
+      internalID: -954096819964493285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_51
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 152
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02f0331e1ecd8a810800000000000000
+      internalID: 1776912915701632800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_52
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 152
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2737696da1e6116c0800000000000000
+      internalID: -4174434318047349902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_53
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 129
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cb595a7c096327e0800000000000000
+      internalID: -1791472724450124857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_54
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 127
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccc88bffc2b8a9280800000000000000
+      internalID: -9035756676980372276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_55
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 128
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6cc30d3d2e42d930800000000000000
+      internalID: 4166478561475284079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_56
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 128
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 843babce27f7454f0800000000000000
+      internalID: -840907098836782264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_57
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 127
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4367d992518509ca0800000000000000
+      internalID: -6012208654623869388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_58
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 128
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5bb71f127215ec2f0800000000000000
+      internalID: -950733242813547595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_59
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 128
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba69d1327460f0ef0800000000000000
+      internalID: -139886160823609685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_60
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 96
+        width: 31
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cad3d22410be6b70800000000000000
+      internalID: 8894239914633452228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_61
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 96
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c49d21df7c19b9c0800000000000000
+      internalID: -3911063466098715447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_62
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 79
+        width: 30
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be89f069e83a8eca0800000000000000
+      internalID: -5987355871790786325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_63
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 79
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3e9c9234870af640800000000000000
+      internalID: 5114408591198821951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_64
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 55
+        width: 29
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c91a1cb61f5d388c0800000000000000
+      internalID: -3998116811303181924
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_65
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 55
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a375b06bd4685b830800000000000000
+      internalID: 4086319905233393466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_66
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 31
+        width: 30
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05339a77f4ded48f0800000000000000
+      internalID: -554526253530926256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_67
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 31
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee63bfc51d40d5420800000000000000
+      internalID: 2620255855454140142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_68
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 7
+        width: 31
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6da42268f34f13df0800000000000000
+      internalID: -202111954584450346
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nina-with-head-test-sheet_69
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 7
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a93eb71ef3b4a7a0800000000000000
+      internalID: -6366766069293631065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Nina-with-head-test-sheet_0: 1551786498852453047
+      Nina-with-head-test-sheet_1: 5400341004935007894
+      Nina-with-head-test-sheet_10: 3213835656942765026
+      Nina-with-head-test-sheet_11: 5981463400113607008
+      Nina-with-head-test-sheet_12: -623740165836991735
+      Nina-with-head-test-sheet_13: -3787521476623849790
+      Nina-with-head-test-sheet_14: -861291395637886186
+      Nina-with-head-test-sheet_15: 6897564833794427948
+      Nina-with-head-test-sheet_16: 4522190590925745131
+      Nina-with-head-test-sheet_17: 4349822742103456735
+      Nina-with-head-test-sheet_18: -734097679542378049
+      Nina-with-head-test-sheet_19: 7772216233937377090
+      Nina-with-head-test-sheet_2: -6128478656343087338
+      Nina-with-head-test-sheet_20: 7312728652872875202
+      Nina-with-head-test-sheet_21: 4481997886780686649
+      Nina-with-head-test-sheet_22: -632647235354909724
+      Nina-with-head-test-sheet_23: -5618422811057671134
+      Nina-with-head-test-sheet_24: -7954618853703762568
+      Nina-with-head-test-sheet_25: 2376484631211793682
+      Nina-with-head-test-sheet_26: -6659532679174396642
+      Nina-with-head-test-sheet_27: 2776294872242690724
+      Nina-with-head-test-sheet_28: -7017621546510203715
+      Nina-with-head-test-sheet_29: 1871420918299505454
+      Nina-with-head-test-sheet_3: 7737528074785360797
+      Nina-with-head-test-sheet_30: 4486980329897451886
+      Nina-with-head-test-sheet_31: -3602676419483701754
+      Nina-with-head-test-sheet_32: 2776101516884667506
+      Nina-with-head-test-sheet_33: 2370775647982337639
+      Nina-with-head-test-sheet_34: -4140701609928379374
+      Nina-with-head-test-sheet_35: -8018842764960380481
+      Nina-with-head-test-sheet_36: -3623933038409539156
+      Nina-with-head-test-sheet_37: 9071832022461572849
+      Nina-with-head-test-sheet_38: 8281525637297420759
+      Nina-with-head-test-sheet_39: -8506706368564538052
+      Nina-with-head-test-sheet_4: -6801320244699510718
+      Nina-with-head-test-sheet_40: 7338841678227414071
+      Nina-with-head-test-sheet_41: 8005848279499337331
+      Nina-with-head-test-sheet_42: -8969384697024015893
+      Nina-with-head-test-sheet_43: -5248566038688616001
+      Nina-with-head-test-sheet_44: -3497852445990198401
+      Nina-with-head-test-sheet_45: -8758546347529397962
+      Nina-with-head-test-sheet_46: 7059632869989247213
+      Nina-with-head-test-sheet_47: 5158057807509449822
+      Nina-with-head-test-sheet_48: 8321618957919960744
+      Nina-with-head-test-sheet_49: -8852422791622096575
+      Nina-with-head-test-sheet_5: 6926571349198183537
+      Nina-with-head-test-sheet_50: -954096819964493285
+      Nina-with-head-test-sheet_51: 1776912915701632800
+      Nina-with-head-test-sheet_52: -4174434318047349902
+      Nina-with-head-test-sheet_53: -1791472724450124857
+      Nina-with-head-test-sheet_54: -9035756676980372276
+      Nina-with-head-test-sheet_55: 4166478561475284079
+      Nina-with-head-test-sheet_56: -840907098836782264
+      Nina-with-head-test-sheet_57: -6012208654623869388
+      Nina-with-head-test-sheet_58: -950733242813547595
+      Nina-with-head-test-sheet_59: -139886160823609685
+      Nina-with-head-test-sheet_6: -3904321027650027275
+      Nina-with-head-test-sheet_60: 8894239914633452228
+      Nina-with-head-test-sheet_61: -3911063466098715447
+      Nina-with-head-test-sheet_62: -5987355871790786325
+      Nina-with-head-test-sheet_63: 5114408591198821951
+      Nina-with-head-test-sheet_64: -3998116811303181924
+      Nina-with-head-test-sheet_65: 4086319905233393466
+      Nina-with-head-test-sheet_66: -554526253530926256
+      Nina-with-head-test-sheet_67: 2620255855454140142
+      Nina-with-head-test-sheet_68: -202111954584450346
+      Nina-with-head-test-sheet_69: -6366766069293631065
+      Nina-with-head-test-sheet_7: 1345928899808759728
+      Nina-with-head-test-sheet_8: 6394929506987857960
+      Nina-with-head-test-sheet_9: -2830818576343164549
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

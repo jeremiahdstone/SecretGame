@@ -157,6 +157,8 @@ public class PlayerFrogCarry : MonoBehaviour
         }
         stack.Add(nearest);
         anchors.Add(anchor);
+        if (nearest.TryGetComponent<Frog>(out var frog))
+            GameSession.RecordFrogCapture(frog);
         RefreshStack();
         return true;
     }

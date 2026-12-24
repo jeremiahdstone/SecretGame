@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 2250235244937097065}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.03125, y: -0.375, z: 0}
+  m_LocalPosition: {x: -0.03125, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -131,7 +131,7 @@ Transform:
   m_GameObject: {fileID: 2443237802941947650}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.0625, z: 0}
+  m_LocalPosition: {x: 0, y: 0.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -162,27 +162,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &882937478300100011
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3373510850045119099}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fa716d39a16b4f9ea9113efc9d24cc7c, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: SecretGame.Runtime::PlayerCharacter
-  outfitAnimations:
-  - character: 0
-    outfitId: nina-test
-    controller: {fileID: 22100000, guid: 108b5c580a012d34fad903fe4ea85c18, type: 2}
-    preview: {fileID: -4119509076558174281, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
-  - character: 1
-    outfitId: jeremiah-test
-    controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
-    preview: {fileID: -4119509076558174281, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
 --- !u!4 &7721539521048751705
 Transform:
   m_ObjectHideFlags: 0
@@ -249,7 +228,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -5309940380228379361, guid: 9b88683d55886304f8847026abc53a4c, type: 3}
+  m_Sprite: {fileID: -1785980538, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -269,7 +248,7 @@ Animator:
   m_GameObject: {fileID: 3373510850045119099}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: c08125aa656eb8149b809d697fcd8721, type: 2}
+  m_Controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -342,7 +321,7 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.03781412, y: -0.3531363}
+  m_Offset: {x: -0.03781412, y: 0.0218637}
   m_Size: {x: 0.53439385, y: 0.30621955}
   m_Direction: 1
 --- !u!114 &1674100004546215165
@@ -391,6 +370,7 @@ MonoBehaviour:
   sprintMultiplier: 1.75
   sprintAnimationMultiplier: 1.75
   movementDeadzone: 0.1
+  slowdownPerFrog: 0.12
   attackRange: 1
   takedownRearAngle: 120
   attackDuration: 0.4
@@ -430,9 +410,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9a876c1ebee439ba56d8bbf919f512a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::PlayerInteractionPrompts
-  pickupIcon: {fileID: -3262965443273226309, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
-  takedownIcon: {fileID: 1745364803, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+  gamepadIcons:
+  - controlName: buttonNorth
+    playStation: {fileID: -3262965443273226309, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+    xbox: {fileID: -3333301269978034521, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
+  - controlName: buttonWest
+    playStation: {fileID: 3438056249036010688, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+    xbox: {fileID: 5723301283102892952, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
+  - controlName: buttonSouth
+    playStation: {fileID: -525285056069491256, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+    xbox: {fileID: -7803013282621298303, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
+  - controlName: buttonEast
+    playStation: {fileID: -6511331269831736924, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+    xbox: {fileID: 7127964572007403187, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
+  - controlName: leftShoulder
+    playStation: {fileID: 1944239011702816764, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+    xbox: {fileID: 5885804661462326222, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
+  - controlName: rightShoulder
+    playStation: {fileID: 6847793110713439028, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
+    xbox: {fileID: 579158279047836246, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
   pickupHeightAboveTarget: 0.0625
   heightAboveTarget: 0.0625
   popupDuration: 0.08
   popupPeakScale: 1.15
+--- !u!114 &882937478300100011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3373510850045119099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa716d39a16b4f9ea9113efc9d24cc7c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerCharacter
+  outfitAnimations:
+  - character: 0
+    outfitId: nina-test
+    controller: {fileID: 22100000, guid: 108b5c580a012d34fad903fe4ea85c18, type: 2}
+    preview: {fileID: -4119509076558174281, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
+    headAnchorOffset: -0.0625
+  - character: 1
+    outfitId: jeremiah-test
+    controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
+    preview: {fileID: -1785980538, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
+    headAnchorOffset: 0
+  headAnchor: {fileID: 2642460346936384956}

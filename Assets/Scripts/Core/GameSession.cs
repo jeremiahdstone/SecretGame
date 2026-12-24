@@ -7,6 +7,7 @@ using UnityEngine.Serialization;
 public class GameSession : MonoBehaviour
 {
     private const string BankedMoneyKey = "BankedMoney";
+    private const string CollectedFrogKeyPrefix = "CollectedFrog.";
     private const string DefaultHubScene = "Assets/Scenes/Hub.unity";
     [SerializeField, Tooltip("Leave the run inactive on the hub; the play sign starts it before players enter a level.")]
     private bool hubMode;
@@ -25,6 +26,31 @@ public class GameSession : MonoBehaviour
     public static event Action ForestMaterialsChanged;
     public RunData CurrentRun { get; private set; }
     public static int BankedMoney => PlayerPrefs.GetInt(BankedMoneyKey);
+
+    internal static bool TryGetCollectedFrogSize(FrogData data, out FrogSize size)
+    {
+        size = FrogSize.Small;
+        if (data == null || string.IsNullOrEmpty(data.id)) return false;
+
+        int saved = PlayerPrefs.GetInt(CollectedFrogKeyPrefix + data.id);
+        if (saved == 2) size = FrogSize.Large;
+        return saved > 0;
+    }
+
+    internal static void RecordFrogCapture(Frog frog)
+    {
+        var data = frog.Data;
+        if (instance?.CurrentRun == null || data == null || string.IsNullOrEmpty(data.id))
+            return;
+
+        string key = CollectedFrogKeyPrefix + data.id;
+        // Existing collection entries used 1 before sizes were saved.
+        int capturedSize = frog.Size == FrogSize.Large ? 2 : 1;
+        if (PlayerPrefs.GetInt(key) >= capturedSize) return;
+
+        PlayerPrefs.SetInt(key, capturedSize);
+        PlayerPrefs.Save();
+    }
     private bool timeoutRequested;
     private bool timedRun;
     public Material ForestMaterial => CurrentRun == null ? forestMaterial : CurrentRun.forestMaterial;
