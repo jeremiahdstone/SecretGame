@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Seeker))]
 public partial class StealthEnemyAI : MonoBehaviour
 {
-    public enum State { Guarding, Patrolling, Chasing, Searching, Returning, InvestigatingSound, RetrievingFrog, Incapacitated, RescuingAlly, Diving, Sliding, RecoveringFromDive, Suspicious }
+    public enum State { Guarding, Patrolling, Chasing, Searching, Returning, InvestigatingSound, RetrievingFrog, Incapacitated, RescuingAlly, Diving, Sliding, RecoveringFromDive, Suspicious, AggroRetrievingFrog, InvestigatingBush }
     public enum Routine { Guarding, Patrolling }
     public enum Direction { Down, Right, Up, Left }
 
@@ -26,6 +26,9 @@ public partial class StealthEnemyAI : MonoBehaviour
     [SerializeField, Min(0.01f)] private float chaseStopDistance = 0.8f;
     [SerializeField] private LayerMask obstacleLayers = ~0;
     [SerializeField, Min(0f)] private float obstaclePadding = 0.03f;
+    [Tooltip("Extra space to keep around other guards while moving. Solid enemy collision remains enabled at zero.")]
+    [SerializeField, Min(0f)] private float enemySeparationDistance = 0.3f;
+    [SerializeField, Min(0f)] private float enemyAvoidanceStrength = 1.5f;
 
     [Header("A* navigation")]
     [SerializeField, Min(0.05f)] private float repathInterval = 0.25f;
@@ -181,7 +184,11 @@ public partial class StealthEnemyAI : MonoBehaviour
     public float Suspicion { get; private set; }
     public Vector2 FacingDirection => facing;
     public Transform TrackedPlayer => trackedPlayer;
-    public bool IsAlerted => IsDiving || CurrentState == State.Chasing || CurrentState == State.Searching || CurrentState == State.InvestigatingSound ||
+    public bool IsRetrievingFrog => CurrentState == State.RetrievingFrog || CurrentState == State.AggroRetrievingFrog;
+    public bool HasInterruptedPursuit => IsRetrievingFrog && frogInterruptedPursuit;
+    public bool IsPursuing => CurrentState == State.Chasing || CurrentState == State.InvestigatingBush || IsDiving ||
+        (HasInterruptedPursuit && frogWasPursuing);
+    public bool IsAlerted => IsPursuing || CurrentState == State.Searching || CurrentState == State.InvestigatingSound ||
         CurrentState == State.Returning || CurrentState == State.RescuingAlly || alertRemaining > 0f;
     public float EffectiveVisionAngle => IsAlerted ? Mathf.Max(visionAngle, alertedVisionAngle) : visionAngle;
     public float EffectiveVisionRange => visionRange * (IsAlerted ? alertedVisionRangeMultiplier : 1f);
@@ -213,6 +220,7 @@ public partial class StealthEnemyAI : MonoBehaviour
         // AI owns translation; dynamic player bodies must not shove the enemy off its route.
         // MoveToward's collider sweep still stops movement against the obstacle layers.
         body.bodyType = RigidbodyType2D.Kinematic;
+        body.useFullKinematicContacts = true;
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
         facing = DirectionVector(guardDirection);
@@ -282,12 +290,42 @@ public partial class StealthEnemyAI : MonoBehaviour
             UpdateReaction(deltaTime);
             return;
         }
+        // A visible loose frog outranks players, sounds, and ally rescue. A committed
+        // dive finishes first so dropped frogs give both sides time to recover.
+        if (!IsRetrievingFrog || FrogPhase == FrogRetrievalPhase.ReturningToPickup ||
+            FrogPhase == FrogRetrievalPhase.CheckingPickup)
+            TryNoticeEscapedFrog();
+        if (IsRetrievingFrog)
+        {
+            UpdateFrogPursuitMemory(deltaTime);
+            Vector2 frogVelocity = RetrieveFrog(deltaTime);
+            body.linearVelocity = frogVelocity;
+            UpdateAnimator(frogVelocity);
+            UpdateReaction(deltaTime);
+            return;
+        }
+        if (CurrentState == State.InvestigatingBush || TryBeginWitnessedBushInvestigation())
+        {
+            Vector2 bushVelocity = InvestigateBush(deltaTime);
+            body.linearVelocity = bushVelocity;
+            UpdateAnimator(bushVelocity);
+            UpdateReaction(deltaTime);
+            return;
+        }
         if (CurrentState == State.Chasing)
         {
             if (CanSee(trackedPlayer))
             {
                 Suspicion = 1f;
                 ObservePlayer(trackedPlayer);
+                unseenTime = 0f;
+            }
+            else if (HasWitnessedBushExit(trackedPlayer))
+            {
+                // The witnessed player is emerging through the bush's collider.
+                // Keep full recognition until the hop clears it, without sampling
+                // a position that is still occluded by the bush or another wall.
+                Suspicion = 1f;
                 unseenTime = 0f;
             }
             else
@@ -307,11 +345,6 @@ public partial class StealthEnemyAI : MonoBehaviour
 
         if (CurrentState != State.Chasing && CurrentState != State.Suspicious && CurrentState != State.RescuingAlly && Suspicion == 0f)
             TryNoticeDownedAlly();
-
-        bool canNoticeFrog = CurrentState == State.Searching ||
-            ((CurrentState == State.Guarding || CurrentState == State.Patrolling) && !IsAlerted);
-        if (canNoticeFrog && Suspicion == 0f)
-            TryNoticeEscapedFrog();
 
         Vector2 velocity;
         switch (CurrentState)
@@ -339,9 +372,6 @@ public partial class StealthEnemyAI : MonoBehaviour
                 break;
             case State.InvestigatingSound:
                 velocity = InvestigateHeardSound(deltaTime);
-                break;
-            case State.RetrievingFrog:
-                velocity = RetrieveFrog(deltaTime);
                 break;
             case State.RescuingAlly:
                 velocity = RescueAlly(deltaTime);
@@ -532,7 +562,7 @@ public partial class StealthEnemyAI : MonoBehaviour
     private void ReceiveChaseAlert(StealthEnemyAI source)
     {
         if (!enableTeamwork || !isActiveAndEnabled || CurrentState == State.Incapacitated ||
-            CurrentState == State.Chasing || IsDiving || source.trackedPlayer == null)
+            CurrentState == State.Chasing || CurrentState == State.InvestigatingBush || IsRetrievingFrog || IsDiving || source.trackedPlayer == null)
             return;
         Transform player = source.trackedPlayer;
         if (playerTarget != null && playerTarget != player)
@@ -610,7 +640,7 @@ public partial class StealthEnemyAI : MonoBehaviour
     public bool CanSee(Transform target)
     {
         if (target == null || !target.gameObject.activeInHierarchy ||
-            target == transform || target.IsChildOf(transform))
+            target == transform || target.IsChildOf(transform) || BushHideout.IsHidden(target))
             return false;
         Vector2 delta = (Vector2)target.position - EyePosition;
         float distance = delta.magnitude;
@@ -622,7 +652,7 @@ public partial class StealthEnemyAI : MonoBehaviour
             alignment >= Mathf.Cos(closeVisionAngle * 0.5f * Mathf.Deg2Rad);
         // A known target cannot disappear merely by crossing behind a pursuing enemy.
         // This does not reveal other players sneaking up behind an unaware guard.
-        bool inPursuitView = target == trackedPlayer && (CurrentState == State.Chasing || IsDiving) &&
+        bool inPursuitView = target == trackedPlayer && IsPursuing &&
             distance <= EffectiveVisionRange;
         if (!inMainCone && !inCloseCone && !inPursuitView)
             return false;
@@ -1179,21 +1209,63 @@ public partial class StealthEnemyAI : MonoBehaviour
         float travel = Mathf.Min(speed * Time.fixedDeltaTime, waypointDistance);
         if (finalWaypoint)
             travel = Mathf.Min(travel, Mathf.Max(0f, distance - stoppingDistance));
-        return SweepMovement(direction, travel) / Time.fixedDeltaTime;
+        direction = AvoidNearbyEnemies(direction);
+        Vector2 movement = SweepMovement(direction, travel);
+        // Try going around a guard before waiting on the same path point.
+        if (movement.magnitude < travel * 0.5f)
+        {
+            Vector2 right = new Vector2(direction.y, -direction.x);
+            Vector2 alternative = SweepMovement((direction + right).normalized, travel);
+            if (alternative.sqrMagnitude > movement.sqrMagnitude)
+                movement = alternative;
+            alternative = SweepMovement((direction - right).normalized, travel);
+            if (alternative.sqrMagnitude > movement.sqrMagnitude)
+                movement = alternative;
+        }
+        return movement / Time.fixedDeltaTime;
+    }
+
+    private Vector2 AvoidNearbyEnemies(Vector2 direction)
+    {
+        Vector2 steering = direction;
+        foreach (var other in activeEnemies)
+        {
+            if (other == null || other == this || other.groundCollider == null || !other.groundCollider.enabled)
+                continue;
+            Vector2 offset = (Vector2)groundCollider.bounds.center - (Vector2)other.groundCollider.bounds.center;
+            float distance = offset.magnitude;
+            float spacing = groundCollider.bounds.extents.magnitude + other.groundCollider.bounds.extents.magnitude + enemySeparationDistance;
+            if (distance < 0.001f || distance >= spacing || Vector2.Dot(direction, -offset) <= 0f)
+                continue;
+            float weight = (1f - distance / spacing) * enemyAvoidanceStrength;
+            // Both approaching guards favour their own right, avoiding symmetric deadlock.
+            steering += (offset / distance + new Vector2(direction.y, -direction.x)) * weight;
+        }
+        return steering.normalized;
     }
 
     private Vector2 SweepMovement(Vector2 direction, float travel)
     {
         var filter = new ContactFilter2D();
-        filter.SetLayerMask(obstacleLayers);
+        int layers = obstacleLayers;
+        foreach (var other in activeEnemies)
+            if (other != null && other.groundCollider != null)
+                layers |= 1 << other.groundCollider.gameObject.layer;
+        filter.SetLayerMask(layers);
         filter.useTriggers = false;
-        groundCollider.Cast(direction, filter, movementHits, travel + obstaclePadding);
+        groundCollider.Cast(direction, filter, movementHits, travel * 2f + obstaclePadding);
         foreach (var hit in movementHits)
         {
-            if (FrogCollisionRules.IsFrog(hit.collider) || FrogCollisionRules.IsCharacter(hit.collider))
+            var other = hit.collider.GetComponentInParent<StealthEnemyAI>();
+            if (FrogCollisionRules.IsFrog(hit.collider) ||
+                (FrogCollisionRules.IsCharacter(hit.collider) && other == null) || other == this)
+                continue;
+            if (other == null && (obstacleLayers.value & (1 << hit.collider.gameObject.layer)) == 0)
                 continue;
             if (Vector2.Dot(hit.normal, direction) < 0f)
-                travel = Mathf.Min(travel, Mathf.Max(0f, hit.distance - obstaclePadding));
+                // Kinematic bodies do not resolve each other's penetration. Reserve half
+                // the free gap so two guards moving in the same tick cannot cross.
+                travel = Mathf.Min(travel, Mathf.Max(0f, hit.distance * (other != null ? 0.5f : 1f) - obstaclePadding));
         }
         return direction * travel;
     }
@@ -1319,15 +1391,19 @@ public partial class StealthEnemyAI : MonoBehaviour
         animator.SetBool(HoldingFrog, taskFrog != null && taskFrog.IsCarried && taskFrog.ReservationOwner == this);
         float speed = CurrentState == State.Chasing ? chaseSpeed
             : CurrentState == State.Suspicious ? suspiciousMoveSpeed
-            : CurrentState == State.Searching || CurrentState == State.InvestigatingSound || CurrentState == State.RescuingAlly ? searchSpeed
-            : CurrentState == State.RetrievingFrog ? (FrogPhase == FrogRetrievalPhase.Carrying ? frogCarrySpeed
-                : FrogPhase == FrogRetrievalPhase.ReturningToPickup ? patrolSpeed : frogChaseSpeed)
+            : CurrentState == State.Searching || CurrentState == State.InvestigatingSound || CurrentState == State.RescuingAlly ||
+              CurrentState == State.InvestigatingBush ? searchSpeed
+            : IsRetrievingFrog ? (FrogPhase == FrogRetrievalPhase.Carrying ? FrogReturnSpeed
+                : FrogPhase == FrogRetrievalPhase.ReturningToPickup ? patrolSpeed : FrogPickupSpeed)
             : patrolSpeed;
         animator.SetFloat(AnimationSpeed, patrolSpeed > 0f ? speed / patrolSpeed : 1f);
     }
 
     private void OnDisable()
     {
+        witnessedBushes.Clear();
+        pendingBushEntries.Clear();
+        investigatedBush = null;
         ClearTeamAlert();
         if (detectionBarRoot != null)
             detectionBarRoot.gameObject.SetActive(false);

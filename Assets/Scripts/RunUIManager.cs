@@ -10,10 +10,14 @@ public sealed class RunUIManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI timeBonusText;
     [SerializeField] private CanvasGroup timeBonusGroup;
 
+    private static readonly Color32 TacklePenaltyColor = new Color32(232, 59, 59, 255);
+    private Color timeBonusColor;
+
     private RunData displayedRun;
     private int? displayedSeconds;
     private int? displayedMoney;
     private long displayedDepositTime;
+    private long displayedTackleTime;
     private long popupSeconds;
     private Vector2 timerRestPosition;
     private Vector2 moneyRestPosition;
@@ -27,7 +31,10 @@ public sealed class RunUIManager : MonoBehaviour
         if (timerText != null) timerRestPosition = timerText.rectTransform.anchoredPosition;
         if (moneyText != null) moneyRestPosition = moneyText.rectTransform.anchoredPosition;
         if (timeBonusText != null)
+        {
             popupRestPosition = timeBonusText.rectTransform.anchoredPosition;
+            timeBonusColor = timeBonusText.color;
+        }
     }
 
     private void OnEnable()
@@ -46,6 +53,7 @@ public sealed class RunUIManager : MonoBehaviour
         int seconds = Mathf.CeilToInt(Mathf.Max(0f, run?.remainingTime ?? 0f));
         int money = run?.MoneyEarned ?? GameSession.BankedMoney;
         long depositTime = run?.DepositTimeEarned ?? 0;
+        long tackleTime = run?.TackleTimeLost ?? 0;
         bool runChanged = displayedRun != run;
         if (runChanged)
             StopFeedback();
@@ -59,10 +67,10 @@ public sealed class RunUIManager : MonoBehaviour
         if (moneyText != null && displayedMoney != money)
             moneyText.text = "$" + money;
 
-        if (!runChanged && depositTime > displayedDepositTime)
+        if (!runChanged && (depositTime != displayedDepositTime || tackleTime != displayedTackleTime))
         {
             BounceLabel(timerText, timerRestPosition, ref timerBounce);
-            ShowTimeBonus(depositTime - displayedDepositTime);
+            ShowTimeBonus((depositTime - displayedDepositTime) - (tackleTime - displayedTackleTime));
         }
 
         if (!runChanged && displayedMoney.HasValue && money > displayedMoney.Value)
@@ -71,6 +79,7 @@ public sealed class RunUIManager : MonoBehaviour
         displayedRun = run;
         displayedMoney = money;
         displayedDepositTime = depositTime;
+        displayedTackleTime = tackleTime;
     }
 
     private static void BounceLabel(TextMeshProUGUI label, Vector2 restPosition, ref Tween bounce)
@@ -94,8 +103,11 @@ public sealed class RunUIManager : MonoBehaviour
         if (timeBonusText == null || timeBonusGroup == null) return;
 
         popupTween?.Kill();
+        // Opposite changes get a fresh sign instead of displaying a stale bonus.
+        if ((seconds < 0) != (popupSeconds < 0)) popupSeconds = 0;
         popupSeconds += seconds;
-        timeBonusText.text = $"(+{popupSeconds})";
+        timeBonusText.text = $"({(popupSeconds >= 0 ? "+" : "")}{popupSeconds})";
+        timeBonusText.color = popupSeconds < 0 ? (Color)TacklePenaltyColor : timeBonusColor;
         timeBonusGroup.alpha = 1f;
 
         var rect = timeBonusText.rectTransform;

@@ -57,18 +57,19 @@ public class PlayerInteractionPrompts : MonoBehaviour
     private void LateUpdate()
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
-            !movement.IsHitReacting && !FadeHandler.IsTransitioning;
+            !movement.IsHitReacting && !FadeHandler.IsTransitioning && !BushHideout.IsTransitioning(input);
         var interactControl = available ? GetPromptControl("Player/Interact") : null;
         var attackControl = available && movement.CanStartAttack ? GetPromptControl("Player/Attack") : null;
         bool canInteract = interactControl != null;
         var playSign = canInteract ? carry.FindHubPlayTarget() : null;
         var exit = canInteract && playSign == null ? carry.FindManholeTarget() : null;
-        bool canUseScenery = canInteract && playSign == null && exit == null;
+        var bush = canInteract && playSign == null && exit == null ? carry.FindBushTarget() : null;
+        bool canUseScenery = canInteract && playSign == null && exit == null && bush == null;
         Mailbox mailbox = canUseScenery ? carry.FindMailboxTarget() : null;
         PickupTarget = canUseScenery && mailbox == null ? carry.FindPickupTarget() : null;
         TakedownTarget = attackControl != null ? movement.FindTakedownTarget() : null;
         Transform interactTarget = playSign != null ? playSign.transform :
-            exit != null ? exit.transform : mailbox != null ? mailbox.Visual :
+            exit != null ? exit.transform : bush != null ? bush.transform : mailbox != null ? mailbox.Visual :
             PickupTarget != null ? PickupTarget.transform : null;
         UpdateHint(ref pickup, interactTarget, interactControl, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
@@ -77,6 +78,10 @@ public class PlayerInteractionPrompts : MonoBehaviour
         UpdateHint(ref takedown, TakedownTarget != null ? TakedownTarget.transform : null, attackControl, "Takedown Prompt",
             heightAboveTarget, enemyAnchor != null ? (Vector3?)enemyAnchor.position : null);
     }
+
+    internal bool OwnsRenderer(Renderer renderer) =>
+        (pickup != null && renderer.transform.IsChildOf(pickup.Renderer.transform)) ||
+        (takedown != null && renderer.transform.IsChildOf(takedown.Renderer.transform));
 
     private InputControl GetPromptControl(string actionName)
     {

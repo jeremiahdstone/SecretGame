@@ -19,7 +19,7 @@ public partial class StealthEnemyAI
 
     [Header("Escaped frogs")]
     [SerializeField] private bool retrieveEscapedFrogs = true;
-    [SerializeField, Min(0f)] private float frogShockDuration = 1f;
+    [SerializeField, Min(0f)] private float frogShockDuration = 0.2f;
     [SerializeField, Min(0.1f)] private float frogRecheckDuration = 3f;
     [SerializeField, Min(0f)] private float frogChaseSpeed = 3f;
     [SerializeField, Min(0f)] private float frogCarrySpeed = 1.6f;
@@ -27,6 +27,36 @@ public partial class StealthEnemyAI
     [SerializeField, Min(0.1f)] private float frogTaskTimeout = 30f;
     [SerializeField] private Transform frogCarryPoint;
     [SerializeField] private Vector3 frogCarryOffset = new Vector3(0f, 0.85f, -0.05f);
+
+    [Header("Aggro frog retrieval")]
+    [Tooltip("Recent drops by the pursued player trigger urgent retrieval instead of the casual reaction.")]
+    [SerializeField, Min(0f)] private float aggroFrogDropMemory = 5f;
+    [SerializeField, Min(0f)] private float aggroFrogPickupSpeed = 4.5f;
+    [SerializeField, Min(0f)] private float aggroFrogReturnSpeed = 4f;
+
+    [Header("Witnessed bush investigation")]
+    [SerializeField, Min(0.1f)] private float bushInvestigationDistance = 1.2f;
+    [Tooltip("Clear forward view required throughout this much of the entry hop. Only an existing pursuit can identify the hiding place.")]
+    [SerializeField, Min(0f)] private float bushEntryConfirmationTime = 0.15f;
+    [SerializeField, Range(1f, 179f)] private float bushEntryWitnessAngle = 75f;
+    [SerializeField, Min(0.1f)] private float bushEntryWitnessRange = 4f;
+    [Tooltip("Seconds investigating within reach before forcing the witnessed player to hop out.")]
+    [SerializeField, Min(0f)] private float bushForceOutDelay = 0.5f;
+    private struct BushWitness
+    {
+        public Transform Player;
+        public BushHideout Bush;
+        public Vector2 Position;
+        public float SeenAt;
+        public Vector2 EntryPosition;
+        public float VisibleDuration;
+    }
+    private readonly Dictionary<Transform, BushWitness> pendingBushEntries = new();
+    private readonly Dictionary<Transform, BushWitness> witnessedBushes = new();
+    private BushHideout investigatedBush;
+    private float bushForceOutRemaining;
+    private bool bushReachedStandPoint;
+    public BushHideout InvestigatedBush => investigatedBush;
 
     [Header("Incapacitation")]
     [SerializeField, Min(0.1f)] private float incapacitationDuration = 60f;
@@ -62,6 +92,8 @@ public partial class StealthEnemyAI
     private float nextFrogPlanTime;
     private Vector2 frogPickupLocation;
     private float frogRecheckRemaining;
+    private bool frogInterruptedPursuit;
+    private bool frogWasPursuing;
     private GameObject reactionObject;
     private SpriteRenderer reactionRenderer;
     private AnimationClip activeReaction;
@@ -84,6 +116,8 @@ public partial class StealthEnemyAI
     public Vector2 SoundInvestigationPosition => soundPosition;
     public bool ReachedSound => CurrentState == State.InvestigatingSound && soundReached;
     public float IncapacitationTimeRemaining => incapacitatedRemaining;
+    private float FrogPickupSpeed => CurrentState == State.AggroRetrievingFrog ? aggroFrogPickupSpeed : frogChaseSpeed;
+    private float FrogReturnSpeed => CurrentState == State.AggroRetrievingFrog ? aggroFrogReturnSpeed : frogCarrySpeed;
 
     /// <summary>The future sound system calls this after deciding that a sound is audible.</summary>
     public bool HearSound(Vector2 position)
@@ -91,7 +125,9 @@ public partial class StealthEnemyAI
         if (!isActiveAndEnabled || !Finite(position.x) || !Finite(position.y))
             return false;
         InitializeRoutine();
-        if (CurrentState == State.Incapacitated || CurrentState == State.Chasing || CurrentState == State.Suspicious || IsDiving)
+        if (CurrentState == State.Incapacitated || CurrentState == State.Chasing || CurrentState == State.Suspicious ||
+            CurrentState == State.InvestigatingBush ||
+            IsRetrievingFrog || IsDiving)
             return false;
         ReleaseRescueTask();
         ReleaseFrogTask();
@@ -142,6 +178,9 @@ public partial class StealthEnemyAI
             throw new System.ArgumentOutOfRangeException(nameof(seconds));
         if (!isActiveAndEnabled)
             return;
+        witnessedBushes.Clear();
+        pendingBushEntries.Clear();
+        investigatedBush = null;
         ClearTeamAlert();
         InitializeRoutine();
         if (CurrentState == State.Incapacitated)
@@ -216,37 +255,286 @@ public partial class StealthEnemyAI
             bodySprite.color = colorBeforeIncapacitation;
     }
 
+    internal void BeginWitnessingBushEntry(Transform player, BushHideout bush)
+    {
+        if (player == null) return;
+        pendingBushEntries.Remove(player);
+        if (!isActiveAndEnabled || CurrentState == State.Incapacitated || !IsPursuing || bush == null ||
+            trackedPlayer == null || (trackedPlayer != player && !trackedPlayer.IsChildOf(player)) ||
+            player.gameObject.scene != gameObject.scene ||
+            !HasClearBushEntryView(player, bush, player.position))
+            return;
+        pendingBushEntries[player] = new BushWitness
+        {
+            Player = player, Bush = bush, Position = bush.InvestigationPosition,
+            EntryPosition = player.position, SeenAt = Time.time
+        };
+    }
+
+    private bool HasClearBushEntryView(Transform player, BushHideout bush, Vector2 entryPosition)
+    {
+        if (!isActiveAndEnabled || CurrentState == State.Incapacitated || player == null || bush == null ||
+            trackedPlayer == null || (trackedPlayer != player && !trackedPlayer.IsChildOf(player)))
+            return false;
+        // Deliberately exclude the 360-degree pursuit view and alerted peripheral
+        // cone. Judge the ground entrance, not the sprite's raised hop arc.
+        Vector2 delta = bush.InvestigationPosition - EyePosition;
+        float range = Mathf.Min(visionRange, bushEntryWitnessRange);
+        Vector2 look = facing == Vector2.zero ? DirectionVector(guardDirection) : facing;
+        float angle = Mathf.Min(visionAngle, bushEntryWitnessAngle);
+        if (delta.sqrMagnitude > range * range || (entryPosition - EyePosition).sqrMagnitude > range * range ||
+            (delta.sqrMagnitude > 0.001f && Vector2.Dot(look, delta.normalized) < Mathf.Cos(angle * 0.5f * Mathf.Deg2Rad)))
+            return false;
+        // The bush can hide its own interior; walls or cover across the entrance
+        // still prevent the guard from identifying where the player went.
+        return FrogPlacement.CanReach(EyePosition, entryPosition, visionBlockingLayers) &&
+            bush.CanBeInvestigatedFrom(EyePosition, visionBlockingLayers);
+    }
+
+    internal void WitnessBushEntry(Transform player, BushHideout bush)
+    {
+        if (player == null || !pendingBushEntries.TryGetValue(player, out var observation) || observation.Bush != bush)
+            return;
+        float elapsed = Mathf.Max(0f, Time.time - observation.SeenAt);
+        observation.VisibleDuration = HasClearBushEntryView(player, bush, observation.EntryPosition)
+            ? observation.VisibleDuration + elapsed : 0f;
+        observation.SeenAt = Time.time;
+        pendingBushEntries[player] = observation;
+    }
+
+    internal void PlayerHiddenInBush(Transform player, BushHideout bush)
+    {
+        if (player == null || !pendingBushEntries.TryGetValue(player, out var observation)) return;
+        pendingBushEntries.Remove(player);
+        if (observation.Bush != bush || observation.VisibleDuration < bushEntryConfirmationTime ||
+            !HasClearBushEntryView(player, bush, observation.EntryPosition))
+            return;
+        witnessedBushes[player] = observation;
+        if (IsDiving || IsRetrievingFrog) return;
+        TryBeginWitnessedBushInvestigation();
+    }
+
+    private bool TryGetBushWitness(Transform player, out BushWitness witness)
+    {
+        if (player != null)
+        {
+            var input = player.GetComponentInParent<UnityEngine.InputSystem.PlayerInput>();
+            if (input != null) player = input.transform;
+            if (witnessedBushes.TryGetValue(player, out witness)) return true;
+        }
+        witness = default;
+        return false;
+    }
+
+    private static bool IsWitnessedPlayerHidden(BushWitness witness) =>
+        witness.Player != null && witness.Bush != null && witness.Bush.isActiveAndEnabled &&
+        BushHideout.IsHidden(witness.Player) &&
+        BushHideout.Current(witness.Player.GetComponent<UnityEngine.InputSystem.PlayerInput>()) == witness.Bush;
+
+    private bool TryBeginWitnessedBushInvestigation()
+    {
+        if (TryGetBushWitness(trackedPlayer, out var current) && IsWitnessedPlayerHidden(current))
+        {
+            BeginBushInvestigation(current);
+            return true;
+        }
+        // Keep the current pursuit instead of switching to a different hidden player.
+        if (CurrentState == State.Chasing || HasWitnessedBushExit(trackedPlayer)) return false;
+        foreach (var witness in witnessedBushes.Values)
+            if (IsWitnessedPlayerHidden(witness))
+            {
+                BeginBushInvestigation(witness);
+                return true;
+            }
+        return false;
+    }
+
+    private void BeginBushInvestigation(BushWitness witness)
+    {
+        InitializeRoutine();
+        ReleaseRescueTask();
+        ClearTeamAlert();
+        ClearRoute();
+        investigatedBush = witness.Bush;
+        bushForceOutRemaining = bushForceOutDelay;
+        bushReachedStandPoint = false;
+        trackedPlayer = witness.Player;
+        // This is the witnessed hiding place, never the hidden player's transform.
+        lastKnownPosition = witness.Position;
+        lastKnownMovementDirection = Vector2.zero;
+        lastSeenTime = witness.SeenAt;
+        CurrentState = State.InvestigatingBush;
+        Suspicion = 1f;
+        unseenTime = 0f;
+        alertRemaining = alertCooldown;
+        searchPoints.Clear();
+        searchTimerStarted = false;
+        FacePoint(witness.Position);
+        ShowReaction(questionReaction);
+    }
+
+    private Vector2 InvestigateBush(float deltaTime)
+    {
+        if (!TryGetBushWitness(trackedPlayer, out var witness) || !IsWitnessedPlayerHidden(witness))
+        {
+            investigatedBush = null;
+            BeginSearch();
+            return Vector2.zero;
+        }
+        Suspicion = 1f;
+        alertRemaining = alertCooldown;
+        Vector2 fromBush = body.position - witness.Position;
+        Vector2 side = fromBush.sqrMagnitude > 0.001f ? fromBush.normalized : -facing;
+        float distance = Mathf.Max(bushInvestigationDistance,
+            witness.Bush.GroundRadius + groundCollider.bounds.extents.magnitude + obstaclePadding);
+        Vector2 standPoint = witness.Position + side * distance;
+        // A grid path can end slightly short of the requested point. Treat its
+        // reachable endpoint as arrival instead of waiting there indefinitely.
+        bushReachedStandPoint |= fromBush.magnitude <= distance + arrivalDistance + ArrivalTolerance ||
+            HasReachedDestination(standPoint, arrivalDistance);
+        Vector2 velocity = Vector2.zero;
+        if (!bushReachedStandPoint)
+        {
+            bushForceOutRemaining = bushForceOutDelay;
+            velocity = MoveToward(standPoint, searchSpeed, arrivalDistance);
+        }
+        else
+        {
+            ClearRoute();
+            if (witness.Bush.CanBeInvestigatedFrom(EyePosition, obstacleLayers))
+            {
+                bushForceOutRemaining = Mathf.Max(0f, bushForceOutRemaining - deltaTime);
+                if (bushForceOutRemaining <= 0f)
+                {
+                    witness.Bush.TryForceOut(witness.Player, body.position);
+                    // Retry blocked exits without restarting the squash every tick.
+                    bushForceOutRemaining = Mathf.Max(0.25f, bushForceOutDelay);
+                }
+            }
+            else
+                bushForceOutRemaining = bushForceOutDelay;
+        }
+        FacePoint(witness.Position);
+        return velocity;
+    }
+
+    private bool HasWitnessedBushExit(Transform player) =>
+        TryGetBushWitness(player, out var witness) && witness.Bush != null &&
+        BushHideout.IsExiting(witness.Player) &&
+        BushHideout.Current(witness.Player.GetComponent<UnityEngine.InputSystem.PlayerInput>()) == witness.Bush;
+
+    internal void PlayerExitingBush(Transform player, BushHideout bush)
+    {
+        if (player != null) pendingBushEntries.Remove(player);
+        if (!isActiveAndEnabled || CurrentState == State.Incapacitated ||
+            !TryGetBushWitness(player, out var witness) || witness.Bush != bush)
+            return;
+        // Keep the witness through the hop, then discard it when the player lands.
+        if (BushHideout.Current(player.GetComponent<UnityEngine.InputSystem.PlayerInput>()) != bush)
+            witnessedBushes.Remove(player);
+        if (trackedPlayer == null || (trackedPlayer != player && !trackedPlayer.IsChildOf(player)))
+        {
+            lastKnownPosition = witness.Position;
+            lastKnownMovementDirection = Vector2.zero;
+            lastSeenTime = witness.SeenAt;
+        }
+        trackedPlayer = player;
+        Suspicion = 1f;
+        unseenTime = 0f;
+        alertRemaining = alertCooldown;
+        investigatedBush = null;
+        if (IsRetrievingFrog)
+        {
+            frogInterruptedPursuit = frogWasPursuing = true;
+            return;
+        }
+        if (IsDiving) return;
+        bool alreadyChasing = CurrentState == State.Chasing;
+        ReleaseRescueTask();
+        ClearTeamAlert();
+        ClearRoute();
+        CurrentState = State.Chasing;
+        if (!alreadyChasing)
+        {
+            pursuitElapsed = 0f;
+            nextChaseAlertTime = 0f;
+            ShowReaction(shockedReaction);
+        }
+    }
+
     private void TryNoticeEscapedFrog()
     {
         if (!retrieveEscapedFrogs)
             return;
         FrogWander closest = null;
         float closestDistance = float.PositiveInfinity;
+        bool wasPursuing = IsPursuing;
+        bool interruptedPursuit = wasPursuing ||
+            (CurrentState == State.Searching && trackedPlayer != null && lastSeenTime >= 0f);
+        bool closestIsUrgent = false;
         foreach (var frog in FrogWander.ActiveFrogs)
         {
             if (frog == null || !frog.IsOutsideAssignedHabitat ||
                 (frog.ReservationOwner != null && frog.ReservationOwner != this))
                 continue;
             float distance = ((Vector2)frog.transform.position - body.position).sqrMagnitude;
-            if (distance < closestDistance && CanSee(frog.transform))
+            bool urgent = interruptedPursuit && frog.WasRecentlyDroppedBy(trackedPlayer, aggroFrogDropMemory);
+            if ((urgent && !closestIsUrgent || urgent == closestIsUrgent && distance < closestDistance) && CanSee(frog.transform))
             {
                 closest = frog;
                 closestDistance = distance;
+                closestIsUrgent = urgent;
             }
         }
         if (closest == null || !closest.TryReserve(this))
             return;
+        ReleaseRescueTask();
+        ClearTeamAlert();
+        frogInterruptedPursuit = interruptedPursuit;
+        frogWasPursuing = wasPursuing;
+        if (!interruptedPursuit)
+        {
+            Suspicion = 0f;
+            trackedPlayer = null;
+            unseenTime = 0f;
+        }
         taskFrog = closest;
         frogLastSeenPosition = closest.transform.position;
         frogShockRemaining = frogShockDuration;
         frogTaskRemaining = frogTaskTimeout;
-        FrogPhase = FrogRetrievalPhase.Shocked;
-        CurrentState = State.RetrievingFrog;
+        FrogPhase = closestIsUrgent ? FrogRetrievalPhase.Pursuing : FrogRetrievalPhase.Shocked;
+        CurrentState = closestIsUrgent ? State.AggroRetrievingFrog : State.RetrievingFrog;
         waitingAtWaypoint = false;
         pauseRemaining = 0f;
         ClearRoute();
         FacePoint(frogLastSeenPosition);
-        ShowFrogSurprise();
+        if (closestIsUrgent) ShowReaction(shockedReaction);
+        else ShowFrogSurprise();
+    }
+
+    private void UpdateFrogPursuitMemory(float deltaTime)
+    {
+        if (frogInterruptedPursuit)
+        {
+            alertRemaining = Mathf.Max(alertRemaining, alertCooldown);
+            if (CanSee(trackedPlayer))
+            {
+                ObservePlayer(trackedPlayer);
+                Suspicion = 1f;
+                unseenTime = 0f;
+                return;
+            }
+            if (HasWitnessedBushExit(trackedPlayer))
+            {
+                Suspicion = 1f;
+                unseenTime = 0f;
+                return;
+            }
+            unseenTime += deltaTime;
+        }
+        // Retain the player's identity and last observed evidence while occupied.
+        // A hidden player's current position is never sampled.
+        DecaySuspicion(deltaTime);
     }
 
     private Vector2 RetrieveFrog(float deltaTime)
@@ -309,7 +597,7 @@ public partial class StealthEnemyAI
             }
             if (!visible && distance <= arrivalDistance + ArrivalTolerance)
                 return FinishFrogTask();
-            return MoveToward(frogLastSeenPosition, frogChaseSpeed,
+            return MoveToward(frogLastSeenPosition, FrogPickupSpeed,
                 visible ? frogPickupDistance : arrivalDistance);
         }
 
@@ -330,10 +618,13 @@ public partial class StealthEnemyAI
         {
             if (CanPlaceFrog(frogReturnPosition, body.position))
             {
-                taskFrog.PutDown(frogReturnPosition, this);
+                if (!taskFrog.PutDown(frogReturnPosition, this))
+                    return FinishFrogTask();
                 taskFrog = null;
                 frogReturnArea = null;
                 frogReturnPlanned = false;
+                if (frogInterruptedPursuit)
+                    return FinishFrogTask();
                 FrogPhase = FrogRetrievalPhase.ReturningToPickup;
                 frogTaskRemaining = frogTaskTimeout;
                 ClearRoute();
@@ -343,7 +634,7 @@ public partial class StealthEnemyAI
             ClearRoute();
             return Vector2.zero;
         }
-        return MoveToward(frogStandPosition, frogCarrySpeed, arrivalDistance);
+        return MoveToward(frogStandPosition, FrogReturnSpeed, arrivalDistance);
     }
 
     private bool TryPlanFrogReturn()
@@ -418,8 +709,30 @@ public partial class StealthEnemyAI
 
     private Vector2 FinishFrogTask()
     {
+        bool resumePursuit = frogInterruptedPursuit;
+        bool playerVisible = resumePursuit && CanSee(trackedPlayer);
+        bool witnessedExit = resumePursuit && HasWitnessedBushExit(trackedPlayer);
         ReleaseFrogTask();
-        ResumeRoutine();
+        if (resumePursuit)
+        {
+            alertRemaining = alertCooldown;
+            pursuitElapsed = 0f;
+            nextChaseAlertTime = 0f;
+            unseenTime = 0f;
+            ClearRoute();
+            if (!playerVisible && !witnessedExit && TryBeginWitnessedBushInvestigation())
+                return Vector2.zero;
+            if (playerVisible || witnessedExit)
+            {
+                CurrentState = State.Chasing;
+                if (playerVisible) ObservePlayer(trackedPlayer);
+                Suspicion = 1f;
+            }
+            else
+                BeginSearch();
+        }
+        else
+            ResumeRoutine();
         return Vector2.zero;
     }
 
@@ -447,6 +760,8 @@ public partial class StealthEnemyAI
         frogReturnArea = null;
         frogReturnPlanned = false;
         FrogPhase = FrogRetrievalPhase.None;
+        frogInterruptedPursuit = false;
+        frogWasPursuing = false;
         HideFrogSurprise();
     }
 
@@ -573,18 +888,24 @@ public partial class StealthEnemyAI
             reactionObject.SetActive(false);
     }
 
-    public bool CanBeTakenDown(Vector2 attackerPosition, Vector2 attackerFacing, float range, float rearAngle)
+    public bool CanBeTakenDown(Vector2 attackerPosition, Vector2 attackerFacing, float range, float rearAngle,
+        Transform attacker = null)
     {
-        // Pursuit includes committed dives and recovery; dodging behind is not a stealth takedown.
-        if (!isActiveAndEnabled || CurrentState == State.Incapacitated ||
-            CurrentState == State.Chasing || IsDiving || body == null)
+        if (!isActiveAndEnabled || CurrentState == State.Incapacitated || body == null)
+            return false;
+        // The pursued player cannot dodge behind for a takedown. A different player
+        // can still sneak up during pursuit, including dives and recovery.
+        // Without an attacker identity, keep the conservative pursuit restriction.
+        if (IsPursuing &&
+            (attacker == null || trackedPlayer == null || attacker == trackedPlayer ||
+             attacker.IsChildOf(trackedPlayer) || trackedPlayer.IsChildOf(attacker)))
             return false;
         Vector2 toAttacker = attackerPosition - body.position;
         if (toAttacker.sqrMagnitude > range * range || toAttacker.sqrMagnitude < 0.0001f)
             return false;
         Vector2 direction = toAttacker.normalized;
-        if (Vector2.Dot(facing, direction) > -Mathf.Cos(rearAngle * 0.5f * Mathf.Deg2Rad) ||
-            Vector2.Dot(attackerFacing, -direction) < 0.5f)
+        // Position behind the guard matters; the player's animation facing does not.
+        if (Vector2.Dot(facing, direction) > -Mathf.Cos(rearAngle * 0.5f * Mathf.Deg2Rad))
             return false;
         var filter = new ContactFilter2D();
         filter.SetLayerMask(obstacleLayers);

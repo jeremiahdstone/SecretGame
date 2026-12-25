@@ -271,7 +271,7 @@ public class PlayerFrogCarryTests
         Assert.That(icon.sprite.texture.name, Is.EqualTo("controller_ps"));
         Assert.That(icon.gameObject.activeSelf, Is.True);
 
-        // Put the guard behind the player: close enough, but the player faces away.
+        // Put the player in front of the guard: rear position is still required.
         enemy.GetComponent<Rigidbody2D>().position = origin + Vector2.up * 0.7f;
         enemy.transform.position = origin + Vector2.up * 0.7f;
         Physics2D.SyncTransforms();
@@ -291,6 +291,88 @@ public class PlayerFrogCarryTests
         yield return null;
         Assert.That(prompts.TakedownTarget, Is.Null);
         Assert.That(icon.gameObject.activeSelf, Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator TakedownGraceExpiresAndStillRequiresRearPositionAndClearPath()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var movement = player.GetComponent<Movement>();
+        var enemy = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Enemies/StealthEnemy.prefab"),
+            origin + Vector2.down * 0.9f, Quaternion.identity, root.transform).GetComponent<StealthEnemyAI>();
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("visionRange").floatValue = 0.1f;
+        settings.FindProperty("closeVisionRange").floatValue = 0f;
+        settings.FindProperty("patrolSpeed").floatValue = 0f;
+        settings.FindProperty("enableTeamwork").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return null;
+        // Facing away does not prevent a valid rear approach.
+        Assert.That(enemy.CanBeTakenDown(origin, Vector2.up, 1f, 180f), Is.True);
+        Assert.That(enemy.CanBeTakenDown((Vector2)enemy.transform.position + new Vector2(0.8f, 0.1f),
+            Vector2.right, 1f, 180f), Is.True, "A shallow rear approach need not line up directly with the guard's back.");
+        Assert.That(movement.FindTakedownTarget(), Is.SameAs(enemy));
+        enemy.transform.position = origin + Vector2.down * 1.2f;
+        enemy.GetComponent<Rigidbody2D>().position = enemy.transform.position;
+        Physics2D.SyncTransforms();
+        Assert.That(movement.FindTakedownTarget(), Is.SameAs(enemy));
+        yield return Ticks(20);
+        Assert.That(movement.FindTakedownTarget(), Is.Null, "Grace must expire outside normal range.");
+
+        enemy.transform.position = origin + Vector2.down * 0.9f;
+        enemy.GetComponent<Rigidbody2D>().position = enemy.transform.position;
+        Physics2D.SyncTransforms();
+        Assert.That(movement.FindTakedownTarget(), Is.SameAs(enemy));
+        var wall = new GameObject("Takedown Wall");
+        wall.transform.SetParent(root.transform);
+        wall.transform.position = origin + Vector2.down * 0.45f;
+        wall.AddComponent<BoxCollider2D>().size = new Vector2(2f, 0.1f);
+        Physics2D.SyncTransforms();
+        Assert.That(movement.FindTakedownTarget(), Is.Null, "Grace cannot permit a hit through a wall.");
+    }
+
+    [UnityTest]
+    public IEnumerator BoundAttackHitsEnemyThatStepsJustOutsideRangeDuringWindup()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        var player = MakePlayer(origin, firstPad);
+        var enemy = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Enemies/StealthEnemy.prefab"),
+            origin + Vector2.down * 0.95f, Quaternion.identity, root.transform).GetComponent<StealthEnemyAI>();
+        var settings = new SerializedObject(enemy);
+        settings.FindProperty("patrolSpeed").floatValue = 0f;
+        settings.FindProperty("enableTeamwork").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        yield return null;
+        yield return null;
+        var attack = player.actions.FindAction("Player/Attack").controls
+            .OfType<ButtonControl>().First(control => control.device == firstPad);
+        Assert.That(player.GetComponent<Movement>().FindTakedownTarget(), Is.SameAs(enemy));
+        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        yield return null;
+        enemy.transform.position = origin + Vector2.down * 1.15f;
+        enemy.GetComponent<Rigidbody2D>().position = enemy.transform.position;
+        Physics2D.SyncTransforms();
+        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        yield return Ticks(12);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Incapacitated));
+    }
+
+    [Test]
+    public void TacklePenaltyCountsEmptyStackHitsCanBeDisabledAndClampsTimerAtZero()
+    {
+        var run = new RunData(12f, null, null);
+        run.RecordTackle(5);
+        Assert.That(run.remainingTime, Is.EqualTo(7f));
+        Assert.That(run.TackleTimeLost, Is.EqualTo(5));
+        Assert.That(run.timesCaught, Is.EqualTo(1));
+        run.RecordTackle(0);
+        Assert.That(run.remainingTime, Is.EqualTo(7f));
+        Assert.That(run.timesCaught, Is.EqualTo(2));
+        run.RecordTackle(10);
+        Assert.That(run.remainingTime, Is.Zero);
+        Assert.That(run.DepositTimeEarned, Is.Zero);
     }
 
     [UnityTest]

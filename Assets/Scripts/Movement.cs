@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,7 +17,11 @@ public class Movement : MonoBehaviour
 
     [Header("Rear takedown")]
     [SerializeField, Min(0.1f)] private float attackRange = 1f;
-    [SerializeField, Range(1f, 180f)] private float takedownRearAngle = 120f;
+    [SerializeField, Range(1f, 180f)] private float takedownRearAngle = 180f;
+    [Tooltip("Seconds a previously in-range enemy remains eligible after leaving attack range.")]
+    [SerializeField, Min(0f)] private float takedownRangeGracePeriod = 0.3f;
+    [Tooltip("Maximum extra reach during the grace period. Rear position, walls, and enemy state are still checked.")]
+    [SerializeField, Min(0f)] private float takedownGraceDistance = 0.5f;
     [SerializeField, Min(0.1f)] private float attackDuration = 0.4f;
     [SerializeField, Min(0f)] private float attackHitDelay = 0.15f;
     [SerializeField, Min(0f)] private float attackCooldown = 0.6f;
@@ -47,6 +52,7 @@ public class Movement : MonoBehaviour
     private float attackRemaining;
     private float nextAttackTime;
     private bool attackHitApplied;
+    private readonly Dictionary<StealthEnemyAI, float> takedownLastInRange = new Dictionary<StealthEnemyAI, float>();
     private static readonly int Attacking = Animator.StringToHash("IsAttacking");
     private static readonly int AttackState = Animator.StringToHash("Base Layer.Attack");
     private Vector2 facing = Vector2.down;
@@ -114,24 +120,17 @@ public class Movement : MonoBehaviour
             return;
         }
         // PlayerInput owns action maps and device pairing. Never enable the shared asset here.
-        MoveInput = playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices
-            ? Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f)
-            : Vector2.zero;
-
-        if (MoveInput.sqrMagnitude <= movementDeadzone * movementDeadzone)
-            MoveInput = Vector2.zero;
+        MoveInput = ReadMoveInput();
 
         IsSprinting = MoveInput != Vector2.zero && sprintAction.IsPressed();
         if (MoveInput != Vector2.zero)
         {
-            // Cardinal facing prevents diagonal animation blends; ties keep the previous axis.
-            float x = Mathf.Abs(MoveInput.x);
-            float y = Mathf.Abs(MoveInput.y);
-            bool horizontal = x > y || (Mathf.Approximately(x, y) && facing.x != 0f);
-            facing = horizontal
-                ? new Vector2(Mathf.Sign(MoveInput.x), 0f)
-                : new Vector2(0f, Mathf.Sign(MoveInput.y));
+            FaceDirection(MoveInput);
         }
+
+        // Remember opportunities every frame, including during the attack wind-up,
+        // even when this player has no interaction-prompt component.
+        FindTakedownTarget();
 
         if (playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices &&
             attackAction != null && attackAction.WasPressedThisFrame() &&
@@ -161,6 +160,26 @@ public class Movement : MonoBehaviour
         UpdateAnimator();
     }
 
+    // Also used while Movement is disabled inside a bush. PlayerInput still owns
+    // the action and paired devices; reading it never enables or remaps bindings.
+    internal Vector2 ReadMoveInput()
+    {
+        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices) return Vector2.zero;
+        var action = moveAction ?? playerInput.actions?.FindAction("Player/Move");
+        Vector2 value = action != null ? Vector2.ClampMagnitude(action.ReadValue<Vector2>(), 1f) : Vector2.zero;
+        return value.sqrMagnitude > movementDeadzone * movementDeadzone ? value : Vector2.zero;
+    }
+
+    internal void FaceDirection(Vector2 direction)
+    {
+        if (direction == Vector2.zero) return;
+        float x = Mathf.Abs(direction.x);
+        float y = Mathf.Abs(direction.y);
+        bool horizontal = x > y || (Mathf.Approximately(x, y) && facing.x != 0f);
+        facing = horizontal ? new Vector2(Mathf.Sign(direction.x), 0f) : new Vector2(0f, Mathf.Sign(direction.y));
+        UpdateAnimator();
+    }
+
     private void ApplyTakedown()
     {
         var nearest = FindTakedownTarget();
@@ -177,8 +196,17 @@ public class Movement : MonoBehaviour
         float nearestDistance = float.PositiveInfinity;
         foreach (var enemy in StealthEnemyAI.ActiveEnemies)
         {
-            if (enemy == null || !enemy.CanBeTakenDown(body.position, facing, attackRange, takedownRearAngle))
+            if (enemy == null)
                 continue;
+            if (enemy.CanBeTakenDown(body.position, facing, attackRange, takedownRearAngle, transform))
+                takedownLastInRange[enemy] = Time.time;
+            else if (!takedownLastInRange.TryGetValue(enemy, out float lastInRange) ||
+                Time.time - lastInRange > takedownRangeGracePeriod ||
+                !enemy.CanBeTakenDown(body.position, facing, attackRange + takedownGraceDistance, takedownRearAngle, transform))
+            {
+                takedownLastInRange.Remove(enemy);
+                continue;
+            }
             float distance = ((Vector2)enemy.transform.position - body.position).sqrMagnitude;
             if (distance < nearestDistance)
             {
@@ -302,6 +330,7 @@ public class Movement : MonoBehaviour
 
     private void OnDisable()
     {
+        takedownLastInRange.Clear();
         StopHitShake();
         attackRemaining = 0f;
         hitJoltRemaining = 0f;

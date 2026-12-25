@@ -293,10 +293,17 @@ public class StealthEnemyInspector : Editor
         }
         if (enemy.CurrentState == StealthEnemyAI.State.Incapacitated)
             EditorGUILayout.LabelField("Recovery In", $"{enemy.IncapacitationTimeRemaining:0.0} s");
-        if (enemy.CurrentState == StealthEnemyAI.State.RetrievingFrog)
+        if (enemy.CurrentState == StealthEnemyAI.State.InvestigatingBush)
+            EditorGUILayout.ObjectField("Investigating Bush", enemy.InvestigatedBush, typeof(BushHideout), true);
+        if (enemy.IsRetrievingFrog)
         {
             EditorGUILayout.LabelField("Frog Task", enemy.FrogPhase.ToString());
             EditorGUILayout.ObjectField("Frog", enemy.FrogTarget, typeof(FrogWander), true);
+            if (enemy.HasInterruptedPursuit)
+            {
+                EditorGUILayout.ObjectField("Remembered Player", enemy.TrackedPlayer, typeof(Transform), true);
+                EditorGUILayout.LabelField("Last Seen Position", enemy.LastKnownPlayerPosition.ToString());
+            }
         }
         if (enemy.CurrentState == StealthEnemyAI.State.InvestigatingSound)
             EditorGUILayout.LabelField("Sound Task", enemy.ReachedSound ? "Looking around" : "Approaching sound");

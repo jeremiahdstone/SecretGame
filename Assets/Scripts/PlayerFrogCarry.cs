@@ -59,6 +59,13 @@ public class PlayerFrogCarry : MonoBehaviour
         if (!input.inputIsActive || input.hasMissingRequiredDevices || FadeHandler.IsTransitioning ||
             (movement != null && movement.IsStunned))
             return;
+        var currentBush = BushHideout.Current(input);
+        if (currentBush != null)
+        {
+            if (interact != null && interact.WasPressedThisFrame())
+                currentBush.Interact(input, this);
+            return;
+        }
         if (drop != null && drop.WasPressedThisFrame())
         {
             TryDropBottom();
@@ -81,6 +88,13 @@ public class PlayerFrogCarry : MonoBehaviour
             return;
         }
 
+        var bush = FindBushTarget();
+        if (bush != null)
+        {
+            bush.Interact(input, this);
+            return;
+        }
+
         Mailbox mailbox = FindMailboxTarget();
         if (mailbox != null)
             DepositFrogs(mailbox);
@@ -88,13 +102,15 @@ public class PlayerFrogCarry : MonoBehaviour
             TryPickUpNearest();
     }
 
-    internal Mailbox FindMailboxTarget() => isActiveAndEnabled && (movement == null || !movement.IsStunned)
+    internal Mailbox FindMailboxTarget() => isActiveAndEnabled && BushHideout.Current(input) == null && (movement == null || !movement.IsStunned)
         ? Mailbox.FindNearest(Position)
         : null;
 
-    internal HubPlaySign FindHubPlayTarget() => HubPlaySign.FindTarget(input, Position);
+    internal HubPlaySign FindHubPlayTarget() => BushHideout.Current(input) == null ? HubPlaySign.FindTarget(input, Position) : null;
 
-    internal ManholeExit FindManholeTarget() => ManholeExit.FindTarget(input, Position);
+    internal ManholeExit FindManholeTarget() => BushHideout.Current(input) == null ? ManholeExit.FindTarget(input, Position) : null;
+
+    internal BushHideout FindBushTarget() => BushHideout.FindTarget(input, Position);
 
     private void DepositFrogs(Mailbox mailbox)
     {
@@ -111,7 +127,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryPickUpNearest()
     {
-        if (!isActiveAndEnabled || (movement != null && movement.IsStunned))
+        if (!isActiveAndEnabled || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         FrogWander nearest = FindPickupTarget();
@@ -123,7 +139,7 @@ public class PlayerFrogCarry : MonoBehaviour
     /// <summary>The same eligible target used by pickup and its button prompt.</summary>
     public FrogWander FindPickupTarget()
     {
-        if (!isActiveAndEnabled || (movement != null && movement.IsStunned))
+        if (!isActiveAndEnabled || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return null;
         FrogWander nearest = null;
         float distance = pickupRadius * pickupRadius;
@@ -165,7 +181,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryDropBottom()
     {
-        if (movement != null && movement.IsStunned)
+        if (BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         if (stack.Count == 0)
@@ -254,6 +270,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     private void OnDisable()
     {
+        BushHideout.ReleasePlayer(input);
         for (int i = stack.Count - 1; i >= 0; i--)
         {
             if (stack[i] != null && stack[i].IsCarried && stack[i].ReservationOwner == this)

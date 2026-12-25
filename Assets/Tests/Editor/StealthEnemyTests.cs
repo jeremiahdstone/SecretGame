@@ -1,9 +1,11 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Pathfinding;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
 
 public class StealthEnemyTests
@@ -187,7 +189,6 @@ public class StealthEnemyTests
         var area = MakeHabitat(origin + Vector2.up * 6f);
         Vector2 firstPickup = origin + Vector2.up * 2.5f;
         var first = MakeFrog(firstPickup, area);
-        var second = MakeFrog(origin + new Vector2(-1f, 2.5f), area);
         var enemy = MakeEnemy(origin);
         ConfigureQuickFrogTask(enemy);
         var settings = new SerializedObject(enemy);
@@ -207,6 +208,7 @@ public class StealthEnemyTests
             yield return null;
         Assert.That(enemy.FrogPhase, Is.EqualTo(StealthEnemyAI.FrogRetrievalPhase.CheckingPickup));
         Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, firstPickup), Is.LessThan(0.12f));
+        var second = MakeFrog(origin + new Vector2(-1f, 2.5f), area);
         deadline = Time.time + 4f;
         while (!second.IsCarried && Time.time < deadline)
             yield return null;
@@ -412,6 +414,37 @@ public class StealthEnemyTests
     }
 
     [UnityTest]
+    public IEnumerator PursuedPlayerCannotTakeDownGuardButAnotherPlayerCanSneakUp()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab");
+        var pursued = Object.Instantiate(prefab, origin + Vector2.up * 3f, Quaternion.identity, root.transform);
+        var helper = Object.Instantiate(prefab, origin + Vector2.left * 4f, Quaternion.identity, root.transform);
+        pursued.GetComponent<PlayerInput>().DeactivateInput();
+        helper.GetComponent<PlayerInput>().DeactivateInput();
+        var enemy = MakeEnemy(origin);
+        enemy.PlayerTarget = pursued.transform;
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        Assert.That(enemy.TrackedPlayer, Is.SameAs(pursued.transform));
+
+        Vector2 rear = enemy.GetComponent<Rigidbody2D>().position - enemy.FacingDirection * 0.7f;
+        helper.transform.position = rear;
+        helper.GetComponent<Rigidbody2D>().position = rear;
+        Physics2D.SyncTransforms();
+        var target = helper.GetComponent<Movement>().FindTakedownTarget();
+        Assert.That(target, Is.SameAs(enemy), "Another player's valid rear approach must allow a rescue takedown.");
+
+        pursued.transform.position = rear;
+        pursued.GetComponent<Rigidbody2D>().position = rear;
+        Physics2D.SyncTransforms();
+        Assert.That(pursued.GetComponent<Movement>().FindTakedownTarget(), Is.Null,
+            "Being behind the guard must not let its own pursuit target incapacitate it.");
+        Assert.That(helper.GetComponent<Movement>().FindTakedownTarget(), Is.SameAs(enemy));
+        target.Incapacitate();
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Incapacitated));
+    }
+
+    [UnityTest]
     public IEnumerator IncapacitationInterruptsChaseAndSoundsCannotInterruptIt()
     {
         Vector2 origin = new Vector2(1000f, 1000f);
@@ -451,7 +484,7 @@ public class StealthEnemyTests
     }
 
     [UnityTest]
-    public IEnumerator DetectingPlayerInterruptsFrogRetrievalAndPutsItDown()
+    public IEnumerator VisiblePlayerDoesNotInterruptCarriedFrogRetrieval()
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var frog = MakeFrog(origin + Vector2.up * 2.5f, MakeHabitat(origin + Vector2.up * 6f));
@@ -460,10 +493,10 @@ public class StealthEnemyTests
         yield return WaitForCarry(enemy);
         enemy.PlayerTarget = MakeObject("Player", enemy.GetComponent<Rigidbody2D>().position + Vector2.up * 2f).transform;
         yield return Ticks(30);
-        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
-        Assert.That(frog.IsCarried, Is.False);
-        Assert.That(frog.ReservationOwner, Is.Null);
-        Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.True);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.RetrievingFrog));
+        Assert.That(frog.IsCarried, Is.True);
+        Assert.That(frog.ReservationOwner, Is.SameAs(enemy));
+        Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.False);
     }
 
     [UnityTest]
@@ -1805,5 +1838,210 @@ public class StealthEnemyTests
         Assert.That(prefab.GetComponent<Movement>(), Is.Null);
         Assert.That(prefab.GetComponent<Animator>().runtimeAnimatorController,
             Is.SameAs(player.GetComponent<Animator>().runtimeAnimatorController));
+    }
+
+    [UnityTest]
+    public IEnumerator ApproachingGuardsCollideAndSteerPastEachOther()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var first = MakeEnemy(origin + Vector2.left * 1.5f, direction: StealthEnemyAI.Direction.Right);
+        var second = MakeEnemy(origin + Vector2.right * 1.5f, direction: StealthEnemyAI.Direction.Left);
+        var firstCollider = first.GetComponent<Collider2D>();
+        var secondCollider = second.GetComponent<Collider2D>();
+        Assert.That(Physics2D.GetIgnoreCollision(firstCollider, secondCollider), Is.False);
+        first.HearSound(origin + Vector2.right * 2f);
+        second.HearSound(origin + Vector2.left * 2f);
+        for (int i = 0; i < 150; i++)
+        {
+            yield return Ticks(1);
+            Assert.That(firstCollider.Distance(secondCollider).isOverlapped, Is.False,
+                "Guards must not enter one another while sharing a route.");
+        }
+        Assert.That(first.transform.position.x, Is.GreaterThan(second.transform.position.x),
+            "Guards should pass around one another instead of remaining stuck face to face.");
+    }
+
+    [UnityTest]
+    public IEnumerator EscapedFrogInterruptsChaseAndRemainsPriorityOverVisiblePlayerAndSound()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var area = MakeHabitat(origin + Vector2.up * 6f);
+        var frog = MakeFrog(area.transform.position, area);
+        var enemy = MakeEnemy(origin);
+        enemy.PlayerTarget = MakeObject("Visible Player", origin + Vector2.up * 3f).transform;
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        Vector2 escapedPosition = enemy.GetComponent<Rigidbody2D>().position + enemy.FacingDirection * 0.7f;
+        frog.GetComponent<Rigidbody2D>().position = escapedPosition;
+        frog.transform.position = escapedPosition;
+        Physics2D.SyncTransforms();
+        yield return Ticks(2);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.RetrievingFrog));
+        Assert.That(enemy.FrogTarget, Is.SameAs(frog));
+        Assert.That(enemy.HasInterruptedPursuit, Is.True);
+        Assert.That(enemy.TrackedPlayer, Is.SameAs(enemy.PlayerTarget));
+        Assert.That(enemy.HearSound(origin), Is.False);
+        yield return Ticks(20);
+        Assert.That(frog.IsCarried, Is.True);
+        Assert.That(frog.ReservationOwner, Is.SameAs(enemy));
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.RetrievingFrog));
+    }
+
+    [UnityTest]
+    public IEnumerator PursuedPlayersDroppedFrogIsRushedHomeThenGuardSearchesRememberedSighting()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var area = MakeHabitat(origin + Vector2.up * 6f);
+        var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab"),
+            origin + Vector2.up * 3f, Quaternion.identity, root.transform);
+        player.GetComponent<PlayerInput>().DeactivateInput();
+        var carry = player.GetComponent<PlayerFrogCarry>();
+        var frog = MakeFrog((Vector2)player.transform.position + Vector2.right * 0.6f, area);
+        Assert.That(frog.TryCarry(player.transform, carry, true), Is.True);
+        var enemy = MakeEnemy(origin);
+        enemy.PlayerTarget = player.transform;
+        yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+        Vector2 drop = enemy.GetComponent<Rigidbody2D>().position + enemy.FacingDirection * 1.5f;
+        Assert.That(frog.PutDown(drop, carry, false), Is.True);
+        Assert.That(frog.LastPlayerDropper, Is.SameAs(player.transform));
+        Physics2D.SyncTransforms();
+        yield return Ticks(1);
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.AggroRetrievingFrog));
+        Assert.That(enemy.FrogPhase, Is.EqualTo(StealthEnemyAI.FrogRetrievalPhase.Pursuing),
+            "Urgent retrieval must skip the casual notice pause.");
+        Assert.That(enemy.TrackedPlayer, Is.SameAs(player.transform));
+        Assert.That(enemy.IsPursuing, Is.True);
+        Assert.That(enemy.HearSound(origin), Is.False);
+        Vector2 rear = enemy.GetComponent<Rigidbody2D>().position - enemy.FacingDirection * 0.7f;
+        Assert.That(enemy.CanBeTakenDown(rear, Vector2.up, 1f, 180f, player.transform), Is.False);
+        var teammate = MakeObject("Sneaking Teammate", rear).transform;
+        Assert.That(enemy.CanBeTakenDown(rear, Vector2.up, 1f, 180f, teammate), Is.True);
+        yield return WaitForCarry(enemy);
+        Vector2 remembered = enemy.LastKnownPlayerPosition;
+        player.SetActive(false);
+        player.transform.position = origin + Vector2.right * 15f;
+        bool hurriedHome = false;
+        float deadline = Time.time + 7f;
+        while (enemy.IsRetrievingFrog && Time.time < deadline)
+        {
+            hurriedHome |= enemy.GetComponent<Rigidbody2D>().linearVelocity.magnitude > 1.6f;
+            yield return null;
+        }
+        Assert.That(hurriedHome, Is.True, "Returning a chase drop should be faster than casual frog carrying.");
+        Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Searching));
+        Assert.That(enemy.SearchOrigin, Is.EqualTo(remembered));
+        Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo(remembered), "An unseen player must not be tracked remotely.");
+        Assert.That(enemy.HasInterruptedPursuit, Is.False);
+        Assert.That(enemy.FrogPhase, Is.EqualTo(StealthEnemyAI.FrogRetrievalPhase.None));
+        Assert.That(area.Contains(frog.IsDropping ? frog.DropPosition : (Vector2)frog.transform.position), Is.True);
+    }
+
+    [UnityTest]
+    public IEnumerator WitnessedBushEntryKeepsGuardAlertAndBoundMoveChoosesExitDirection() =>
+        BushEntryScenario(forceExit: false);
+
+    [UnityTest]
+    public IEnumerator WitnessedBushEntryForcesPlayerOutWithoutAnotherInteraction() =>
+        BushEntryScenario(forceExit: true);
+
+    [UnityTest]
+    public IEnumerator SeeingBushEntryWithoutAnExistingPursuitLeavesPlayerHidden() =>
+        BushEntryScenario(forceExit: false, pursueBeforeEntry: false);
+
+    private IEnumerator BushEntryScenario(bool forceExit, bool pursueBeforeEntry = true)
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var pad = InputSystem.AddDevice<Gamepad>();
+        PlayerInput player = null;
+        try
+        {
+            player = PlayerInput.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab"),
+                controlScheme: "Gamepad", pairWithDevice: pad);
+            player.transform.SetParent(root.transform);
+            player.transform.position = origin + Vector2.up * 1.9f;
+            player.GetComponent<Rigidbody2D>().position = player.transform.position;
+            var bush = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bush.prefab"),
+                origin + Vector2.up * 3f, Quaternion.identity, root.transform).GetComponent<BushHideout>();
+            var enemy = MakeEnemy(origin);
+            enemy.PlayerTarget = player.transform;
+            var settings = new SerializedObject(enemy);
+            settings.FindProperty("lostSightGracePeriod").floatValue = 2f;
+            settings.FindProperty("bushForceOutDelay").floatValue = forceExit ? 0.15f : 10f;
+            if (!pursueBeforeEntry)
+            {
+                settings.FindProperty("nearDetectionTime").floatValue = 10f;
+                settings.FindProperty("farDetectionTime").floatValue = 10f;
+                settings.FindProperty("bushForceOutDelay").floatValue = 0.15f;
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var unaware = MakeEnemy(origin + Vector2.right * 6f, direction: StealthEnemyAI.Direction.Right);
+            unaware.PlayerTarget = player.transform;
+            Physics2D.SyncTransforms();
+            yield return null;
+            yield return null;
+            if (pursueBeforeEntry)
+                yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
+            var interact = player.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
+                .First(control => control.device == pad);
+            var move = player.actions.FindAction("Player/Move").controls.OfType<InputControl<Vector2>>()
+                .First(control => control.device == pad);
+            Assert.That(enemy.CanSee(player.transform), Is.True);
+            Assert.That(unaware.CanSee(player.transform), Is.False);
+            InputSystem.QueueDeltaStateEvent(interact, 1f);
+            yield return Ticks(1);
+            InputSystem.QueueDeltaStateEvent(interact, 0f);
+            float deadline = Time.time + 3f;
+            while (!BushHideout.IsHidden(player.transform) && Time.time < deadline)
+                yield return null;
+            Assert.That(BushHideout.IsHidden(player.transform), Is.True);
+            if (!pursueBeforeEntry)
+            {
+                yield return Ticks(75);
+                Assert.That(BushHideout.IsHidden(player.transform), Is.True,
+                    "A glimpse without an existing pursuit must not reveal the hiding place.");
+                Assert.That(enemy.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.InvestigatingBush));
+                yield break;
+            }
+            Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.InvestigatingBush));
+            Assert.That(enemy.InvestigatedBush, Is.SameAs(bush));
+            Assert.That(enemy.TrackedPlayer, Is.SameAs(player.transform));
+            float distanceBefore = Vector2.Distance(enemy.transform.position, bush.InvestigationPosition);
+            if (!forceExit)
+            {
+                yield return Ticks(50);
+                Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.InvestigatingBush));
+                Assert.That(enemy.Suspicion, Is.EqualTo(1f));
+                Assert.That(Vector2.Distance(enemy.transform.position, bush.InvestigationPosition), Is.LessThan(distanceBefore));
+                Assert.That(player.GetComponent<Movement>().enabled, Is.False);
+                InputSystem.QueueDeltaStateEvent(move, Vector2.right);
+                InputSystem.QueueDeltaStateEvent(interact, 1f);
+                yield return Ticks(1);
+                InputSystem.QueueDeltaStateEvent(interact, 0f);
+            }
+            Assert.That(unaware.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.InvestigatingBush));
+            deadline = Time.time + 5f;
+            while (BushHideout.IsHidden(player.transform) && Time.time < deadline)
+                yield return null;
+            Assert.That(BushHideout.IsHidden(player.transform), Is.False,
+                "The guard must force the witnessed player out without another Interact press.");
+            Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Chasing));
+            Assert.That(enemy.Suspicion, Is.EqualTo(1f), "Recognition must be immediate while the player hops out.");
+            while (bush.OccupantCount > 0 && Time.time < deadline)
+                yield return null;
+            InputSystem.QueueDeltaStateEvent(move, Vector2.zero);
+            Assert.That(bush.OccupantCount, Is.Zero);
+            Assert.That(player.GetComponent<Movement>().enabled, Is.True);
+            Assert.That(Vector2.Distance(player.transform.position, bush.InvestigationPosition), Is.GreaterThan(0.8f));
+            if (!forceExit)
+            {
+                Assert.That(player.transform.position.x, Is.GreaterThan(bush.InvestigationPosition.x + 0.8f));
+                Assert.That(player.transform.position.y, Is.EqualTo(bush.InvestigationPosition.y).Within(0.05f));
+            }
+            Assert.That(unaware.TrackedPlayer, Is.Not.SameAs(player.transform));
+        }
+        finally
+        {
+            if (player != null) player.DeactivateInput();
+            InputSystem.RemoveDevice(pad);
+        }
     }
 }

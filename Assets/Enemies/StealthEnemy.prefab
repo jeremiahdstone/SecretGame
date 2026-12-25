@@ -275,7 +275,7 @@ MonoBehaviour:
   questionReaction: {fileID: 7400000, guid: bc17a2871c5130147a670793d90f3dbd, type: 2}
   reactionOffset: {x: 0, y: -0.1875, z: -0.02}
   retrieveEscapedFrogs: 1
-  frogShockDuration: 1
+  frogShockDuration: 0.2
   frogRecheckDuration: 3
   frogChaseSpeed: 3
   frogCarrySpeed: 1.6
@@ -283,6 +283,14 @@ MonoBehaviour:
   frogTaskTimeout: 30
   frogCarryPoint: {fileID: 882937478300100003}
   frogCarryOffset: {x: 0, y: 0.85, z: -0.05}
+  aggroFrogDropMemory: 5
+  aggroFrogPickupSpeed: 4.5
+  aggroFrogReturnSpeed: 4
+  bushInvestigationDistance: 1.2
+  bushEntryConfirmationTime: 0.15
+  bushEntryWitnessAngle: 75
+  bushEntryWitnessRange: 4
+  bushForceOutDelay: 0.5
   incapacitationDuration: 60
   recoverySearchDuration: 8
   recoverySearchRadius: 2

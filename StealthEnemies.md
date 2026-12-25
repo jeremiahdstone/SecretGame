@@ -52,6 +52,34 @@ Select an enemy and tune **Stealth Enemy AI** in the Inspector:
 - **Player Target** can identify a specific player. Leave it empty to discover
   joined local players automatically, including players who join later. Each
   enemy builds suspicion of one player at a time.
+- Interact near a bush to hop inside; interact again to hop onto clear ground
+  beside it. Bushes squash and stretch on entry and exit. Hidden players and
+  their carried frogs are invisible, cannot move or attack, and cannot be seen
+  by enemies. A guard already pursuing that player must clearly watch the entry
+  to remember the hiding place. **Bush Entry Confirmation Time** (0.15 seconds),
+  **Bush Entry Witness Angle** (75 degrees), and **Bush Entry Witness Range**
+  (4 units) make brief peripheral glimpses forgiving. The normal 360-degree
+  pursuit perception does not reveal bush entry, and blocked entrances stay hidden.
+  Confirmed witnesses approach in **InvestigatingBush** state and force that
+  particular player to hop out after **Bush Force Out Delay** (0.5 seconds)
+  within reach. Exiting immediately restores full aggression for that guard,
+  including during the hop. Guards without a confirmed entry lose sight normally,
+  and shared bushes do not reveal or eject other occupants.
+  **Bush Investigation Distance** (1.2 units) sets how close guards approach.
+  Frog retrieval still takes priority; guards resume the bush investigation
+  afterward if the witnessed player is still inside.
+  **Can Share** on **Bush Hideout** defaults
+  to true; turn it off to allow one player per bush, including during entry.
+  **Interaction Range**, **Hiding Offset**, **Exit Distance**, **Hop Duration**, and
+  **Hop Height** tune the interaction. Blocked exits keep the player safely inside
+  until another exit attempt. Holding **Move** while exiting chooses the hop
+  direction, using the player's existing bindings and movement deadzone. With
+  no directional input, a forced hop favors moving away from the guard; a voluntary
+  hop favors the side the player entered from. If the
+  preferred landing is blocked, nearby safe directions are checked instead.
+  Procedural levels scatter bushes near paths using
+  **Bush Chance** (2.5% of prop sites before placement checks), **Bush Spacing**
+  (7 units), and **Bush Clearing Radius** (1.5 units) on **Procedural Level**.
 - **Patrol Speed**, **Chase Speed**, and **Chase Stop Distance** control movement.
   Chasing accelerates the shared walking animation. Enemies update their knowledge
   of the player's position, last observed movement direction, and sighting time
@@ -84,7 +112,8 @@ After detection, the enemy follows this sequence:
 
 1. **Chasing:** pursue the visible player. A known target remains visible behind
    the pursuing enemy when within range and unobstructed, including during dives
-   and recovery. Unaware guards retain their rear blind spot.
+   and recovery. Unaware guards retain their rear blind spot. Players hidden
+   inside bushes remain concealed, including from pursuing enemies.
    **Lost Sight Grace Period** (4 seconds) keeps pursuit active after losing sight.
    **Pursuit Look Ahead Distance** (1.5 units) carries the chase past the last
    sighting along the player's last observed movement, stopping the prediction at
@@ -144,6 +173,13 @@ Frog drops preserve the surviving stack, avoid walls and other drop landings,
 and use the existing drop animation and restored ground physics. Stationary
 recovery does not hit players. Input bindings are unaffected.
 
+On **GameSession**, **Tackle Time Penalty** removes 5 seconds per tackle from a
+timed run and displays a signed negative popup beside the timer, using the same
+feedback as frog time bonuses. Set it to zero to disable. Empty-stack tackles
+still count; untimed runs receive no time penalty. The timer clamps at zero and
+the existing timeout flow ends the run. Each connected tackle increments
+`RunData.timesCaught` once.
+
 A dive hit also jolts the player in the impact direction, even with an empty frog
 stack. On the player's **Movement** component, **Hit Reaction > Hit Jolt Speed**
 (4.5) and **Hit Jolt Duration** (0.18 seconds) tune the shove. Rigidbody2D collisions
@@ -168,11 +204,18 @@ swing's pending hit is cancelled; each restarted swing applies at most one hit.
 Holding the action does not repeatedly restart it. **Attack Cooldown** still
 applies when starting an attack after the previous swing has finished.
 
-Enemies cannot be taken down while chasing, including the lost-sight grace period,
-dives, sliding, and dive recovery. The takedown button prompt follows the same
-rule. Eligibility is checked again when the swing lands, so an enemy that starts
-chasing during the windup cannot be incapacitated by that swing. Once pursuit
-ends, the usual rear position, facing, range, and wall checks apply again.
+Players cannot take down the enemy pursuing them, including during the lost-sight
+grace period, dives, sliding, and dive recovery. A different player can sneak up
+behind that enemy and incapacitate it. The takedown prompt follows the same rule,
+and the attack checks the pursued player's identity again when the swing lands
+and during range grace. Rear position, range, and wall checks apply to both
+unaware and pursuing enemies. Player facing is ignored:
+being anywhere in the rear half of the guard is sufficient with the default
+**Takedown Rear Angle** of 180 degrees. On **Movement**, **Takedown Range Grace
+Period** (0.3 seconds) keeps a recently in-range enemy eligible within **Takedown
+Grace Distance** (0.5 extra units). Grace applies during attack wind-up and to
+the prompt. It never bypasses walls, rear position, or the restriction on the
+player being pursued.
 
 While chasing, searching, returning, or cooling down, **Alerted Vision Angle**
 (150 degrees) and **Alerted Vision Range Multiplier** (1.2) widen perception.
@@ -185,16 +228,16 @@ and alert cooldown. Scene gizmos show the effective vision cone, remembered play
 position, search radius, and candidate destinations. The old **Tracking Memory
 Duration** setting has been replaced by these grace, search, and alert settings.
 
-Three additional states handle other tasks:
+Additional states handle other tasks:
 
 - **InvestigatingSound:** a future sound/propagation system calls
   `enemy.HearSound(worldPosition)` after deciding the guard can hear it. The guard
   paths to that position, looks around for **Sound Look Duration**, then resumes
   its routine. The hook returns whether the sound was accepted. It can redirect
-  a search, return, or frog task, but cannot interrupt chasing or incapacitation.
+  a search or return, but cannot interrupt chasing, frog retrieval, or incapacitation.
   It does not play audio or model hearing range/occlusion itself. Seeing a player
   during investigation can still build suspicion and start a chase.
-- **RetrievingFrog:** calm guards and patrollers notice visible frogs outside
+- **RetrievingFrog:** guards notice visible frogs outside
   their assigned **Wander Area**. They pause for **Frog Shock Duration**, display
   an exclamation mark, then pursue the frog. A frog with no assigned area, one
   already inside its area, or one obscured by a wall does not trigger the task.
@@ -209,11 +252,25 @@ Three additional states handle other tasks:
   The guard then walks back to the pickup location and scans in cardinal directions
   for **Frog Recheck Duration** (3 seconds, starting on arrival). Another visible
   escaped frog starts a new retrieval; otherwise the guard resumes its job. The
-  default shocked pause is 1 second. **IdleHoldingFrogs** and **WalkHoldingFrogs**
+  default shocked pause is 0.2 seconds. **IdleHoldingFrogs** and **WalkHoldingFrogs**
   in the shared animator provide carrying slots with regular animation placeholders.
   **Frog Chase Speed**, **Frog Carry Speed**, **Frog Pickup Distance**, and
   **Frog Task Timeout** tune the task. Unreachable habitats are retried until the
   timeout, then the frog is put down nearby; it is never teleported home.
+- **AggroRetrievingFrog:** while pursuing a player, a guard prioritizes visible
+  frogs recently dropped by that player, including frogs knocked loose by a
+  tackle. **Aggro Frog Drop Memory** (5 seconds) defines a recent drop. This mode
+  skips the casual notice pause, grabs the frog at **Aggro Frog Pickup Speed**
+  (4.5), and rushes it home at **Aggro Frog Return Speed** (4). Carry animations
+  speed up with movement. These settings are separate from casual retrieval.
+  The guard remembers the player and updates their last seen position only while
+  they remain visible. On returning the frog it immediately resumes chasing a
+  visible player, or searches their last observed position. It skips the casual
+  trip back to the pickup spot and recheck pause. If a player grabs the ground
+  frog first, or the task times out, the guard likewise resumes its pursuit or
+  search. Ordinary frogs found during a chase are still retrieved casually,
+  but do not erase that chase either. The pursued player cannot incapacitate a
+  guard during this detour; another player can still sneak up behind it.
 - **Incapacitated:** call `enemy.Incapacitate()` for **Incapacitation Duration**
   (60 seconds), or `enemy.Incapacitate(seconds)` for a custom duration. This can
   interrupt every other state. The guard stops perceiving and moving, freezes
@@ -224,8 +281,11 @@ Three additional states handle other tasks:
   returns to work. This uses the existing sprite and animations; a dedicated
   knockout/get-up clip is not required.
 
-Player detection takes priority over sound and frog tasks. Incapacitation takes
-priority over all tasks. Interrupting a frog task releases its reservation and
+Visible escaped frogs take priority over players, sound, and ally rescue, even
+during a chase. A committed dive, slide, and recovery finish before the guard
+can retrieve a dropped frog, giving players a chance to recover it. Once a frog
+task starts, player detection and team reports cannot interrupt it. Incapacitation
+takes priority over all tasks. Interrupting a frog task releases its reservation and
 puts down any carried frog with its normal physics restored. Destroying or
 disabling the carrier also releases the frog; frogs are never parented under
 the carrier and therefore survive its destruction. Disabling an incapacitated
@@ -238,6 +298,12 @@ character movement sweeps explicitly skip frogs. The collider is swept against
 **Obstacle Layers** to stop at solid objects
 between graph updates. Facing and vision follow the current route segment and
 stay strictly cardinal. Do not add AIPath or AILerp: this component owns movement.
+
+Guards collide with one another, including during dives, while players retain
+their pass-through interaction with enemies. **Enemy Separation Distance** (0.3)
+and **Enemy Avoidance Strength** (1.5) tune how early guards steer around nearby
+guards. Sweeps reserve clearance for both guards' movement in the same physics
+tick, preventing kinematic enemies from entering one another.
 
 After creating enemies and their patrol points, use **Tools > Stealth Enemies >
 Configure 2D Navigation**, then save the scene. This command upgrades existing

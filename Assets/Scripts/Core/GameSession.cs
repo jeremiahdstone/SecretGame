@@ -15,6 +15,8 @@ public class GameSession : MonoBehaviour
     private float initialRunDuration;
     [SerializeField, Min(0), Tooltip("Seconds added when a frog lands in the mailbox.")]
     private int secondsPerFrog = 5;
+    [SerializeField, Min(0), Tooltip("Seconds removed on each enemy tackle. Set to zero to disable the time penalty.")]
+    private int tackleTimePenalty = 5;
 
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
@@ -151,6 +153,12 @@ public class GameSession : MonoBehaviour
         timedRun = duration > 0f;
         CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, secondsPerFrog);
         ForestMaterialsChanged?.Invoke();
+    }
+
+    internal void RecordTackle()
+    {
+        if (CurrentRun == null || FadeHandler.IsTransitioning || timeoutRequested) return;
+        CurrentRun.RecordTackle(timedRun ? tackleTimePenalty : 0);
     }
 
     public void SetForestMaterials(Material forest, Material darkForest)

@@ -1157,7 +1157,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7fa03756b656bbdf91719a552d493213, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::ProceduralLevel
-  preset: 2
+  preset: 1
   mapSize: 0
   randomSeed: 1
   seed: 42
@@ -1262,6 +1262,10 @@ MonoBehaviour:
   - {fileID: 579645724401177757, guid: 9fddd6070417c354abb02dd24f156d66, type: 3}
   stumpAndRockChance: 0.075
   stumpAndRockSpacing: 6
+  bush: {fileID: 7204430870643712974, guid: 59650091df62f00419016a9d165656b4, type: 3}
+  bushChance: 0.104
+  bushSpacing: 5
+  bushClearingRadius: 1.5
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -2042,6 +2046,7 @@ MonoBehaviour:
   hubMode: 0
   initialRunDuration: 300
   secondsPerFrog: 5
+  tackleTimePenalty: 5
   forestMaterial: {fileID: 2100000, guid: f3dd08d3a88ac6f44bba7a23fc4e930b, type: 2}
   darkForestMaterial: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
 --- !u!4 &1530591451

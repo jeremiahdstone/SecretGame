@@ -20,6 +20,7 @@ public class RunData
     public int timePickupsCollected;
     public int MoneyEarned { get; private set; }
     public long DepositTimeEarned { get; private set; }
+    public long TackleTimeLost { get; private set; }
 
     public RunData(float duration, Material forestMaterial, Material darkForestMaterial, int secondsPerFrog = 5)
     {
@@ -40,6 +41,15 @@ public class RunData
         MoneyEarned += frog.SellValue;
         if (frog.Data != null && !string.IsNullOrEmpty(frog.Data.id))
             depositedFrogs.Add(new DepositedFrog { varietyId = frog.Data.id, size = frog.Size });
+    }
+
+    public void RecordTackle(int penaltySeconds)
+    {
+        if (banked) return;
+        timesCaught++;
+        int penalty = Mathf.Max(0, penaltySeconds);
+        remainingTime = Mathf.Max(0f, remainingTime - penalty);
+        TackleTimeLost += penalty;
     }
 
     internal bool TryBank()

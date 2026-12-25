@@ -30,6 +30,12 @@ public sealed class ProceduralLevel : MonoBehaviour
     [SerializeField] private GameObject[] stumpsAndRocks;
     [SerializeField, Range(0f, 1f)] private float stumpAndRockChance = .075f;
     [SerializeField, Min(0f)] private float stumpAndRockSpacing = 6f;
+    [Header("Hiding bushes")]
+    [SerializeField] private GameObject bush;
+    [SerializeField, Range(0f, 1f)] private float bushChance = 0.025f;
+    [SerializeField, Min(1f)] private float bushSpacing = 7f;
+    [Tooltip("Keep other forest props this far away so players have room to enter and leave.")]
+    [SerializeField, Min(1f)] private float bushClearingRadius = 1.5f;
 
     private static (LevelPreset preset, LevelSize size)? nextLevel;
     public static void SelectNextPreset(LevelPreset value, LevelSize size = LevelSize.Medium) =>
@@ -106,6 +112,7 @@ public sealed class ProceduralLevel : MonoBehaviour
             Instantiate(guard, group.position, Quaternion.identity, group)
                 .SetPatrol(points, .35f + (float)random.NextDouble() * 1.25f);
         }
+        var bushPositions = SpawnBushes();
         if (trees.Length + stumpsAndRocks.Length > 0)
         {
             var forest = Marker("Forest", (0, 0), transform);
@@ -128,6 +135,8 @@ public sealed class ProceduralLevel : MonoBehaviour
                 // Keep trunks pixel-aligned without lining every rock up on the same grid.
                 var offset = new Vector3(random.Next(-1, 2), random.Next(-2, 3), 0) / 16f;
                 var position = World(cell) + offset;
+                if (bushPositions.Exists(point => (point - position).sqrMagnitude < bushClearingRadius * bushClearingRadius))
+                    continue;
                 bool tree = index < trees.Length;
                 var prefab = tree ? trees[index] : stumpsAndRocks[index - trees.Length];
                 if (prefab == null || (!tree && !CanScatter(position))) continue;
@@ -136,6 +145,41 @@ public sealed class ProceduralLevel : MonoBehaviour
             ForestPaletteShadow.CacheScenery(forest, GetComponent<LevelLayout>().WorldBounds);
         }
         Debug.Log($"Generated {preset} ({mapSize}, {bounds.size.x} x {bounds.size.y}), seed {seed}", this);
+    }
+
+    private List<Vector3> SpawnBushes()
+    {
+        var positions = new List<Vector3>();
+        if (bush == null || bushChance <= 0f) return positions;
+        // Independent rolls preserve the level's existing layout and population seed.
+        var random = new System.Random(seed ^ 0x2b0519);
+        Transform parent = null;
+        foreach (var cell in plan.Props)
+        {
+            if (random.NextDouble() >= bushChance) continue;
+            var (x, y) = cell;
+            if (Mathf.Abs(x) >= plan.HalfWidth - 2 || Mathf.Abs(y) >= plan.HalfLength - 2) continue;
+            bool nearPath = false;
+            bool clear = true;
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dy = -2; dy <= 2; dy++)
+                {
+                    Cell neighbor = (x + dx, y + dy);
+                    if (plan.Paths.Contains(neighbor)) nearPath = true;
+                    if (Mathf.Abs(dx) <= 1 && Mathf.Abs(dy) <= 1 &&
+                        (plan.Water.Contains(neighbor) || plan.Deck.Contains(neighbor) ||
+                         plan.Hedges.Contains(neighbor) || plan.Fences.Contains(neighbor)))
+                        clear = false;
+                }
+            if (!nearPath || !clear) continue;
+            Vector3 position = World(cell);
+            if (positions.Exists(other => (other - position).sqrMagnitude < bushSpacing * bushSpacing)) continue;
+            // Keep animated shadows outside the static forest-shadow cache.
+            if (parent == null) parent = Marker("Hiding Bushes", (0, 0), transform);
+            Instantiate(bush, position, Quaternion.identity, parent);
+            positions.Add(position);
+        }
+        return positions;
     }
 
     private Transform Marker(string label, Cell cell, Transform parent)

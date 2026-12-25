@@ -81,6 +81,11 @@ public partial class StealthEnemyAI
             ObservePlayer(trackedPlayer);
             unseenTime = 0f;
         }
+        else if (HasWitnessedBushExit(trackedPlayer))
+        {
+            Suspicion = 1f;
+            unseenTime = 0f;
+        }
         else
         {
             DecaySuspicion(deltaTime);
@@ -152,6 +157,7 @@ public partial class StealthEnemyAI
         if (movement != null)
             movement.ApplyHitJolt(diveDirection);
         victim.DropHalfFromHit(diveDirection);
+        GameSession.instance?.RecordTackle();
         return Mathf.Max(0f, contactDistance - obstaclePadding);
     }
 

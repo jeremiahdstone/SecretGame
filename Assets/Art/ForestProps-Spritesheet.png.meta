@@ -619,6 +619,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: ForestProps-Spritesheet_21
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 16
+        width: 24
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 73133ffb9d66acf4ea48d5ab41118c3f
+      internalID: 881547488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -649,6 +671,7 @@ TextureImporter:
       ForestProps-Spritesheet_19: 690530124
       ForestProps-Spritesheet_2: -8091547889503972502
       ForestProps-Spritesheet_20: -1972189929
+      ForestProps-Spritesheet_21: 881547488
       ForestProps-Spritesheet_3: -8584901750027341795
       ForestProps-Spritesheet_4: 7262878070629945980
       ForestProps-Spritesheet_5: 3600189538147441543
