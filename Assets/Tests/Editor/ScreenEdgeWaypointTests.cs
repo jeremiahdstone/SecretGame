@@ -85,15 +85,15 @@ public class ScreenEdgeWaypointTargetTests
 
             Refresh(waypoints);
             Assert.That(KindFor(waypoints, frog), Is.Null, "A frog inside another zone is still inside a zone.");
-            Assert.That(KindFor(waypoints, assigned), Is.Null, "Frog-zone waypoints are disabled.");
-            Assert.That(KindFor(waypoints, visited), Is.Null, "Frog-zone waypoints are disabled even when occupied.");
+            Assert.That(KindFor(waypoints, assigned), Is.EqualTo(WaypointKind.EmptyFrogZone));
+            Assert.That(KindFor(waypoints, visited), Is.EqualTo(WaypointKind.OccupiedFrogZone));
 
             Vector2 outside = new Vector2(2023f, 2000f);
             frog.GetComponent<Rigidbody2D>().position = outside;
             frog.transform.position = outside;
             Refresh(waypoints);
             Assert.That(KindFor(waypoints, frog), Is.EqualTo(WaypointKind.LooseFrog));
-            Assert.That(KindFor(waypoints, visited), Is.Null);
+            Assert.That(KindFor(waypoints, visited), Is.EqualTo(WaypointKind.EmptyFrogZone));
 
             Assert.That(frog.TryCarry(root.transform, root.transform), Is.True);
             Refresh(waypoints);
@@ -102,7 +102,7 @@ public class ScreenEdgeWaypointTargetTests
             Assert.That(frog.PutDown(visited.transform.position, root.transform, false), Is.True);
             Refresh(waypoints);
             Assert.That(KindFor(waypoints, frog), Is.Null);
-            Assert.That(KindFor(waypoints, visited), Is.Null);
+            Assert.That(KindFor(waypoints, visited), Is.EqualTo(WaypointKind.OccupiedFrogZone));
             visited.enabled = false;
             Refresh(waypoints);
             Assert.That(KindFor(waypoints, visited), Is.Null);

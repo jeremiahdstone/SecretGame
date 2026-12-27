@@ -57,6 +57,7 @@ public class PlayerFrogCarry : MonoBehaviour
     {
         PruneStack();
         if (!input.inputIsActive || input.hasMissingRequiredDevices || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay ||
+            PlayerMapOverlay.BlocksGameplay(input) ||
             (movement != null && movement.IsStunned))
             return;
         var currentBush = BushHideout.Current(input);
@@ -127,7 +128,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryPickUpNearest()
     {
-        if (!isActiveAndEnabled || GameMenu.BlocksGameplay || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
+        if (!isActiveAndEnabled || GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         FrogWander nearest = FindPickupTarget();
@@ -139,7 +140,7 @@ public class PlayerFrogCarry : MonoBehaviour
     /// <summary>The same eligible target used by pickup and its button prompt.</summary>
     public FrogWander FindPickupTarget()
     {
-        if (!isActiveAndEnabled || GameMenu.BlocksGameplay || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
+        if (!isActiveAndEnabled || GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return null;
         FrogWander nearest = null;
         float distance = pickupRadius * pickupRadius;
@@ -181,7 +182,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryDropBottom()
     {
-        if (GameMenu.BlocksGameplay || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
+        if (GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         if (stack.Count == 0)

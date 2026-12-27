@@ -5717,6 +5717,7 @@ GameObject:
   - component: {fileID: 2419420034}
   - component: {fileID: 2419420035}
   - component: {fileID: 2419420036}
+  - component: {fileID: 2419420037}
   m_Layer: 0
   m_Name: Level Camera Rig
   m_TagString: Untagged
@@ -5791,6 +5792,47 @@ MonoBehaviour:
   fullSizeDistance: 5
   edgePadding: 2
   iconSpacing: 1
+--- !u!114 &2419420037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2419420033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93e6e1f8c5344c37b09ba29fa8299eb5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerMapOverlay
+  ground: {fileID: 1065316331}
+  water: {fileID: 1178864434}
+  bridges: {fileID: 7900000103}
+  pathTiles:
+  - {fileID: 11400000, guid: a38fe15a9e771714493d6c70d183e09d, type: 2}
+  landColor: {r: 0.29411766, g: 0.39215687, b: 0.26666668, a: 1}
+  waterColor: {r: 0.22745098, g: 0.43529412, b: 0.60784316, a: 1}
+  pathColor: {r: 0.74509805, g: 0.6392157, b: 0.4392157, a: 1}
+  bridgeColor: {r: 0.54509807, g: 0.3647059, b: 0.24313726, a: 1}
+  backgroundColor: {r: 0.08627451, g: 0.105882354, b: 0.12156863, a: 0.98039216}
+  borderColor: {r: 0.81960785, g: 0.7647059, b: 0.5882353, a: 1}
+  textColor: {r: 0.9607843, g: 0.9254902, b: 0.8039216, a: 1}
+  mailboxIcon: {fileID: 4429889955874429957, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  manholeIcon: {fileID: -8594221130485370879, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  occupiedHabitatIcon: {fileID: 4500486555757832438, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  emptyHabitatIcon: {fileID: -2431458513905462246, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  playerIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  mailboxColor: {r: 1, g: 1, b: 1, a: 1}
+  manholeColor: {r: 1, g: 1, b: 1, a: 1}
+  occupiedHabitatColor: {r: 1, g: 1, b: 1, a: 1}
+  emptyHabitatColor: {r: 1, g: 1, b: 1, a: 1}
+  ownPlayerColor: {r: 1, g: 0.85882354, b: 0.4, a: 1}
+  otherPlayerColor: {r: 1, g: 1, b: 1, a: 1}
+  font: {fileID: 11400000, guid: 00d41c1ee81e08d4ea3cb97519b83966, type: 2}
+  markerSize: 40
+  maximumZoom: 8
+  panSpeed: 30
+  zoomSpeed: 1.5
+  wheelZoomStep: 0.2
 --- !u!1001 &1207890588888540372
 PrefabInstance:
   m_ObjectHideFlags: 0

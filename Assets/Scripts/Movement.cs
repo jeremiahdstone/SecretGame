@@ -70,6 +70,7 @@ public class Movement : MonoBehaviour
     public bool IsSprinting { get; private set; }
     public bool IsStunned => hitStunRemaining > 0f;
     public bool IsHitReacting => IsStunned || hitJoltRemaining > 0f;
+    public bool IsAttacking => attackRemaining > 0f;
     public bool CanStartAttack => isActiveAndEnabled && !IsHitReacting &&
         (attackRemaining > 0f || Time.time >= nextAttackTime);
     public float HitWobbleAngle => usingShakeSprite && shakeSprite != null
@@ -112,7 +113,7 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (IsHitReacting || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay)
+        if (IsHitReacting || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(playerInput))
         {
             MoveInput = Vector2.zero;
             IsSprinting = false;
@@ -164,7 +165,8 @@ public class Movement : MonoBehaviour
     // the action and paired devices; reading it never enables or remaps bindings.
     internal Vector2 ReadMoveInput()
     {
-        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || GameMenu.BlocksGameplay) return Vector2.zero;
+        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || GameMenu.BlocksGameplay ||
+            PlayerMapOverlay.BlocksGameplay(playerInput)) return Vector2.zero;
         var action = moveAction ?? playerInput.actions?.FindAction("Player/Move");
         Vector2 value = action != null ? Vector2.ClampMagnitude(action.ReadValue<Vector2>(), 1f) : Vector2.zero;
         return value.sqrMagnitude > movementDeadzone * movementDeadzone ? value : Vector2.zero;
@@ -325,7 +327,7 @@ public class Movement : MonoBehaviour
             hitJoltRemaining = remaining;
             return;
         }
-        body.linearVelocity = IsStunned ? Vector2.zero : MoveInput * CurrentSpeed;
+        body.linearVelocity = IsStunned || PlayerMapOverlay.BlocksGameplay(playerInput) ? Vector2.zero : MoveInput * CurrentSpeed;
     }
 
     private void OnDisable()

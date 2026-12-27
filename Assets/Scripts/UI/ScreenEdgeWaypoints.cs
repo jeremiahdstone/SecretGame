@@ -25,6 +25,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
     private LevelCameraRig cameras;
     private readonly View[] views = { new View(), new View() };
     private readonly List<Target> targets = new List<Target>();
+    private readonly HashSet<FrogWanderArea> occupiedAreas = new HashSet<FrogWanderArea>();
 
     private struct Target
     {
@@ -89,7 +90,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         for (int i = 0; i < views.Length; i++)
         {
             var view = views[i];
-            if (!cameras.TryGetPlayerView(i, out var camera, out var owner))
+            if (!cameras.TryGetPlayerView(i, out var camera, out var owner) || PlayerMapOverlay.BlocksGameplay(owner))
             {
                 if (view.Root != null) view.Root.gameObject.SetActive(false);
                 continue;
@@ -106,6 +107,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
     private void CollectTargets()
     {
         targets.Clear();
+        occupiedAreas.Clear();
         foreach (var mailbox in Mailbox.ActiveMailboxes)
             if (IsInScene(mailbox)) AddTarget(mailbox, WaypointKind.Mailbox);
         foreach (var exit in ManholeExit.ActiveExits)
@@ -121,10 +123,19 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
             {
                 if (!IsInScene(area) || !area.Contains(frog.transform.position)) continue;
                 insideZone = true;
-                break;
+                occupiedAreas.Add(area);
             }
             if (!insideZone) AddTarget(frog, WaypointKind.LooseFrog);
         }
+        foreach (var area in FrogWanderArea.ActiveAreas)
+            if (IsInScene(area))
+                targets.Add(new Target
+                {
+                    Source = area,
+                    Kind = occupiedAreas.Contains(area) ? WaypointKind.OccupiedFrogZone : WaypointKind.EmptyFrogZone,
+                    Position = area.Bounds.center,
+                    Bounds = area.Bounds
+                });
         foreach (var enemy in StealthEnemyAI.ActiveEnemies)
             if (IsInScene(enemy) && enemy.IsPursuing) AddTarget(enemy, WaypointKind.PursuingEnemy);
     }
@@ -154,13 +165,18 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         view.Indicators.Clear();
         foreach (var target in targets)
         {
+            // Keep the other marker types hidden while their design is revisited.
+            if (target.Kind != WaypointKind.OtherPlayer) continue;
             int index = (int)target.Kind;
-            if (index >= icons.Length || icons[index] == null || target.Source == owner) continue;
+            Sprite sprite = index < icons.Length ? icons[index] : null;
+            if (target.Kind == WaypointKind.OtherPlayer && target.Source.TryGetComponent<PlayerCharacter>(out var character) &&
+                character.WaypointIcon != null) sprite = character.WaypointIcon;
+            if (sprite == null || target.Source == owner) continue;
             if (target.Kind == WaypointKind.Mailbox && !holdingFrogs) continue;
             if (target.Kind == WaypointKind.Manhole && !quotaMet) continue;
             if (target.Kind == WaypointKind.PursuingEnemy &&
                 ((StealthEnemyAI)target.Source).TrackedPlayer != owner.transform) continue;
-            // Keep markers hidden while any part of the object is in view.
+            // Keep markers hidden while any part of the object or zone is in view.
             if (GeometryUtility.TestPlanesAABB(view.Frustum, target.Bounds)) continue;
             Vector3 projected = camera.WorldToViewportPoint(target.Position);
             Vector2 direction = (Vector2)projected - Vector2.one * 0.5f;
@@ -169,7 +185,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
             float distance = Vector2.Distance(owner.transform.position, target.Source.transform.position);
             view.Indicators.Add(new Indicator
             {
-                Sprite = icons[index], Position = point, Edge = edge, TargetId = target.Source.GetInstanceID(),
+                Sprite = sprite, Position = point, Edge = edge, TargetId = target.Source.GetInstanceID(),
                 Scale = ScaleForDistance(distance)
             });
         }

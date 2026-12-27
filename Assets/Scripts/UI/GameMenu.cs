@@ -31,10 +31,18 @@ public sealed class GameMenu : MonoBehaviour
     private HubPlaySign sign;
     private EventSystem eventSystem;
     private InputActionAsset previousUIActions;
+    private InputActionReference previousUIMove;
     private GameObject previousSelection;
     private string previousMap;
     private bool previousDeselect;
-    private InputAction submit, cancel;
+    private bool previousSendNavigationEvents;
+    private InputAction submit, cancel, navigate;
+    private readonly Dictionary<(int Binding, InputDevice Device), Vector2> navigationValues = new();
+    private AxisEventData navigationEvent;
+    private BaseEventData submitEvent;
+    private MoveDirection lastMoveDirection;
+    private float nextMoveTime;
+    private bool moveRepeated;
     private readonly HashSet<InputAction> previouslyEnabled = new HashSet<InputAction>();
     private Selectable[] navigation;
     private CanvasGroup panelGroup;
@@ -90,7 +98,9 @@ public sealed class GameMenu : MonoBehaviour
         foreach (var action in owner.actions)
             if (action.enabled) previouslyEnabled.Add(action);
         previousUIActions = uiInput.actionsAsset;
+        previousUIMove = uiInput.move;
         previousDeselect = uiInput.deselectOnBackgroundClick;
+        previousSendNavigationEvents = eventSystem.sendNavigationEvents;
         previousSelection = eventSystem.currentSelectedGameObject;
         activeMenu = this;
         acceptingInput = false;
@@ -98,6 +108,18 @@ public sealed class GameMenu : MonoBehaviour
         owner.SwitchCurrentActionMap(uiMap.name);
         // Use the opening player's private actions and paired devices, including their UI bindings.
         uiInput.actionsAsset = owner.actions;
+        // The UI module caches only the latest PassThrough event. Aggregate this
+        // player's bound navigation sources ourselves so a neutral stick event
+        // cannot erase a held D-pad. Keep pointer handling on the module, and
+        // route navigation/submit here so it cannot dispatch duplicate events.
+        eventSystem.sendNavigationEvents = false;
+        navigate = owner.actions.FindAction("UI/Navigate", true);
+        navigationValues.Clear();
+        lastMoveDirection = MoveDirection.None;
+        moveRepeated = false;
+        navigate.performed += OnNavigate;
+        navigate.canceled += OnNavigate;
+        navigate.Enable();
         uiInput.deselectOnBackgroundClick = false;
         submit = owner.actions.FindAction("UI/Submit", true);
         cancel = owner.actions.FindAction("UI/Cancel", true);
@@ -131,6 +153,62 @@ public sealed class GameMenu : MonoBehaviour
         var selected = eventSystem.currentSelectedGameObject;
         if (selected == null || !selected.transform.IsChildOf(panel.transform))
             eventSystem.SetSelectedGameObject(navigation[0].gameObject);
+        bool usedMove = ProcessNavigation();
+        if (!usedMove && submit.WasPerformedThisFrame())
+        {
+            submitEvent ??= new BaseEventData(eventSystem);
+            submitEvent.Reset();
+            ExecuteEvents.Execute(eventSystem.currentSelectedGameObject, submitEvent, ExecuteEvents.submitHandler);
+        }
+    }
+
+    private void OnNavigate(InputAction.CallbackContext context)
+    {
+        if (context.canceled)
+        {
+            navigationValues.Clear();
+            return;
+        }
+        int binding = navigate.GetBindingIndexForControl(context.control);
+        if (binding < 0) return;
+        // All directions belonging to one composite must share a value, so
+        // releasing one direction updates the whole keyboard/stick vector.
+        while (binding > 0 && navigate.bindings[binding].isPartOfComposite) binding--;
+        if (navigate.type != InputActionType.PassThrough) navigationValues.Clear();
+        navigationValues[(binding, context.control.device)] = context.ReadValue<Vector2>();
+    }
+
+    private bool ProcessNavigation()
+    {
+        if (navigate == null || !navigate.enabled) return false;
+        Vector2 value = Vector2.zero;
+        foreach (var source in navigationValues.Values)
+            if (source.sqrMagnitude > value.sqrMagnitude) value = source;
+        MoveDirection direction = value.sqrMagnitude < 0.01f ? MoveDirection.None :
+            Mathf.Abs(value.x) > Mathf.Abs(value.y)
+                ? (value.x > 0f ? MoveDirection.Right : MoveDirection.Left)
+                : (value.y > 0f ? MoveDirection.Up : MoveDirection.Down);
+        if (direction == MoveDirection.None)
+        {
+            lastMoveDirection = MoveDirection.None;
+            moveRepeated = false;
+            return false;
+        }
+        if (direction != lastMoveDirection)
+        {
+            lastMoveDirection = direction;
+            moveRepeated = false;
+            nextMoveTime = 0f;
+        }
+        if (Time.unscaledTime < nextMoveTime) return false;
+        navigationEvent ??= new AxisEventData(eventSystem);
+        navigationEvent.Reset();
+        navigationEvent.moveVector = value;
+        navigationEvent.moveDir = direction;
+        ExecuteEvents.Execute(eventSystem.currentSelectedGameObject, navigationEvent, ExecuteEvents.moveHandler);
+        nextMoveTime = Time.unscaledTime + (moveRepeated ? uiInput.moveRepeatRate : uiInput.moveRepeatDelay);
+        moveRepeated = true;
+        return navigationEvent.used;
     }
 
     public void Adjust(GameMenuOption option, int direction)
@@ -190,9 +268,17 @@ public sealed class GameMenu : MonoBehaviour
         activeMenu = null;
         closedFrame = Time.frameCount;
         acceptingInput = false;
+        if (navigate != null)
+        {
+            navigate.performed -= OnNavigate;
+            navigate.canceled -= OnNavigate;
+            navigate = null;
+        }
+        navigationValues.Clear();
         if (uiInput != null)
         {
             uiInput.actionsAsset = previousUIActions;
+            uiInput.move = previousUIMove;
             uiInput.deselectOnBackgroundClick = previousDeselect;
         }
         if (owner != null && owner.actions != null)
@@ -203,7 +289,11 @@ public sealed class GameMenu : MonoBehaviour
                 if (previouslyEnabled.Contains(action)) action.Enable();
                 else action.Disable();
         }
-        if (eventSystem != null) eventSystem.SetSelectedGameObject(previousSelection);
+        if (eventSystem != null)
+        {
+            eventSystem.sendNavigationEvents = previousSendNavigationEvents;
+            eventSystem.SetSelectedGameObject(previousSelection);
+        }
         owner = null;
         sign = null;
         if (panel != null) panel.Hide();

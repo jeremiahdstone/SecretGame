@@ -82,6 +82,8 @@ public class GameMenuTests
     {
         var ui = Object.FindFirstObjectByType<InputSystemUIInputModule>();
         var originalUIActions = ui.actionsAsset;
+        var originalUIMove = ui.move;
+        bool originalNavigationEvents = EventSystem.current.sendNavigationEvents;
         var enabledBefore = player.actions.Where(action => action.enabled).ToArray();
         yield return OpenFromSign();
         Assert.That(ui.actionsAsset, Is.SameAs(player.actions));
@@ -164,6 +166,8 @@ public class GameMenuTests
         Assert.That(GameMenu.IsOpen, Is.False);
         Assert.That(player.currentActionMap.name, Is.EqualTo("Player"));
         Assert.That(ui.actionsAsset, Is.SameAs(originalUIActions));
+        Assert.That(ui.move, Is.SameAs(originalUIMove));
+        Assert.That(EventSystem.current.sendNavigationEvents, Is.EqualTo(originalNavigationEvents));
         CollectionAssert.AreEquivalent(enabledBefore, player.actions.Where(action => action.enabled).ToArray());
         deadline = Time.realtimeSinceStartup + 0.15f;
         while (Time.realtimeSinceStartup < deadline) yield return null;
@@ -181,6 +185,37 @@ public class GameMenuTests
         while (GameMenu.IsOpen && Time.realtimeSinceStartup < deadline) yield return null;
         Assert.That(GameMenu.IsOpen, Is.False);
         Assert.That(GameSession.instance.CurrentRun, Is.Null);
+    }
+
+    [UnityTest]
+    public IEnumerator HeldBoundDpadKeepsRepeatingAfterOtherNavigationSourcesReturnToNeutral()
+    {
+        yield return OpenFromSign();
+        var navigate = player.actions.FindAction("UI/Navigate");
+        var dpad = navigate.controls.OfType<DpadControl>().First(control => control.device == pad);
+        var stick = navigate.controls.Select(control => control.parent).OfType<StickControl>()
+            .First(control => control.device == pad);
+        Write(dpad, Vector2.right);
+        yield return null;
+        yield return null;
+        Assert.That(menu.Settings.durationSeconds, Is.EqualTo(330));
+
+        // Both events arrive after the D-pad event. A last-event-only navigation
+        // cache would now be zero even though the D-pad remains held.
+        Write(stick, Vector2.up);
+        Write(stick, Vector2.zero);
+        float deadline = Time.realtimeSinceStartup + 0.7f;
+        while (Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.That(menu.Settings.durationSeconds, Is.GreaterThan(330));
+        AssertSelected(GameMenuOption.Time);
+
+        Write(dpad, Vector2.zero);
+        yield return null;
+        yield return null;
+        int releasedValue = menu.Settings.durationSeconds;
+        deadline = Time.realtimeSinceStartup + 0.65f;
+        while (Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.That(menu.Settings.durationSeconds, Is.EqualTo(releasedValue), "Releasing the D-pad stops repeats.");
     }
 
     [UnityTest]

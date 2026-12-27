@@ -1407,6 +1407,7 @@ MonoBehaviour:
   snapToPixelGrid: 0
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
+  preserveTransformScale: 0
 --- !u!114 &776778579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2222,6 +2223,7 @@ MonoBehaviour:
   snapToPixelGrid: 0
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
+  preserveTransformScale: 0
 --- !u!225 &2000000005
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -2391,6 +2393,7 @@ MonoBehaviour:
   snapToPixelGrid: 0
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
+  preserveTransformScale: 0
 --- !u!1 &2419420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -2530,6 +2533,7 @@ GameObject:
   - component: {fileID: 2419420034}
   - component: {fileID: 2419420035}
   - component: {fileID: 2419420036}
+  - component: {fileID: 2419420037}
   m_Layer: 0
   m_Name: Level Camera Rig
   m_TagString: Untagged
@@ -2591,7 +2595,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 172edee9651a4ce782c316ace46af9df, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::ScreenEdgeWaypoints
   icons:
   - {fileID: 4429889955874429957, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
@@ -2603,10 +2607,51 @@ MonoBehaviour:
   - {fileID: 1150821315, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   referencePixelHeight: 160
   iconScale: 1
-  halfSizeDistance: 25
   fullSizeDistance: 5
+  halfSizeDistance: 25
   edgePadding: 2
   iconSpacing: 1
+--- !u!114 &2419420037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2419420033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93e6e1f8c5344c37b09ba29fa8299eb5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerMapOverlay
+  ground: {fileID: 1065316331}
+  water: {fileID: 1178864434}
+  bridges: {fileID: 7900000103}
+  pathTiles:
+  - {fileID: 11400000, guid: a38fe15a9e771714493d6c70d183e09d, type: 2}
+  landColor: {r: 0.19607843, g: 0.2, b: 0.3254902, a: 0.68235296}
+  waterColor: {r: 0.3019608, g: 0.60784316, b: 0.9019608, a: 1}
+  pathColor: {r: 0.28235295, g: 0.2901961, b: 0.46666667, a: 1}
+  bridgeColor: {r: 0.3019608, g: 0.39607844, b: 0.7058824, a: 1}
+  backgroundColor: {r: 0.05490196, g: 0.02745098, b: 0.105882354, a: 0.68235296}
+  borderColor: {r: 0.05490196, g: 0.02745098, b: 0.105882354, a: 0.68235296}
+  mailboxIcon: {fileID: 4429889955874429957, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  manholeIcon: {fileID: -8594221130485370879, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  occupiedHabitatIcon: {fileID: 4500486555757832438, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  emptyHabitatIcon: {fileID: -2431458513905462246, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  playerIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  mailboxColor: {r: 1, g: 1, b: 1, a: 1}
+  manholeColor: {r: 1, g: 1, b: 1, a: 1}
+  occupiedHabitatColor: {r: 1, g: 1, b: 1, a: 1}
+  emptyHabitatColor: {r: 1, g: 1, b: 1, a: 1}
+  ownPlayerColor: {r: 1, g: 1, b: 1, a: 1}
+  otherPlayerColor: {r: 1, g: 1, b: 1, a: 1}
+  markerSize: 106.666664
+  maximumZoom: 8
+  panSpeed: 30
+  zoomSpeed: 1.5
+  wheelZoomStep: 0.2
+  showDuration: 0.18
+  hideDuration: 0.12
 --- !u!1 &7900000100
 GameObject:
   m_ObjectHideFlags: 0

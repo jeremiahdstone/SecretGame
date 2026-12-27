@@ -46,6 +46,17 @@ public class UITween : MonoBehaviour
 
     public bool IsHiding() => visibility == Visibility.Hiding;
 
+    // Runtime panels can size their travel to their own viewport before showing.
+    public void ConfigureSlide(UITweenDirection from, float distance, float showSeconds, float hideSeconds)
+    {
+        direction = from;
+        offscreenDistance = Mathf.Max(0f, distance);
+        showDuration = Mathf.Max(0f, showSeconds);
+        hideDuration = Mathf.Max(0f, hideSeconds);
+        if (rectTransform != null && visibility == Visibility.Hidden)
+            rectTransform.anchoredPosition = HiddenPosition;
+    }
+
     private Vector2 HiddenPosition => visiblePosition + offscreenDistance * (direction switch
     {
         UITweenDirection.Top => Vector2.up,

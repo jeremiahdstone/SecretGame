@@ -16,12 +16,17 @@ public sealed class PlayerCharacter : MonoBehaviour
 
     [SerializeField] private OutfitAnimation[] outfitAnimations = Array.Empty<OutfitAnimation>();
     [SerializeField] private Transform headAnchor;
+    [Header("Waypoint icons")]
+    [SerializeField] private Sprite ninaWaypointIcon;
+    [SerializeField] private Sprite jeremiahWaypointIcon;
 
     private Animator animator;
     private RuntimeAnimatorController defaultController;
     private float? defaultHeadAnchorY;
 
     public CharacterData Data { get; private set; }
+    public Sprite WaypointIcon => Data != null && Data.characterId == CharacterId.Jeremiah
+        ? jeremiahWaypointIcon : ninaWaypointIcon;
 
     internal void Assign(CharacterId id)
     {

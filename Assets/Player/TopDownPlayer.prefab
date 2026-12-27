@@ -457,3 +457,5 @@ MonoBehaviour:
     preview: {fileID: -1785980538, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
     headAnchorOffset: 0
   headAnchor: {fileID: 2642460346936384956}
+  ninaWaypointIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  jeremiahWaypointIcon: {fileID: -3869573998888767734, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}

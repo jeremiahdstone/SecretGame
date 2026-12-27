@@ -135,7 +135,7 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     private void UpdateZoom(View view)
     {
-        if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices)
+        if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices || PlayerMapOverlay.BlocksGameplay(view.Owner))
             return;
 
         float zoomIn = view.ZoomIn?.ReadValue<float>() ?? 0f;
