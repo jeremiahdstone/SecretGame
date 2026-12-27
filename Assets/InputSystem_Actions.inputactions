@@ -215,6 +215,28 @@
                 },
                 {
                     "name": "",
+                    "id": "7680952b-3f87-4e3d-bf61-28bfa7db3579",
+                    "path": "<Keyboard>/z",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ZoomIn",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "684fce48-69e1-4730-984d-4869a4cb2981",
+                    "path": "<Keyboard>/x",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ZoomOut",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "b27d3e42-88ad-4c4d-9237-ecf964bd351e",
                     "path": "<Keyboard>/rightShift",
                     "interactions": "",

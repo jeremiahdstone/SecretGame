@@ -57,7 +57,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
     private void LateUpdate()
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
-            !movement.IsHitReacting && !FadeHandler.IsTransitioning && !BushHideout.IsTransitioning(input);
+            !movement.IsHitReacting && !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay && !BushHideout.IsTransitioning(input);
         var interactControl = available ? GetPromptControl("Player/Interact") : null;
         var attackControl = available && movement.CanStartAttack ? GetPromptControl("Player/Attack") : null;
         bool canInteract = interactControl != null;

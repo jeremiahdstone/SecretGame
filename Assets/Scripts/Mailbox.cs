@@ -12,6 +12,7 @@ public sealed class Mailbox : MonoBehaviour
     [SerializeField, Min(0.05f)] private float landingInterval = 0.12f;
 
     private static readonly List<Mailbox> active = new List<Mailbox>();
+    internal static IReadOnlyList<Mailbox> ActiveMailboxes => active;
     private Collider2D mailboxCollider;
     private Vector3 restPosition;
     private Vector3 restScale;

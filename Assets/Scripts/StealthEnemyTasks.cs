@@ -36,10 +36,12 @@ public partial class StealthEnemyAI
 
     [Header("Witnessed bush investigation")]
     [SerializeField, Min(0.1f)] private float bushInvestigationDistance = 1.2f;
-    [Tooltip("Clear forward view required throughout this much of the entry hop. Only an existing pursuit can identify the hiding place.")]
+    [Tooltip("Seconds of clear forward view needed during the entry hop. Confirmed sightings are remembered even if sight is lost before landing. Only an existing pursuit can identify the hiding place.")]
     [SerializeField, Min(0f)] private float bushEntryConfirmationTime = 0.15f;
-    [SerializeField, Range(1f, 179f)] private float bushEntryWitnessAngle = 75f;
-    [SerializeField, Min(0.1f)] private float bushEntryWitnessRange = 4f;
+    [Tooltip("Optional narrower forward cone for witnessing entry. Zero uses the enemy's current forward vision cone.")]
+    [SerializeField, Range(0f, 179f)] private float bushEntryWitnessAngle;
+    [Tooltip("Optional shorter range for witnessing entry. Zero uses the enemy's current vision range.")]
+    [SerializeField, Min(0f)] private float bushEntryWitnessRange;
     [Tooltip("Seconds investigating within reach before forcing the witnessed player to hop out.")]
     [SerializeField, Min(0f)] private float bushForceOutDelay = 0.5f;
     private struct BushWitness
@@ -50,6 +52,8 @@ public partial class StealthEnemyAI
         public float SeenAt;
         public Vector2 EntryPosition;
         public float VisibleDuration;
+        public float SampledAt;
+        public bool Confirmed;
     }
     private readonly Dictionary<Transform, BushWitness> pendingBushEntries = new();
     private readonly Dictionary<Transform, BushWitness> witnessedBushes = new();
@@ -261,13 +265,15 @@ public partial class StealthEnemyAI
         pendingBushEntries.Remove(player);
         if (!isActiveAndEnabled || CurrentState == State.Incapacitated || !IsPursuing || bush == null ||
             trackedPlayer == null || (trackedPlayer != player && !trackedPlayer.IsChildOf(player)) ||
-            player.gameObject.scene != gameObject.scene ||
-            !HasClearBushEntryView(player, bush, player.position))
+            player.gameObject.scene != gameObject.scene)
             return;
+        // Keep observing the hop even if its first frame is briefly occluded or
+        // the guard is still turning. Actual clear sight is required to confirm it.
         pendingBushEntries[player] = new BushWitness
         {
             Player = player, Bush = bush, Position = bush.InvestigationPosition,
-            EntryPosition = player.position, SeenAt = Time.time
+            EntryPosition = player.position, SampledAt = Time.time, SeenAt = Time.time,
+            Confirmed = bushEntryConfirmationTime <= 0f && HasClearBushEntryView(player, bush, player.position)
         };
     }
 
@@ -276,12 +282,14 @@ public partial class StealthEnemyAI
         if (!isActiveAndEnabled || CurrentState == State.Incapacitated || player == null || bush == null ||
             trackedPlayer == null || (trackedPlayer != player && !trackedPlayer.IsChildOf(player)))
             return false;
-        // Deliberately exclude the 360-degree pursuit view and alerted peripheral
-        // cone. Judge the ground entrance, not the sprite's raised hop arc.
+        // Match actual alerted forward vision, without the inferred 360-degree
+        // pursuit view. Judge the ground entrance, not the sprite's raised hop arc.
         Vector2 delta = bush.InvestigationPosition - EyePosition;
-        float range = Mathf.Min(visionRange, bushEntryWitnessRange);
+        float range = bushEntryWitnessRange > 0f
+            ? Mathf.Min(EffectiveVisionRange, bushEntryWitnessRange) : EffectiveVisionRange;
         Vector2 look = facing == Vector2.zero ? DirectionVector(guardDirection) : facing;
-        float angle = Mathf.Min(visionAngle, bushEntryWitnessAngle);
+        float angle = bushEntryWitnessAngle > 0f
+            ? Mathf.Min(EffectiveVisionAngle, bushEntryWitnessAngle) : EffectiveVisionAngle;
         if (delta.sqrMagnitude > range * range || (entryPosition - EyePosition).sqrMagnitude > range * range ||
             (delta.sqrMagnitude > 0.001f && Vector2.Dot(look, delta.normalized) < Mathf.Cos(angle * 0.5f * Mathf.Deg2Rad)))
             return false;
@@ -295,10 +303,16 @@ public partial class StealthEnemyAI
     {
         if (player == null || !pendingBushEntries.TryGetValue(player, out var observation) || observation.Bush != bush)
             return;
-        float elapsed = Mathf.Max(0f, Time.time - observation.SeenAt);
-        observation.VisibleDuration = HasClearBushEntryView(player, bush, observation.EntryPosition)
-            ? observation.VisibleDuration + elapsed : 0f;
-        observation.SeenAt = Time.time;
+        float elapsed = Mathf.Max(0f, Time.time - observation.SampledAt);
+        observation.SampledAt = Time.time;
+        if (HasClearBushEntryView(player, bush, observation.EntryPosition))
+        {
+            observation.VisibleDuration += elapsed;
+            observation.SeenAt = Time.time;
+            observation.Confirmed |= observation.VisibleDuration >= bushEntryConfirmationTime;
+        }
+        else
+            observation.VisibleDuration = 0f;
         pendingBushEntries[player] = observation;
     }
 
@@ -306,8 +320,7 @@ public partial class StealthEnemyAI
     {
         if (player == null || !pendingBushEntries.TryGetValue(player, out var observation)) return;
         pendingBushEntries.Remove(player);
-        if (observation.Bush != bush || observation.VisibleDuration < bushEntryConfirmationTime ||
-            !HasClearBushEntryView(player, bush, observation.EntryPosition))
+        if (observation.Bush != bush || !observation.Confirmed)
             return;
         witnessedBushes[player] = observation;
         if (IsDiving || IsRetrievingFrog) return;

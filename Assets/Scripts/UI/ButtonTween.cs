@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-[DisallowMultipleComponent, RequireComponent(typeof(Button))]
+[DisallowMultipleComponent, RequireComponent(typeof(Selectable))]
 public class ButtonTween : MonoBehaviour,
     IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler,
     ISelectHandler, IDeselectHandler, ISubmitHandler
@@ -12,9 +12,13 @@ public class ButtonTween : MonoBehaviour,
     [SerializeField, Min(0f)] private float hoverScale = 1.08f;
     [SerializeField, Min(0f)] private float hoverDuration = 0.18f;
     [SerializeField] private Ease hoverEase = Ease.OutBack;
+    [SerializeField, Tooltip("Brief shape change when selected or hovered. One keeps the original shape.")]
+    private Vector2 selectionSquash = Vector2.one;
+    [SerializeField, Min(0f)] private float selectionSquashDuration = 0.06f;
 
     [Header("Click")]
     [SerializeField, Min(0f)] private float pressedScale = 0.9f;
+    [SerializeField] private Vector2 pressedShape = Vector2.one;
     [SerializeField, Min(0f)] private float pressDuration = 0.08f;
     [SerializeField, Min(0f)] private float releaseDuration = 0.2f;
     [SerializeField] private Ease pressEase = Ease.OutCubic;
@@ -28,7 +32,7 @@ public class ButtonTween : MonoBehaviour,
     [Header("Behavior")]
     [SerializeField] private bool useUnscaledTime = true;
 
-    private Button button;
+    private Selectable selectable;
     private RectTransform rectTransform;
     private Vector3 normalScale;
     private Quaternion normalRotation;
@@ -39,12 +43,13 @@ public class ButtonTween : MonoBehaviour,
     private int? pressingPointer;
     private bool wasInteractable;
 
-    private bool CanAnimate => isActiveAndEnabled && button.isActiveAndEnabled && button.IsInteractable();
+    private bool CanAnimate => isActiveAndEnabled && selectable.isActiveAndEnabled && selectable.IsInteractable();
     private Vector3 RestScale => normalScale * (isHovered || isSelected ? hoverScale : 1f);
+    private Vector3 PressedScale => ShapeScale(pressedShape) * pressedScale;
 
     private void Awake()
     {
-        button = GetComponent<Button>();
+        selectable = GetComponent<Selectable>();
         rectTransform = (RectTransform)transform;
         normalScale = rectTransform.localScale;
         normalRotation = rectTransform.localRotation;
@@ -54,7 +59,7 @@ public class ButtonTween : MonoBehaviour,
     {
         isSelected = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
         wasInteractable = CanAnimate;
-        if (isSelected) UpdateRestScale();
+        if (isSelected) AnimateSelection();
     }
 
     private void Update()
@@ -72,7 +77,7 @@ public class ButtonTween : MonoBehaviour,
     public void OnPointerEnter(PointerEventData eventData)
     {
         isHovered = true;
-        UpdateRestScale();
+        AnimateSelection();
     }
 
     public void OnPointerExit(PointerEventData eventData)
@@ -87,7 +92,7 @@ public class ButtonTween : MonoBehaviour,
             return;
 
         pressingPointer = eventData.pointerId;
-        AnimateScale(normalScale * pressedScale, pressDuration, pressEase);
+        AnimateScale(PressedScale, pressDuration, pressEase);
         Jolt();
     }
 
@@ -106,7 +111,7 @@ public class ButtonTween : MonoBehaviour,
     public void OnSelect(BaseEventData eventData)
     {
         isSelected = true;
-        UpdateRestScale();
+        AnimateSelection();
     }
 
     public void OnDeselect(BaseEventData eventData)
@@ -115,17 +120,39 @@ public class ButtonTween : MonoBehaviour,
         UpdateRestScale();
     }
 
-    public void OnSubmit(BaseEventData eventData)
+    public void OnSubmit(BaseEventData eventData) => PlayPressFeedback();
+
+    // Value rows call this when controller navigation changes a setting.
+    public void PlayPressFeedback()
     {
         if (!CanAnimate || pressingPointer.HasValue) return;
 
         scaleTween?.Kill();
         scaleTween = DOTween.Sequence()
-            .Append(rectTransform.DOScale(normalScale * pressedScale, pressDuration).SetEase(pressEase))
+            .Append(rectTransform.DOScale(PressedScale, pressDuration).SetEase(pressEase))
             .Append(rectTransform.DOScale(RestScale, releaseDuration).SetEase(releaseEase))
             .SetUpdate(useUnscaledTime)
             .SetRecyclable(false);
         Jolt();
+    }
+
+    private Vector3 ShapeScale(Vector2 shape) =>
+        Vector3.Scale(normalScale, new Vector3(shape.x, shape.y, 1f));
+
+    private void AnimateSelection()
+    {
+        if (!CanAnimate || pressingPointer.HasValue) return;
+        if (selectionSquash == Vector2.one)
+        {
+            UpdateRestScale();
+            return;
+        }
+        scaleTween?.Kill();
+        scaleTween = DOTween.Sequence()
+            .Append(rectTransform.DOScale(ShapeScale(selectionSquash), selectionSquashDuration).SetEase(Ease.OutQuad))
+            .Append(rectTransform.DOScale(RestScale, hoverDuration).SetEase(hoverEase))
+            .SetUpdate(useUnscaledTime)
+            .SetRecyclable(false);
     }
 
     private void UpdateRestScale()

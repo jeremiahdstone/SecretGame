@@ -1947,7 +1947,32 @@ public class StealthEnemyTests
     public IEnumerator SeeingBushEntryWithoutAnExistingPursuitLeavesPlayerHidden() =>
         BushEntryScenario(forceExit: false, pursueBeforeEntry: false);
 
-    private IEnumerator BushEntryScenario(bool forceExit, bool pursueBeforeEntry = true)
+    [UnityTest]
+    public IEnumerator PursuingGuardWitnessesBushEntryBeyondTheOldFourUnitLimit() =>
+        BushEntryScenario(forceExit: true, enemyOffset: Vector2.down * 3f);
+
+    [UnityTest]
+    public IEnumerator PursuingGuardWitnessesBushInsideItsAlertedForwardCone() =>
+        BushEntryScenario(forceExit: true, enemyOffset: Vector2.left * 3f,
+            enemyDirection: StealthEnemyAI.Direction.Right);
+
+    [UnityTest]
+    public IEnumerator GuardCanStartWitnessingAfterABlockedFirstEntryFrame() =>
+        BushEntryScenario(forceExit: true, occlusion: BushEntryOcclusion.BriefAtStart);
+
+    [UnityTest]
+    public IEnumerator ConfirmedBushEntryIsRememberedWhenSightBreaksBeforeLanding() =>
+        BushEntryScenario(forceExit: true, occlusion: BushEntryOcclusion.AfterConfirmation);
+
+    [UnityTest]
+    public IEnumerator BushEntryBlockedForTheWholeHopDoesNotRevealTheHidingPlace() =>
+        BushEntryScenario(forceExit: false, occlusion: BushEntryOcclusion.ThroughoutEntry);
+
+    private enum BushEntryOcclusion { None, BriefAtStart, AfterConfirmation, ThroughoutEntry }
+
+    private IEnumerator BushEntryScenario(bool forceExit, bool pursueBeforeEntry = true,
+        Vector2 enemyOffset = default, StealthEnemyAI.Direction enemyDirection = StealthEnemyAI.Direction.Up,
+        BushEntryOcclusion occlusion = BushEntryOcclusion.None)
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var pad = InputSystem.AddDevice<Gamepad>();
@@ -1961,11 +1986,13 @@ public class StealthEnemyTests
             player.GetComponent<Rigidbody2D>().position = player.transform.position;
             var bush = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bush.prefab"),
                 origin + Vector2.up * 3f, Quaternion.identity, root.transform).GetComponent<BushHideout>();
-            var enemy = MakeEnemy(origin);
+            var enemy = MakeEnemy(origin + enemyOffset, direction: enemyDirection);
             enemy.PlayerTarget = player.transform;
             var settings = new SerializedObject(enemy);
             settings.FindProperty("lostSightGracePeriod").floatValue = 2f;
             settings.FindProperty("bushForceOutDelay").floatValue = forceExit ? 0.15f : 10f;
+            if (occlusion != BushEntryOcclusion.None)
+                settings.FindProperty("chaseSpeed").floatValue = 0f;
             if (!pursueBeforeEntry)
             {
                 settings.FindProperty("nearDetectionTime").floatValue = 10f;
@@ -1986,18 +2013,33 @@ public class StealthEnemyTests
                 .First(control => control.device == pad);
             Assert.That(enemy.CanSee(player.transform), Is.True);
             Assert.That(unaware.CanSee(player.transform), Is.False);
+            GameObject entryOccluder = null;
+            if (occlusion == BushEntryOcclusion.BriefAtStart || occlusion == BushEntryOcclusion.ThroughoutEntry)
+                entryOccluder = MakeBushEntryOccluder(origin);
+            float entryStartedAt = Time.time;
             InputSystem.QueueDeltaStateEvent(interact, 1f);
             yield return Ticks(1);
             InputSystem.QueueDeltaStateEvent(interact, 0f);
             float deadline = Time.time + 3f;
             while (!BushHideout.IsHidden(player.transform) && Time.time < deadline)
+            {
+                float entryElapsed = Time.time - entryStartedAt;
+                if (occlusion == BushEntryOcclusion.BriefAtStart && entryOccluder != null && entryElapsed >= 0.06f)
+                {
+                    Object.Destroy(entryOccluder);
+                    entryOccluder = null;
+                }
+                if (occlusion == BushEntryOcclusion.AfterConfirmation && entryOccluder == null && entryElapsed >= 0.22f)
+                    entryOccluder = MakeBushEntryOccluder(origin);
                 yield return null;
+            }
             Assert.That(BushHideout.IsHidden(player.transform), Is.True);
-            if (!pursueBeforeEntry)
+            if (entryOccluder != null) Object.Destroy(entryOccluder);
+            if (!pursueBeforeEntry || occlusion == BushEntryOcclusion.ThroughoutEntry)
             {
                 yield return Ticks(75);
                 Assert.That(BushHideout.IsHidden(player.transform), Is.True,
-                    "A glimpse without an existing pursuit must not reveal the hiding place.");
+                    "An entry without a confirmed clear sighting during pursuit must not reveal the hiding place.");
                 Assert.That(enemy.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.InvestigatingBush));
                 yield break;
             }
@@ -2043,5 +2085,13 @@ public class StealthEnemyTests
             if (player != null) player.DeactivateInput();
             InputSystem.RemoveDevice(pad);
         }
+    }
+
+    private GameObject MakeBushEntryOccluder(Vector2 origin)
+    {
+        var wall = MakeObject("Temporary Bush Entry Occluder", origin + Vector2.up);
+        wall.AddComponent<BoxCollider2D>().size = new Vector2(2f, 0.15f);
+        Physics2D.SyncTransforms();
+        return wall;
     }
 }

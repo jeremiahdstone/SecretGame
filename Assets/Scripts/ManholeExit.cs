@@ -13,6 +13,7 @@ public sealed class ManholeExit : MonoBehaviour
     [SerializeField] private string hubScene = "Assets/Scenes/Hub.unity";
 
     private static readonly List<ManholeExit> Active = new List<ManholeExit>();
+    internal static IReadOnlyList<ManholeExit> ActiveExits => Active;
     private static readonly int JumpState = Animator.StringToHash("Base Layer.Jump");
     private static readonly int IdleState = Animator.StringToHash("Base Layer.Idle");
     private static ManholeExit exiting;

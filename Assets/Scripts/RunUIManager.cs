@@ -16,6 +16,7 @@ public sealed class RunUIManager : MonoBehaviour
     private RunData displayedRun;
     private int? displayedSeconds;
     private int? displayedMoney;
+    private int? displayedQuota;
     private long displayedDepositTime;
     private long displayedTackleTime;
     private long popupSeconds;
@@ -42,6 +43,7 @@ public sealed class RunUIManager : MonoBehaviour
         displayedRun = null;
         displayedSeconds = null;
         displayedMoney = null;
+        displayedQuota = null;
     }
 
     private void OnDisable() => StopFeedback();
@@ -52,6 +54,7 @@ public sealed class RunUIManager : MonoBehaviour
         var run = session != null ? session.CurrentRun : null;
         int seconds = Mathf.CeilToInt(Mathf.Max(0f, run?.remainingTime ?? 0f));
         int money = run?.MoneyEarned ?? GameSession.BankedMoney;
+        int? quota = run?.HasQuota == true ? run.Quota : (int?)null;
         long depositTime = run?.DepositTimeEarned ?? 0;
         long tackleTime = run?.TackleTimeLost ?? 0;
         bool runChanged = displayedRun != run;
@@ -64,8 +67,8 @@ public sealed class RunUIManager : MonoBehaviour
             displayedSeconds = seconds;
         }
 
-        if (moneyText != null && displayedMoney != money)
-            moneyText.text = "$" + money;
+        if (moneyText != null && (displayedMoney != money || displayedQuota != quota))
+            moneyText.text = quota.HasValue ? $"${money} / ${quota.Value}" : "$" + money;
 
         if (!runChanged && (depositTime != displayedDepositTime || tackleTime != displayedTackleTime))
         {
@@ -78,6 +81,7 @@ public sealed class RunUIManager : MonoBehaviour
 
         displayedRun = run;
         displayedMoney = money;
+        displayedQuota = quota;
         displayedDepositTime = depositTime;
         displayedTackleTime = tackleTime;
     }

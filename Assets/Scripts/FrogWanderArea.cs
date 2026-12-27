@@ -22,6 +22,18 @@ public class FrogWanderArea : MonoBehaviour
 
     public FrogRarity Rarity => rarity;
     private int? spawnSeed;
+    private static readonly List<FrogWanderArea> activeAreas = new List<FrogWanderArea>();
+    internal static IReadOnlyList<FrogWanderArea> ActiveAreas => activeAreas;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAreas() => activeAreas.Clear();
+
+    private void OnEnable()
+    {
+        if (!activeAreas.Contains(this)) activeAreas.Add(this);
+    }
+
+    private void OnDisable() => activeAreas.Remove(this);
 
     internal void Configure(FrogRarity tier, FrogData[] pool, Vector2 dimensions, int seed)
     {

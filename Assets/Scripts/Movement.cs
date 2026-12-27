@@ -112,7 +112,7 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (IsHitReacting || FadeHandler.IsTransitioning)
+        if (IsHitReacting || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay)
         {
             MoveInput = Vector2.zero;
             IsSprinting = false;
@@ -164,7 +164,7 @@ public class Movement : MonoBehaviour
     // the action and paired devices; reading it never enables or remaps bindings.
     internal Vector2 ReadMoveInput()
     {
-        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices) return Vector2.zero;
+        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || GameMenu.BlocksGameplay) return Vector2.zero;
         var action = moveAction ?? playerInput.actions?.FindAction("Player/Move");
         Vector2 value = action != null ? Vector2.ClampMagnitude(action.ReadValue<Vector2>(), 1f) : Vector2.zero;
         return value.sqrMagnitude > movementDeadzone * movementDeadzone ? value : Vector2.zero;
@@ -309,7 +309,7 @@ public class Movement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (FadeHandler.IsTransitioning)
+        if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay)
         {
             body.linearVelocity = Vector2.zero;
             return;

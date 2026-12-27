@@ -56,10 +56,14 @@ Select an enemy and tune **Stealth Enemy AI** in the Inspector:
   beside it. Bushes squash and stretch on entry and exit. Hidden players and
   their carried frogs are invisible, cannot move or attack, and cannot be seen
   by enemies. A guard already pursuing that player must clearly watch the entry
-  to remember the hiding place. **Bush Entry Confirmation Time** (0.15 seconds),
-  **Bush Entry Witness Angle** (75 degrees), and **Bush Entry Witness Range**
-  (4 units) make brief peripheral glimpses forgiving. The normal 360-degree
-  pursuit perception does not reveal bush entry, and blocked entrances stay hidden.
+  to remember the hiding place. **Bush Entry Confirmation Time** (0.15 seconds)
+  requires a clear stretch of the hop; a confirmed sighting stays remembered if
+  the player slips out of view before landing. The guard can begin observing
+  after the first frame of entry. **Bush Entry Witness Angle** and
+  **Bush Entry Witness Range** default to zero, using the guard's current alerted
+  forward vision. Positive values optionally narrow that cone or shorten its range.
+  The normal 360-degree pursuit perception does not reveal bush entry, and
+  entrances blocked throughout the hop stay hidden.
   Confirmed witnesses approach in **InvestigatingBush** state and force that
   particular player to hop out after **Bush Force Out Delay** (0.5 seconds)
   within reach. Exiting immediately restores full aggression for that guard,

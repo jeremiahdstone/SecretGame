@@ -288,8 +288,8 @@ MonoBehaviour:
   aggroFrogReturnSpeed: 4
   bushInvestigationDistance: 1.2
   bushEntryConfirmationTime: 0.15
-  bushEntryWitnessAngle: 75
-  bushEntryWitnessRange: 4
+  bushEntryWitnessAngle: 0
+  bushEntryWitnessRange: 0
   bushForceOutDelay: 0.5
   incapacitationDuration: 60
   recoverySearchDuration: 8
