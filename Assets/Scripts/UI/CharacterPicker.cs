@@ -80,7 +80,7 @@ public sealed class CharacterPicker : MonoBehaviour
     private void OnJoin(InputAction.CallbackContext context)
     {
         var device = context.control.device;
-        if (FadeHandler.IsTransitioning || manager.playerCount >= manager.maxPlayerCount ||
+        if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay || manager.playerCount >= manager.maxPlayerCount ||
             PlayerInput.FindFirstPairedToDevice(device) != null || waiting.Contains(device) ||
             (devices != null && System.Array.IndexOf(devices, device) >= 0))
             return;

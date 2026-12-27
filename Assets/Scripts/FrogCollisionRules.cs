@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Characters pass through frogs and enemies while preserving wall collisions.</summary>
+/// <summary>Players pass through enemies; enemies collide with one another. All characters pass through frogs.</summary>
 public static class FrogCollisionRules
 {
     private static readonly HashSet<Collider2D> characters = new HashSet<Collider2D>();
@@ -29,7 +29,7 @@ public static class FrogCollisionRules
                 enemies.Add(collider);
                 foreach (var other in characters)
                     if (other != collider)
-                        Ignore(collider, other);
+                        SetIgnored(collider, other, !enemies.Contains(other));
             }
             else
                 foreach (var enemy in enemies)
@@ -73,9 +73,12 @@ public static class FrogCollisionRules
         (frogs.Contains(collider) || collider.GetComponentInParent<FrogWander>() != null);
 
     private static void Ignore(Collider2D character, Collider2D frog)
+        => SetIgnored(character, frog, true);
+
+    private static void SetIgnored(Collider2D character, Collider2D frog, bool ignored)
     {
         if (character != null && frog != null && character.enabled && frog.enabled &&
             character.gameObject.activeInHierarchy && frog.gameObject.activeInHierarchy)
-            Physics2D.IgnoreCollision(character, frog, true);
+            Physics2D.IgnoreCollision(character, frog, ignored);
     }
 }

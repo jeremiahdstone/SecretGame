@@ -73,6 +73,13 @@ public class FrogWander : MonoBehaviour
     public bool IsCarryAnimating => carryMotion != CarryMotion.None;
     public bool IsDropping => carryMotion == CarryMotion.Drop;
     public Vector2 DropPosition => dropTarget;
+    public Transform LastPlayerDropper { get; private set; }
+    public float LastPlayerDropTime { get; private set; } = -1f;
+
+    internal bool WasRecentlyDroppedBy(Transform player, float memory) =>
+        player != null && LastPlayerDropper != null && LastPlayerDropTime >= 0f &&
+        Time.time - LastPlayerDropTime <= memory &&
+        (player == LastPlayerDropper || player.IsChildOf(LastPlayerDropper));
     public Vector3 StackSupportPosition => anchorPoint != null ? anchorPoint.position :
         sprite != null ? new Vector3(sprite.bounds.center.x, sprite.bounds.max.y, transform.position.z) : transform.position;
     public Vector3 PickupPromptPosition => anchorPoint != null && visual != null
@@ -106,6 +113,8 @@ public class FrogWander : MonoBehaviour
             reservationOwner = owner;
         if (anchor == null || !TryReserve(owner))
             return false;
+        LastPlayerDropper = null;
+        LastPlayerDropTime = -1f;
         carriedExtents = groundCollider.bounds.extents;
         carriedColliderOffset = (Vector2)groundCollider.bounds.center - body.position;
         groundZ = transform.position.z;
@@ -143,6 +152,8 @@ public class FrogWander : MonoBehaviour
     {
         if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Deposit)
             return false;
+        LastPlayerDropper = owner is PlayerFrogCarry player ? player.transform : null;
+        LastPlayerDropTime = LastPlayerDropper != null ? Time.time : -1f;
         transform.rotation = rotationBeforeCarry;
         if (animate)
         {

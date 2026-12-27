@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 public sealed class HubPlaySign : MonoBehaviour
 {
     [SerializeField, Tooltip("Project path of a level enabled in the build scene list.")]
-    private string levelScene = "Assets/Scenes/SampleScene.unity";
+    private string levelScene = ProceduralLevel.ScenePath;
+    [SerializeField] private GameMenu gameMenu;
     [SerializeField, Min(0.1f)] private float interactionRange = 0.9f;
 
     private static HubPlaySign activeSign;
@@ -32,7 +33,7 @@ public sealed class HubPlaySign : MonoBehaviour
     {
         var sign = activeSign;
         if (sign == null || sign.bounce != null || sign.gameObject.scene != player.gameObject.scene ||
-            FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter)
+            FadeHandler.IsTransitioning || GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter)
             return null;
 
         Vector2 target = sign.interactionCollider.ClosestPoint(origin);
@@ -41,21 +42,26 @@ public sealed class HubPlaySign : MonoBehaviour
             ? sign : null;
     }
 
-    internal void StartLevel()
+    internal void Interact(PlayerInput player) => gameMenu.Open(player, this);
+
+    internal void StartLevel(GameSettings settings)
     {
         if (bounce != null || FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return;
+        var selected = settings.Copy();
         bounce = DOTween.Sequence()
             .Append(transform.DOScale(Vector3.Scale(restScale, new Vector3(1.12f, 0.87f, 1f)), 0.06f))
             .Append(transform.DOScale(Vector3.Scale(restScale, new Vector3(0.96f, 1.08f, 1f)), 0.08f))
             .Append(transform.DOScale(restScale, 0.09f).SetEase(Ease.OutCubic))
             .OnComplete(() =>
             {
-                if (!LocalMultiplayer.IsChoosingCharacter)
-                    LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene, () =>
-                    {
-                        if (GameSession.instance != null)
-                            GameSession.instance.BeginLevelRun();
-                    });
+                if (LocalMultiplayer.IsChoosingCharacter) return;
+                bool loading = LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene, () =>
+                {
+                    if (GameSession.instance != null)
+                        GameSession.instance.BeginLevelRun(selected);
+                });
+                if (loading && levelScene == ProceduralLevel.ScenePath)
+                    ProceduralLevel.SelectNextPreset(selected.preset, selected.mapSize);
             })
             .OnKill(() => bounce = null);
     }

@@ -15,6 +15,8 @@ public class GameSession : MonoBehaviour
     private float initialRunDuration;
     [SerializeField, Min(0), Tooltip("Seconds added when a frog lands in the mailbox.")]
     private int secondsPerFrog = 5;
+    [SerializeField, Min(0), Tooltip("Seconds removed on each enemy tackle. Set to zero to disable the time penalty.")]
+    private int tackleTimePenalty = 5;
 
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
@@ -25,6 +27,8 @@ public class GameSession : MonoBehaviour
     public static GameSession instance { get; private set; }
     public static event Action ForestMaterialsChanged;
     public RunData CurrentRun { get; private set; }
+    public GameSettings MenuSettings { get; private set; }
+    public RunResult LastRunResult { get; private set; }
     public static int BankedMoney => PlayerPrefs.GetInt(BankedMoneyKey);
 
     internal static bool TryGetCollectedFrogSize(FrogData data, out FrogSize size)
@@ -53,6 +57,8 @@ public class GameSession : MonoBehaviour
     }
     private bool timeoutRequested;
     private bool timedRun;
+    private int activeTackleTimePenalty;
+    private Scene runScene;
     public Material ForestMaterial => CurrentRun == null ? forestMaterial : CurrentRun.forestMaterial;
     public Material DarkForestMaterial => CurrentRun == null ? darkForestMaterial : CurrentRun.darkForestMaterial;
 
@@ -89,13 +95,17 @@ public class GameSession : MonoBehaviour
         }
 
         instance = this;
+        var startingScene = gameObject.scene;
         DontDestroyOnLoad(gameObject);
         if (hubMode) ForestMaterialsChanged?.Invoke();
-        else BeginRun(initialRunDuration);
+        else BeginRun(initialRunDuration, secondsPerFrog, tackleTimePenalty, 75, startingScene);
     }
 
     private void Update()
     {
+        // All habitat Start methods run before Update, so species and sell values
+        // are final here. Freeze the total before players can deposit any frogs.
+        InitializeRunQuota();
         if (CurrentRun == null || FadeHandler.IsTransitioning || timeoutRequested)
             return;
 
@@ -103,7 +113,7 @@ public class GameSession : MonoBehaviour
         if (CurrentRun.remainingTime == 0f && timedRun)
         {
             timeoutRequested = true;
-            TryReturnToHub(DefaultHubScene);
+            if (!TryReturnToHub(DefaultHubScene)) timeoutRequested = false;
         }
     }
 
@@ -111,7 +121,11 @@ public class GameSession : MonoBehaviour
     {
         var run = CurrentRun;
         if (run == null) return false;
-        if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, SceneManager.GetActiveScene(), () => CompleteRun(run)))
+        InitializeRunQuota();
+        // Pending mailbox throws still earn money, but their time bonus cannot undo
+        // a deadline that already triggered the return to the hub.
+        bool timedOut = timeoutRequested || (timedRun && run.remainingTime <= 0f);
+        if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, SceneManager.GetActiveScene(), () => CompleteRun(run, timedOut)))
             return false;
 
         // A frog already thrown before the exit or timeout still counts, even if its
@@ -121,17 +135,18 @@ public class GameSession : MonoBehaviour
         return true;
     }
 
-    private static void BankRun(RunData run)
+    private void BankRun(RunData run, bool timedOut)
     {
-        if (!run.TryBank()) return;
-        int balance = (int)Math.Min(int.MaxValue, (long)BankedMoney + run.MoneyEarned);
+        if (!run.TryBank(timedOut)) return;
+        LastRunResult = run.Result;
+        int balance = (int)Math.Min(int.MaxValue, (long)BankedMoney + run.Result.FinalEarnings);
         PlayerPrefs.SetInt(BankedMoneyKey, balance);
         PlayerPrefs.Save();
     }
 
-    private void CompleteRun(RunData run)
+    private void CompleteRun(RunData run, bool timedOut)
     {
-        BankRun(run);
+        BankRun(run, timedOut);
         if (CurrentRun != run) return;
         CurrentRun = null;
         timeoutRequested = false;
@@ -139,18 +154,42 @@ public class GameSession : MonoBehaviour
         ForestMaterialsChanged?.Invoke();
     }
 
-    internal void BeginLevelRun()
+    internal void RememberMenuSettings(GameSettings settings) => MenuSettings = settings.Copy();
+
+    internal void BeginLevelRun(GameSettings settings)
     {
         if (CurrentRun == null)
-            BeginRun(initialRunDuration);
+            BeginRun(settings.durationSeconds, settings.secondsPerFrog, settings.tackleTimePenalty,
+                settings.quotaPercent, SceneManager.GetActiveScene());
     }
 
-    public void BeginRun(float duration)
+    public void BeginRun(float duration) =>
+        BeginRun(duration, secondsPerFrog, tackleTimePenalty, 75, SceneManager.GetActiveScene());
+
+    private void BeginRun(float duration, int frogBonus, int tacklePenalty, int quotaPercent, Scene scene)
     {
         timeoutRequested = false;
         timedRun = duration > 0f;
-        CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, secondsPerFrog);
+        activeTackleTimePenalty = Mathf.Max(0, tacklePenalty);
+        runScene = scene;
+        CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, frogBonus, quotaPercent);
         ForestMaterialsChanged?.Invoke();
+    }
+
+    private void InitializeRunQuota()
+    {
+        if (CurrentRun == null || CurrentRun.QuotaInitialized || !runScene.IsValid() || !runScene.isLoaded) return;
+        long total = 0;
+        foreach (var wanderer in FrogWander.ActiveFrogs)
+            if (wanderer != null && wanderer.gameObject.scene == runScene && wanderer.TryGetComponent<Frog>(out var frog))
+                total = Math.Min(int.MaxValue, total + frog.SellValue);
+        CurrentRun.InitializeQuota((int)total);
+    }
+
+    internal void RecordTackle()
+    {
+        if (CurrentRun == null || FadeHandler.IsTransitioning || timeoutRequested) return;
+        CurrentRun.RecordTackle(timedRun ? activeTackleTimePenalty : 0);
     }
 
     public void SetForestMaterials(Material forest, Material darkForest)

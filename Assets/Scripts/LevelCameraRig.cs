@@ -39,6 +39,17 @@ public sealed class LevelCameraRig : MonoBehaviour
     private int primaryPromptLayer;
     private int secondaryPromptLayer;
 
+    internal Canvas SharedHud => sharedHud;
+
+    internal bool TryGetPlayerView(int index, out Camera output, out PlayerInput owner)
+    {
+        var view = index == 0 ? primary : index == 1 ? secondary : null;
+        output = view?.Output;
+        owner = view?.Owner;
+        return isActiveAndEnabled && output != null && output.isActiveAndEnabled &&
+            owner != null && owner.isActiveAndEnabled;
+    }
+
     private sealed class View
     {
         internal Camera Output;
@@ -117,14 +128,14 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     private void Update()
     {
-        if (FadeHandler.IsTransitioning) return;
+        if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay) return;
         UpdateZoom(primary);
         UpdateZoom(secondary);
     }
 
     private void UpdateZoom(View view)
     {
-        if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices)
+        if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices || PlayerMapOverlay.BlocksGameplay(view.Owner))
             return;
 
         float zoomIn = view.ZoomIn?.ReadValue<float>() ?? 0f;

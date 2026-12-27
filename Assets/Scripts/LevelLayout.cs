@@ -16,6 +16,13 @@ public sealed class LevelLayout : MonoBehaviour
     internal IReadOnlyList<Vector2> PlayerSpawns => playerSpawns;
     private bool prepared;
 
+    internal void SetGeneratedLayout(Vector2 origin, Vector2 dimensions, Vector2[] spawns)
+    {
+        center = origin;
+        size = dimensions;
+        playerSpawns = spawns;
+    }
+
     internal bool Prepare(GameObject playerPrefab, int playerLimit)
     {
         if (prepared) return true;
@@ -32,6 +39,9 @@ public sealed class LevelLayout : MonoBehaviour
 
         foreach (var root in gameObject.scene.GetRootGameObjects())
         {
+            // Runtime bridge painting must cut the water before the first navigation scan.
+            foreach (var cutout in root.GetComponentsInChildren<BridgeWaterCutout>())
+                if (cutout.isActiveAndEnabled) cutout.RebuildCutout();
             foreach (var tileCollider in root.GetComponentsInChildren<TilemapCollider2D>())
                 if (tileCollider.hasTilemapChanges) tileCollider.ProcessTilemapChanges();
             foreach (var composite in root.GetComponentsInChildren<CompositeCollider2D>())
@@ -59,6 +69,21 @@ public sealed class LevelLayout : MonoBehaviour
 
             Debug.LogError($"Player spawn {i + 1} has no nearby path to the starting area.", this);
             return false;
+        }
+        if (TryGetComponent<ProceduralLevel>(out var level))
+        {
+            level.RoutesConnected = true;
+            foreach (var position in level.Checkpoints)
+            {
+                var nearest = navigation.GetNearest(position, constraint);
+                if (nearest.node == null || Vector2.Distance(nearest.position, position) > .6f ||
+                    !PathUtilities.IsPathPossible(firstSpawn.node, nearest.node))
+                {
+                    level.RoutesConnected = false;
+                    Debug.LogWarning($"Unreachable route at {position} in {level.Preset}, seed {level.Seed}.", this);
+                    break;
+                }
+            }
         }
         prepared = true;
         return true;

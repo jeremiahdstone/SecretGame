@@ -9,17 +9,30 @@ public class TreeFoliageFade : MonoBehaviour
     [SerializeField] private SpriteRenderer foliage;
     [Tooltip("Also fade for enemies behind the foliage. Players are always checked.")]
     [SerializeField] private bool checkEnemies;
-    [Tooltip("Fraction of the foliage's normal opacity while a checked character is behind it.")]
+    [Tooltip("Fraction of normal opacity behind one character. Divided by the number of canopies covering the same player.")]
     [SerializeField, Range(0f, 1f)] private float fadedOpacity = 0.85f;
     [SerializeField, Min(0f)] private float fadeDuration = 0.2f;
 
     private float originalAlpha;
-    private float fadeAmount;
+    private float opacity = 1f;
+    private float targetOpacity = 1f;
+    private float previousTargetOpacity = 1f;
+    private float fadeStartOpacity = 1f;
+    private float fadeElapsed;
     private bool warnedAboutTexture;
     private static readonly Dictionary<Texture2D, Color32[]> pixelCache = new Dictionary<Texture2D, Color32[]>();
+    private static readonly List<TreeFoliageFade> activeTrees = new List<TreeFoliageFade>();
+    private static readonly List<TreeFoliageFade> coveringTrees = new List<TreeFoliageFade>();
+    private static int lastEvaluationFrame = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetPixelCache() => pixelCache.Clear();
+    private static void ResetPixelCache()
+    {
+        pixelCache.Clear();
+        activeTrees.Clear();
+        coveringTrees.Clear();
+        lastEvaluationFrame = -1;
+    }
 
     private void OnEnable()
     {
@@ -31,45 +44,88 @@ public class TreeFoliageFade : MonoBehaviour
         }
         if (foliage != null)
             originalAlpha = foliage.color.a;
-        fadeAmount = 0f;
+        opacity = targetOpacity = previousTargetOpacity = fadeStartOpacity = 1f;
+        fadeElapsed = 0f;
+        if (!activeTrees.Contains(this)) activeTrees.Add(this);
+        lastEvaluationFrame = -1;
     }
 
     private void LateUpdate()
     {
-        if (foliage == null)
-            return;
-        float targetFade = IsCharacterBehindFoliage() ? 1f : 0f;
-        fadeAmount = fadeDuration > 0f
-            ? Mathf.MoveTowards(fadeAmount, targetFade, Time.deltaTime / fadeDuration)
-            : targetFade;
+        if (foliage == null || !foliage.isVisible) return;
+        if (lastEvaluationFrame != Time.frameCount)
+        {
+            RefreshOpacityTargets();
+            lastEvaluationFrame = Time.frameCount;
+        }
+        ApplyOpacity(Time.deltaTime);
+    }
+
+    private void ApplyOpacity(float deltaTime)
+    {
+        // Start from the current alpha when the overlap count changes, so entering
+        // or leaving a second canopy never causes an abrupt opacity jump.
+        if (targetOpacity != previousTargetOpacity)
+        {
+            fadeStartOpacity = opacity;
+            fadeElapsed = 0f;
+            previousTargetOpacity = targetOpacity;
+        }
+        fadeElapsed += deltaTime;
+        opacity = fadeDuration > 0f
+            ? Mathf.Lerp(fadeStartOpacity, targetOpacity, fadeElapsed / fadeDuration)
+            : targetOpacity;
         Color color = foliage.color;
-        color.a = originalAlpha * Mathf.Lerp(1f, fadedOpacity, fadeAmount);
+        color.a = originalAlpha * opacity;
         foliage.color = color;
     }
 
-    private bool IsCharacterBehindFoliage()
+    private static void RefreshOpacityTargets()
     {
-        Bounds canopy = foliage.bounds;
+        bool checkAnyEnemies = false;
+        foreach (var tree in activeTrees)
+        {
+            tree.targetOpacity = 1f;
+            checkAnyEnemies |= tree.checkEnemies;
+        }
         foreach (var player in PlayerInput.all)
-            if (IsCharacterBehindFoliage(player, canopy))
-                return true;
-        if (checkEnemies)
+            FadeForCharacter(player, false);
+        if (checkAnyEnemies)
             foreach (var enemy in StealthEnemyAI.ActiveEnemies)
-                if (IsCharacterBehindFoliage(enemy, canopy))
-                    return true;
-        return false;
+                FadeForCharacter(enemy, true);
     }
 
-    private bool IsCharacterBehindFoliage(Behaviour character, Bounds canopy)
+    private static void FadeForCharacter(Behaviour character, bool isEnemy)
     {
-        if (character == null || !character.isActiveAndEnabled ||
-            character.transform.position.y <= transform.position.y)
-            return false;
+        if (character == null || !character.isActiveAndEnabled) return;
         // Use the character sprite, excluding carried frogs, reactions, and button prompts.
         var characterSprite = character.GetComponent<SpriteRenderer>();
         if (characterSprite == null || characterSprite.sprite == null)
-            return false;
+            return;
         Bounds bounds = characterSprite.bounds;
+        Vector3 position = character.transform.position;
+        coveringTrees.Clear();
+        foreach (var tree in activeTrees)
+        {
+            var renderer = tree.foliage;
+            if ((isEnemy && !tree.checkEnemies) || renderer == null || !renderer.enabled ||
+                !renderer.gameObject.activeInHierarchy || renderer.forceRenderingOff)
+                continue;
+            if (tree.CoversCharacter(position, bounds))
+                coveringTrees.Add(tree);
+        }
+        // Count only canopies actually covering this character, rather than all
+        // trees that touch each other elsewhere. Use the clearest result if a
+        // shared canopy covers multiple players with different overlap counts.
+        int divisor = isEnemy ? 1 : coveringTrees.Count;
+        foreach (var tree in coveringTrees)
+            tree.targetOpacity = Mathf.Min(tree.targetOpacity, tree.fadedOpacity / divisor);
+    }
+
+    private bool CoversCharacter(Vector3 position, Bounds bounds)
+    {
+        if (position.y <= transform.position.y) return false;
+        Bounds canopy = foliage.bounds;
         // Check XY only: sprite Z offsets must not prevent an otherwise visible overlap.
         return bounds.max.x >= canopy.min.x && bounds.min.x <= canopy.max.x &&
             bounds.max.y >= canopy.min.y && bounds.min.y <= canopy.max.y &&
@@ -150,6 +206,8 @@ public class TreeFoliageFade : MonoBehaviour
 
     private void OnDisable()
     {
+        activeTrees.Remove(this);
+        lastEvaluationFrame = -1;
         if (foliage == null)
             return;
         Color color = foliage.color;

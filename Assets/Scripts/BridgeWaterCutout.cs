@@ -37,7 +37,7 @@ public sealed class BridgeWaterCutout : MonoBehaviour
         if (dirty) RebuildCutout();
     }
 
-    private void RebuildCutout()
+    internal void RebuildCutout()
     {
         dirty = false;
         paintedCells.Clear();

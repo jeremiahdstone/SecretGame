@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
@@ -98,6 +100,32 @@ public class HubTransitionTests
             var interact = first.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
                 .First(control => control.device == keyboard);
             SendButton(keyboard, interact, 1f);
+            yield return null;
+            yield return null;
+            SendButton(keyboard, interact, 0f);
+            var menu = Object.FindFirstObjectByType<GameMenu>();
+            Assert.That(menu, Is.Not.Null);
+            float menuDeadline = Time.realtimeSinceStartup + 3f;
+            while (EventSystem.current.currentSelectedGameObject == null && Time.realtimeSinceStartup < menuDeadline)
+                yield return null;
+            Assert.That(GameMenu.IsOpen, Is.True, "Interacting with the sign opens the settings first.");
+            Assert.That(GameSession.instance.CurrentRun, Is.Null);
+            Assert.That(FadeHandler.IsTransitioning, Is.False);
+            menu.Adjust(GameMenuOption.Time, 1);
+            menu.Adjust(GameMenuOption.Quota, 1);
+            menu.Adjust(GameMenuOption.MapSize, -1);
+            menu.Adjust(GameMenuOption.Preset, 1);
+            menu.Adjust(GameMenuOption.Preset, 1);
+            menu.Adjust(GameMenuOption.FrogBonus, 1);
+            menu.Adjust(GameMenuOption.FrogBonus, 1);
+            menu.Adjust(GameMenuOption.TacklePenalty, 1);
+            menu.Adjust(GameMenuOption.TacklePenalty, 1);
+            menu.Adjust(GameMenuOption.TacklePenalty, 1);
+            var start = menu.GetComponentsInChildren<Button>(true).Single(button => button.name == "Start Game");
+            EventSystem.current.SetSelectedGameObject(start.gameObject);
+            var submit = first.actions.FindAction("UI/Submit").controls.OfType<ButtonControl>()
+                .First(control => control.device == keyboard);
+            SendButton(keyboard, submit, 1f);
             float deadline = Time.realtimeSinceStartup + 5f;
             Vector3 signRestScale = sign.transform.localScale;
             bool signBounced = false;
@@ -117,7 +145,7 @@ public class HubTransitionTests
             float previousAlpha = 1f;
             while (FadeHandler.IsTransitioning && Time.realtimeSinceStartup < deadline)
             {
-                if (SceneManager.GetActiveScene().name == "SampleScene")
+                if (SceneManager.GetActiveScene().path == ProceduralLevel.ScenePath)
                 {
                     Assert.That(screen.enabled, Is.True);
                     float alpha = overlay.alpha;
@@ -130,14 +158,29 @@ public class HubTransitionTests
                 yield return null;
             }
 
-            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("SampleScene"));
+            Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(ProceduralLevel.ScenePath));
+            Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().Preset, Is.EqualTo(LevelPreset.BriarKeep));
+            Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().MapSize, Is.EqualTo(LevelSize.Small));
             Assert.That(sawLevelUnderBlack, Is.True);
             Assert.That(fadeInSteps, Is.GreaterThanOrEqualTo(5));
             Assert.That(FadeHandler.IsTransitioning, Is.False);
             Assert.That(FadeHandler.Instance, Is.SameAs(handler));
             Assert.That(overlay.alpha, Is.Zero);
             Assert.That(GameSession.instance, Is.SameAs(hubSession));
-            Assert.That(GameSession.instance.CurrentRun.remainingTime, Is.GreaterThan(295f));
+            Assert.That(GameSession.instance.CurrentRun.remainingTime, Is.GreaterThan(325f));
+            var run = GameSession.instance.CurrentRun;
+            int levelValue = FrogWander.ActiveFrogs.Where(frog => frog.gameObject.scene == SceneManager.GetActiveScene())
+                .Sum(frog => frog.GetComponent<Frog>().SellValue);
+            Assert.That(run.QuotaPercent, Is.EqualTo(80));
+            Assert.That(run.AvailableFrogValue, Is.EqualTo(levelValue), "Use the final randomized species and actual frog sizes.");
+            Assert.That(run.Quota, Is.EqualTo(RunResult.CalculateQuota(levelValue, 80)));
+            var deposited = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"));
+            run.RecordDeposit(deposited.GetComponent<Frog>());
+            Assert.That(run.DepositTimeEarned, Is.EqualTo(7));
+            GameSession.instance.SendMessage("RecordTackle");
+            Assert.That(run.TackleTimeLost, Is.EqualTo(8));
+            Assert.That(run.AvailableFrogValue, Is.EqualTo(levelValue), "Deposits and later spawns must not move the quota.");
+            Object.Destroy(deposited);
             Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(keyboard), Is.True);
             Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).devices.Contains(mouse), Is.True);
             Assert.That(PlayerInput.GetPlayerByIndex(secondIndex).devices.Contains(secondPad), Is.True);
@@ -162,6 +205,8 @@ public class HubTransitionTests
         {
             var load = SceneManager.LoadSceneAsync("SampleScene");
             while (!load.isDone) yield return null;
+
+            GameSession.instance.BeginRun(300f);
 
             var exit = Object.FindFirstObjectByType<ManholeExit>();
             Assert.That(exit, Is.Not.Null);
@@ -224,6 +269,8 @@ public class HubTransitionTests
             Assert.That(jumpClipPlayed, Is.True);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Hub"));
             Assert.That(GameSession.instance.CurrentRun, Is.Null);
+            Assert.That(GameSession.instance.LastRunResult.TimedOut, Is.False);
+            Assert.That(GameSession.instance.LastRunResult.TimePenaltyPercent, Is.Zero);
             Assert.That(PlayerInput.GetPlayerByIndex(playerIndex).devices.Contains(pad), Is.True);
         }
         finally
@@ -440,6 +487,79 @@ public class HubTransitionTests
     }
 
     [UnityTest]
+    public IEnumerator MapSizesChangePlayableAreaAcrossPresets()
+    {
+        foreach (LevelPreset preset in System.Enum.GetValues(typeof(LevelPreset)))
+        {
+            float previousArea = 0;
+            foreach (var size in new[] { LevelSize.Small, LevelSize.Medium, LevelSize.Large })
+            {
+                ProceduralLevel.SelectNextPreset(preset, size);
+                yield return SceneManager.LoadSceneAsync(ProceduralLevel.ScenePath);
+                yield return null;
+                var level = Object.FindFirstObjectByType<ProceduralLevel>();
+                Assert.That(level.MapSize, Is.EqualTo(size));
+                Assert.That(level.RoutesConnected, Is.True, $"{preset} {size}, seed {level.Seed}");
+                var bounds = level.GetComponent<LevelLayout>().WorldBounds;
+                float area = bounds.size.x * bounds.size.y;
+                Assert.That(area, Is.GreaterThan(previousArea));
+                previousArea = area;
+            }
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator GeneratedRunsHaveConnectedHabitatsAndOpenCrossings()
+    {
+        foreach (var (preset, habitats, posts, exits, crossings, frogs) in new[]
+        {
+            (LevelPreset.Riverbend, 3, 2, 2, 2, 9),
+            (LevelPreset.WillowMarsh, 5, 3, 3, 3, 20),
+            (LevelPreset.BriarKeep, 3, 2, 1, 2, 9)
+        })
+        {
+            ProceduralLevel.SelectNextPreset(preset);
+            yield return SceneManager.LoadSceneAsync(ProceduralLevel.ScenePath);
+            yield return null;
+            var level = Object.FindFirstObjectByType<ProceduralLevel>();
+            Assert.That(level.Preset, Is.EqualTo(preset));
+            Assert.That(level.RoutesConnected, Is.True, $"{preset}, seed {level.Seed}");
+            var areas = Object.FindObjectsByType<FrogWanderArea>(FindObjectsSortMode.None);
+            Assert.That(areas.Length, Is.EqualTo(habitats));
+            Assert.That(areas.Select(a => a.Bounds.size).Distinct().Count(), Is.GreaterThan(1));
+            Assert.That(StealthEnemyAI.ActiveEnemies.Count, Is.GreaterThanOrEqualTo(habitats * 2 + crossings));
+            foreach (var area in areas)
+            {
+                Assert.That(area.Bounds.size.x, Is.InRange(3f, 5f));
+                Assert.That(area.Bounds.size.y, Is.InRange(3f, 5f));
+                var hits = Physics2D.OverlapBoxAll(area.Bounds.center, area.Bounds.size, 0f);
+                Assert.That(hits.Any(c => c is CompositeCollider2D), Is.False, $"Blocked clearing in {level.Seed}");
+            }
+            Assert.That(Object.FindObjectsByType<Mailbox>(FindObjectsSortMode.None).Length, Is.EqualTo(posts));
+            Assert.That(Object.FindObjectsByType<ManholeExit>(FindObjectsSortMode.None).Length, Is.EqualTo(exits));
+            Assert.That(FrogWander.ActiveFrogs.Count, Is.EqualTo(frogs));
+            Assert.That(FrogWander.ActiveFrogs.All(f => f.WanderArea.Contains(f.transform.position)), Is.True);
+            var deck = GameObject.Find("Bridges").GetComponent<Tilemap>();
+            Assert.That(deck.GetComponent<ForestMaterialBinding>(), Is.Not.Null);
+            Assert.That(deck.GetComponent<TilemapRenderer>().sharedMaterial, Is.SameAs(GameSession.instance.ForestMaterial));
+            var rails = deck.GetComponent<TilemapCollider2D>();
+            var pond = deck.GetComponentInParent<CompositeCollider2D>();
+            int centers = 0;
+            foreach (var cell in deck.cellBounds.allPositionsWithin)
+            {
+                if (!deck.HasTile(cell)) continue;
+                var across = deck.GetTile(cell).name == "HorizontalBridgeTiles" ? Vector3Int.up : Vector3Int.right;
+                if (!deck.HasTile(cell + across) || !deck.HasTile(cell - across)) continue;
+                var point = deck.GetCellCenterWorld(cell);
+                Assert.That(pond.OverlapPoint(point), Is.False, $"{preset} water at {cell}, seed {level.Seed}");
+                Assert.That(rails.OverlapPoint(point), Is.False, $"{preset} rail at {cell}, seed {level.Seed}");
+                centers++;
+            }
+            Assert.That(centers, Is.EqualTo(crossings * (preset == LevelPreset.WillowMarsh ? 9 : 7)));
+        }
+    }
+
+    [UnityTest]
     public IEnumerator HubDisplaysOnlyCollectedFrogSpecies()
     {
         var species = AssetDatabase.FindAssets("t:FrogData", new[] { "Assets/Data" })
@@ -489,11 +609,14 @@ public class HubTransitionTests
             var load = SceneManager.LoadSceneAsync("SampleScene");
             while (!load.isDone) yield return null;
             var session = GameSession.instance;
+            session.BeginRun(300f);
+            yield return null;
             var frog = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"));
             var wander = frog.GetComponent<FrogWander>();
             var data = frog.GetComponent<Frog>();
             int sale = data.SellValue;
             var run = session.CurrentRun;
+            Assert.That(run.Quota, Is.GreaterThan(sale));
             var mailbox = Object.FindFirstObjectByType<Mailbox>();
             Assert.That(mailbox, Is.Not.Null);
             Assert.That(wander.TryCarry(session.transform, session), Is.True);
@@ -510,9 +633,20 @@ public class HubTransitionTests
 
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Hub"));
             Assert.That(GameSession.instance.CurrentRun, Is.Null);
-            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale));
+            Assert.That(run.Result.TimedOut, Is.True);
+            Assert.That(run.Result.QuotaPenaltyPercent, Is.EqualTo(25));
+            Assert.That(run.Result.TimePenaltyPercent, Is.EqualTo(25));
+            Assert.That(run.Result.PayoutPercent, Is.EqualTo(50));
+            Assert.That(run.Result.FinalEarnings, Is.EqualTo(sale / 2));
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale / 2));
+            Assert.That(GameSession.instance.LastRunResult, Is.SameAs(run.Result));
             Assert.That(run.MoneyEarned, Is.EqualTo(sale));
             Assert.That(run.frogsCaught, Is.EqualTo(1));
+            Assert.That(run.remainingTime, Is.GreaterThan(0f), "A pending frog's time bonus must not undo the timeout penalty.");
+            var complete = typeof(GameSession).GetMethod("CompleteRun",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            complete.Invoke(session, new object[] { run, false });
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale / 2), "Repeated completion must not pay twice.");
         }
         finally
         {

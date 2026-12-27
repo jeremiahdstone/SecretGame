@@ -31,6 +31,25 @@ one at a time, and the mailbox bounces on each landing. Interacting with an empt
 stack makes it bounce once. The mailbox takes priority over nearby pickup targets.
 Each landing records the frog's variety and size in the current run.
 
+The hub's **GameMenu > Quota** setting defaults to **75%** and adjusts in five
+percentage-point steps; **Off** disables the quota bonus and penalty. Each run
+locks its quota after habitats assign frog species, using the actual sell value
+of every active level frog, including its size. The target rounds down to whole
+dollars below $20, $5 increments below $100, $10 increments below $500, and $50
+increments below $1,000; larger values use larger decimal increments. Later
+deposits or spawns do not change the target. The level money label shows
+**earnings / quota**, shared by both players.
+
+Meeting or exceeding quota adds **10%** to the run's earnings. Missing quota
+subtracts **25%**, and running out of time subtracts another **25%**. Every
+modifier uses the original deposited earnings: both failures pay 50%, and meeting
+quota but timing out pays 85%. The final whole-dollar payout rounds down once;
+existing banked money is not reduced. Frogs already thrown into a mailbox still
+count when exiting or timing out, but their time bonus cannot reverse a timeout
+that already triggered the return. `GameSession.LastRunResult` retains the frozen
+earnings, quota, modifiers, timeout status, and final payout for the later results
+popup. The popup itself is not implemented yet.
+
 The player prefab's **Player Interaction Prompts** component shows `controller_ps_0`
 above the nearest frog that player can pick up, and `controller_ps_218` above the
 nearest enemy they can incapacitate. Enemy prompts require the same rear position,
