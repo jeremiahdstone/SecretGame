@@ -228,7 +228,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -1785980538, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
+  m_Sprite: {fileID: -513173855, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -248,7 +248,7 @@ Animator:
   m_GameObject: {fileID: 3373510850045119099}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
+  m_Controller: {fileID: 22100000, guid: eb6a01b51b46059429a5a6cef94d211e, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -456,17 +456,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: SecretGame.Runtime::PlayerCharacter
   outfitAnimations:
   - character: 0
-    outfitId: nina-test
-    controller: {fileID: 22100000, guid: 108b5c580a012d34fad903fe4ea85c18, type: 2}
-    preview: {fileID: -4119509076558174281, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
-    mapIcon: {fileID: -16722750105915852, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
+    outfitId: nina-standard
+    controller: {fileID: 22100000, guid: 47803102e6a0afb48bd5a34344e64187, type: 2}
+    preview: {fileID: 7737528074785360797, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+    mapIcon: {fileID: 1551786498852453047, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
     headAnchorOffset: -0.0625
   - character: 1
-    outfitId: jeremiah-test
-    controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
-    preview: {fileID: -1785980538, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
-    mapIcon: {fileID: 809569045, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
+    outfitId: jeremiah-standard
+    controller: {fileID: 22100000, guid: eb6a01b51b46059429a5a6cef94d211e, type: 2}
+    preview: {fileID: -513173855, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+    mapIcon: {fileID: -1817781108, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
     headAnchorOffset: 0
   headAnchor: {fileID: 2642460346936384956}
-  ninaWaypointIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
-  jeremiahWaypointIcon: {fileID: -3869573998888767734, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}

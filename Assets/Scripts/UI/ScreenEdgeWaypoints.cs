@@ -33,6 +33,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         internal WaypointKind Kind;
         internal Vector3 Position;
         internal Bounds Bounds;
+        internal Sprite OutfitIcon;
     }
 
     private struct Indicator
@@ -84,6 +85,8 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         Vector2 iconSize = Vector2.one;
         foreach (var sprite in icons)
             if (sprite != null) iconSize = Vector2.Max(iconSize, sprite.rect.size);
+        foreach (var target in targets)
+            if (target.OutfitIcon != null) iconSize = Vector2.Max(iconSize, target.OutfitIcon.rect.size);
         iconSize *= pixelScale;
 
         for (int i = 0; i < views.Length; i++)
@@ -149,7 +152,9 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         if (renderer == null) renderer = source.GetComponentInChildren<SpriteRenderer>();
         var bounds = renderer != null && renderer.sprite != null
             ? renderer.bounds : new Bounds(source.transform.position, Vector3.zero);
-        targets.Add(new Target { Source = source, Kind = kind, Position = bounds.center, Bounds = bounds });
+        Sprite outfitIcon = kind == WaypointKind.OtherPlayer && source.TryGetComponent<PlayerCharacter>(out var character)
+            ? character.MapIcon : null;
+        targets.Add(new Target { Source = source, Kind = kind, Position = bounds.center, Bounds = bounds, OutfitIcon = outfitIcon });
     }
 
     private void DrawView(View view, Camera camera, PlayerInput owner, float canvasScale, float pixelScale, Vector2 iconSize)
@@ -167,9 +172,8 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
             // Keep the other marker types hidden while their design is revisited.
             if (target.Kind != WaypointKind.OtherPlayer) continue;
             int index = (int)target.Kind;
-            Sprite sprite = index < icons.Length ? icons[index] : null;
-            if (target.Kind == WaypointKind.OtherPlayer && target.Source.TryGetComponent<PlayerCharacter>(out var character) &&
-                character.WaypointIcon != null) sprite = character.WaypointIcon;
+            Sprite sprite = target.OutfitIcon;
+            if (sprite == null && index < icons.Length) sprite = icons[index];
             if (sprite == null || target.Source == owner) continue;
             if (target.Kind == WaypointKind.Mailbox && !holdingFrogs) continue;
             if (target.Kind == WaypointKind.Manhole && !quotaMet) continue;

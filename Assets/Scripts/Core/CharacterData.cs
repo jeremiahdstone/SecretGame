@@ -15,12 +15,15 @@ public class CharacterData
 
     private string SaveKey => characterId == CharacterId.Nina ? "characters.nina.outfit" : "characters.jeremiah.outfit";
 
-    internal static string DefaultOutfitId(CharacterId id) => id == CharacterId.Nina ? "nina-test" : "jeremiah-test";
+    internal static string DefaultOutfitId(CharacterId id) => id == CharacterId.Nina ? "nina-standard" : "jeremiah-standard";
 
     public static CharacterData Load(CharacterId id)
     {
         var data = new CharacterData { characterId = id };
-        data.equippedOutfitId = PlayerPrefs.GetString(data.SaveKey, DefaultOutfitId(id));
+        string defaultOutfit = DefaultOutfitId(id);
+        string previousDefault = id == CharacterId.Nina ? "nina-test" : "jeremiah-test";
+        string savedOutfit = PlayerPrefs.GetString(data.SaveKey, defaultOutfit);
+        data.equippedOutfitId = savedOutfit == previousDefault ? defaultOutfit : savedOutfit;
         return data;
     }
 

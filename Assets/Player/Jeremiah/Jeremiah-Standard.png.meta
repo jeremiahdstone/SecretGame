@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 0a53e1968563cff45a1aa93862c7ba35
+guid: 08ee8d5583162a8418cc90f6bc3404dc
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -320,1607 +320,1607 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_0
+      name: Jeremiah-Standard_0
       rect:
         serializedVersion: 2
         x: 0
         y: 320
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f7fee9eab3b87ba43bc0f0b8a4d120c9
-      internalID: 809569045
+      spriteID: e6de41448e138ce4595620aeb5c016d3
+      internalID: -1817781108
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_1
+      name: Jeremiah-Standard_1
       rect:
         serializedVersion: 2
         x: 16
         y: 320
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: bcd82ea9fb530c2448cf05ac2129daf0
-      internalID: 172771766
+      spriteID: b0dbe9b7fcbd12d44a644169d05eb687
+      internalID: -325100007
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_2
+      name: Jeremiah-Standard_2
       rect:
         serializedVersion: 2
         x: 0
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 76fbf5fe802941c4aa2410d8ed95f26d
-      internalID: -1411559353
+      spriteID: e5539e4705634174d9b2a2c20572eb8f
+      internalID: -255223561
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_3
+      name: Jeremiah-Standard_3
       rect:
         serializedVersion: 2
         x: 16
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 723d36b0c8daaa4459958bef088ffcf7
-      internalID: -1785980538
+      spriteID: 2720087ec7a0b9444b1b8cf83a351217
+      internalID: -513173855
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_4
+      name: Jeremiah-Standard_4
       rect:
         serializedVersion: 2
         x: 32
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e307c2044bdf86b4a8de24428ac63f1c
-      internalID: -1819654712
+      spriteID: 09acc506692a38c41a45e94a5fe0ec04
+      internalID: -131871850
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_5
+      name: Jeremiah-Standard_5
       rect:
         serializedVersion: 2
         x: 48
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 0f95bce11f937864db6b0d6cc4acb243
-      internalID: 392882044
+      spriteID: bbac869034822e84eb0e59cd561f52c4
+      internalID: 42419951
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_6
+      name: Jeremiah-Standard_6
       rect:
         serializedVersion: 2
         x: 64
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 7ec2137fd5293f4408ce08d550645cc5
-      internalID: 1774371283
+      spriteID: c305d15f5f1b80b44a6eb29b8c02c032
+      internalID: -324513595
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_7
+      name: Jeremiah-Standard_7
       rect:
         serializedVersion: 2
         x: 80
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 86c38d982d078304d9055a66d53cff5f
-      internalID: -16824610
+      spriteID: 2d0deef370c2e964eb298a50515160d8
+      internalID: -29732066
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_8
+      name: Jeremiah-Standard_8
       rect:
         serializedVersion: 2
         x: 96
         y: 296
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 41bfb362f01a4064c93e610208552fdd
-      internalID: -1410610313
+      spriteID: 3cfc02c7c821dd84495737317c7ad58e
+      internalID: 1646540024
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_9
+      name: Jeremiah-Standard_9
       rect:
         serializedVersion: 2
         x: 0
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d4abc50cd2b01cd4fa01b18cd2058e11
-      internalID: 1066302130
+      spriteID: c6b6972a6ac17e64f8d920c0badb97ec
+      internalID: 594286034
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_10
+      name: Jeremiah-Standard_10
       rect:
         serializedVersion: 2
         x: 16
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 72a4b89cc9487fc40a160abc5ef4c498
-      internalID: 2049137338
+      spriteID: 2eb93643a981ab548ad5bc5def9e8ba2
+      internalID: 1423919830
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_11
+      name: Jeremiah-Standard_11
       rect:
         serializedVersion: 2
         x: 32
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f00fb1dd6e73e434a852d51b0f8836b0
-      internalID: -1024774369
+      spriteID: 44c8cc803b9058e4eac25fdb581374d1
+      internalID: -432754764
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_12
+      name: Jeremiah-Standard_12
       rect:
         serializedVersion: 2
         x: 48
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 99f01b98158a1c14aa95fc8eb926cfc6
-      internalID: 1841373517
+      spriteID: 0b29e743c62279c43bc9c292c552cc55
+      internalID: 2001707279
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_13
+      name: Jeremiah-Standard_13
       rect:
         serializedVersion: 2
         x: 64
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 72b8a3e48ee655346992b0cbe2c2e7a2
-      internalID: -1831521469
+      spriteID: 59a6257d4be3e4348bb2f7b0d8ef0c05
+      internalID: -1390425720
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_14
+      name: Jeremiah-Standard_14
       rect:
         serializedVersion: 2
         x: 80
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 6a0e7700edc51c349bfef4a703c0732a
-      internalID: -1934494971
+      spriteID: 19a0e965a25f9ee489bb2344067fa511
+      internalID: -439502953
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_15
+      name: Jeremiah-Standard_15
       rect:
         serializedVersion: 2
         x: 96
         y: 272
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 83c17f2b199385041922bbc726361d60
-      internalID: -187561162
+      spriteID: 546613891933cba49a36e73f4e25f44b
+      internalID: -34099519
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_16
+      name: Jeremiah-Standard_16
       rect:
         serializedVersion: 2
         x: 0
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 4a96035ecb3467548ad5a8d2aae3745a
-      internalID: -2143467446
+      spriteID: 97ed9cc1725721740ac0fd854ea82588
+      internalID: -96498666
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_17
+      name: Jeremiah-Standard_17
       rect:
         serializedVersion: 2
         x: 16
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8f69b694fccaa0f449d798b2d68e1bb6
-      internalID: 50046366
+      spriteID: 3334397d6af651f4aa7d260a2b1c2c2d
+      internalID: 1405930713
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_18
+      name: Jeremiah-Standard_18
       rect:
         serializedVersion: 2
         x: 32
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: bbb1e95275afcf34ca28cc994e58862c
-      internalID: -325755344
+      spriteID: d8146b50d7ae2124c87878244ad2c808
+      internalID: -1030619124
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_19
+      name: Jeremiah-Standard_19
       rect:
         serializedVersion: 2
         x: 48
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 32901f4025cb36b48abb1e3674969726
-      internalID: 856875298
+      spriteID: 549dcf4cdabcd524582a435c89adedac
+      internalID: -371008003
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_20
+      name: Jeremiah-Standard_20
       rect:
         serializedVersion: 2
         x: 64
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f8bc5a529bb631f498142ec045b7a45f
-      internalID: -2102157909
+      spriteID: 648504cc50bf01e47a0bdcae55ae6620
+      internalID: 332020317
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_21
+      name: Jeremiah-Standard_21
       rect:
         serializedVersion: 2
         x: 80
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9980fd4476fdb044eaf81ff60592876b
-      internalID: 2000366932
+      spriteID: aafdcbb3e2127a14e8ddf0d29af2cabe
+      internalID: -1821225789
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_22
+      name: Jeremiah-Standard_22
       rect:
         serializedVersion: 2
         x: 96
         y: 248
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 22ad322636c23c1439f4b1090da4fbe6
-      internalID: 1870344654
+      spriteID: a81ac07a1ec9a7145b78a915600bacf6
+      internalID: 1384957964
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_23
+      name: Jeremiah-Standard_23
       rect:
         serializedVersion: 2
         x: 0
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b43492593ca67364aaa12155f1cf5b94
-      internalID: 1151109665
+      spriteID: f83c2d3b318cb2d45a40df996adebc8b
+      internalID: 1457195415
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_24
+      name: Jeremiah-Standard_24
       rect:
         serializedVersion: 2
         x: 16
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 7c42fc9f7ebb645408214a71ab2bae32
-      internalID: 2072154086
+      spriteID: f3d9f4c946d8ab54694b607ddaad56f2
+      internalID: -1557037324
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_25
+      name: Jeremiah-Standard_25
       rect:
         serializedVersion: 2
         x: 32
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f53878c05724d3d428b37d3ca3604e5b
-      internalID: -457835962
+      spriteID: 1e624f3558e25484bba9e8c74e8296f2
+      internalID: 515732275
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_26
+      name: Jeremiah-Standard_26
       rect:
         serializedVersion: 2
         x: 48
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 93f78a46bbf52134ca6b703361075f05
-      internalID: -2086322956
+      spriteID: fcbb831b444f1f547b81d7383e13927a
+      internalID: 1598176607
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_27
+      name: Jeremiah-Standard_27
       rect:
         serializedVersion: 2
         x: 64
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 1bcd514ad0b41a843a657c02fcf92bb0
-      internalID: -1306240328
+      spriteID: 543940db5ce58ce44b4a875d1f903bc2
+      internalID: 1042808753
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_28
+      name: Jeremiah-Standard_28
       rect:
         serializedVersion: 2
         x: 80
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9407c0dd70ec24848800671b610a0b5a
-      internalID: 427856652
+      spriteID: 12c8b39b5bfc1574ca127cb0b59c2676
+      internalID: -850188193
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_29
+      name: Jeremiah-Standard_29
       rect:
         serializedVersion: 2
         x: 96
         y: 224
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 5a3fa8b3fdd33c642a573eb39a20a307
-      internalID: -22660067
+      spriteID: fac6aec567d353342a3d7175fa7203f1
+      internalID: 1633476536
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_30
+      name: Jeremiah-Standard_30
       rect:
         serializedVersion: 2
         x: 0
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 854ff44012c1acd44995317ce04ba957
-      internalID: -1031384109
+      spriteID: cac5ef67438bd664b9f4b965335c913d
+      internalID: -408975260
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_31
+      name: Jeremiah-Standard_31
       rect:
         serializedVersion: 2
         x: 16
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d2f4ff60404de5b4c8ba2db93d20226d
-      internalID: 2017637490
+      spriteID: 85e47bbe0ebabca4c8eb9aa283468902
+      internalID: 1901891228
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_32
+      name: Jeremiah-Standard_32
       rect:
         serializedVersion: 2
         x: 32
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 1c8110c4e88facd418348c708f554776
-      internalID: -982347946
+      spriteID: ad280d5ced38a044bb369dacdb0d50eb
+      internalID: -411590010
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_33
+      name: Jeremiah-Standard_33
       rect:
         serializedVersion: 2
         x: 48
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 522802c2b760a5346829fbf1da20c825
-      internalID: -180374167
+      spriteID: c23622cc3da10014f826a3cdd20aaf1a
+      internalID: -1131975407
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_34
+      name: Jeremiah-Standard_34
       rect:
         serializedVersion: 2
         x: 64
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 87a0319ff85b8ec438c5cc156670ace6
-      internalID: 157527278
+      spriteID: f6c5cc1f6a0120441814e60f65679438
+      internalID: 1355547286
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_35
+      name: Jeremiah-Standard_35
       rect:
         serializedVersion: 2
         x: 80
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 56052a1d6d98111419550ed7079b16ed
-      internalID: 1705426210
+      spriteID: 35280e1d9b1a16743a492a07bd2be581
+      internalID: -1365044662
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_36
+      name: Jeremiah-Standard_36
       rect:
         serializedVersion: 2
         x: 96
         y: 200
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 0f4d3de83a9b3b541b270e6c4909e13e
-      internalID: -1060465126
+      spriteID: d32d2d57238e77c40a9eedf3d4e4c4c6
+      internalID: -1781525618
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_37
+      name: Jeremiah-Standard_37
       rect:
         serializedVersion: 2
         x: 0
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 0b646411403164c439c1cdd932373601
-      internalID: 1855668520
+      spriteID: 099b0758d6c58e1498e7b09744f9a468
+      internalID: -1940389996
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_38
+      name: Jeremiah-Standard_38
       rect:
         serializedVersion: 2
         x: 16
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 1bb7cb214b5b9ea4db3fd4d2a8426d13
-      internalID: 2057978082
+      spriteID: ae56996e24d083949b938c73fc32d26f
+      internalID: 790610826
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_39
+      name: Jeremiah-Standard_39
       rect:
         serializedVersion: 2
         x: 32
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d583058347993c846bfa6b93733c61fd
-      internalID: 875264996
+      spriteID: 83566ecbd4e30a6449e6624cd8e09321
+      internalID: 666703564
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_40
+      name: Jeremiah-Standard_40
       rect:
         serializedVersion: 2
         x: 48
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: dac44c5342d7a9a45bf711cdf0f2c6e4
-      internalID: -320042109
+      spriteID: 340dcc26b8a9fc442bf4ee6b7a1ecc33
+      internalID: -1093119023
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_41
+      name: Jeremiah-Standard_41
       rect:
         serializedVersion: 2
         x: 64
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 40edc17972039694caea07f6390e1eb5
-      internalID: -751104500
+      spriteID: a6f6f8f8edaa0a543baa1735c83df585
+      internalID: 2074344511
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_42
+      name: Jeremiah-Standard_42
       rect:
         serializedVersion: 2
         x: 80
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 40f8df628c43efc40b675f37359e629a
-      internalID: 1113340959
+      spriteID: 1dbc7c6366d2d7f4e831ceb9431a2a32
+      internalID: -1774716983
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_43
+      name: Jeremiah-Standard_43
       rect:
         serializedVersion: 2
         x: 96
         y: 176
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a7b92ed83096ab04b83d47a18745dae1
-      internalID: -1632137850
+      spriteID: 2eae236bdac16a546875c9d76dd0694b
+      internalID: 1428179039
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_44
+      name: Jeremiah-Standard_44
       rect:
         serializedVersion: 2
         x: 0
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e26305a15dec65f4f82ac6d59267f839
-      internalID: -941380959
+      spriteID: 2e175f4b14bebed44bd3efd80cadfc11
+      internalID: 138748431
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_45
+      name: Jeremiah-Standard_45
       rect:
         serializedVersion: 2
         x: 16
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e01fc709e7d065746ab9b61c4d113e49
-      internalID: -863021086
+      spriteID: 5b81f9b94a61049479eedab64d459414
+      internalID: -551150182
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_46
+      name: Jeremiah-Standard_46
       rect:
         serializedVersion: 2
         x: 32
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a3244b219d3b26f4a82b01edae6baf55
-      internalID: 580312971
+      spriteID: 380c126a4d543a34d9e171cc17822c05
+      internalID: 1003063987
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_47
+      name: Jeremiah-Standard_47
       rect:
         serializedVersion: 2
         x: 48
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2bf3d552814580a4aa3d90835c75c5ae
-      internalID: 260695941
+      spriteID: 8f925a3fdbc157c4583b4ce983da3202
+      internalID: 1051621292
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_48
+      name: Jeremiah-Standard_48
       rect:
         serializedVersion: 2
         x: 64
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 49eea8691df4ea647b2d84bb86918b3c
-      internalID: -19524026
+      spriteID: 7fee55c7eba5b9f49a914fa163e74639
+      internalID: -2011348722
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_49
+      name: Jeremiah-Standard_49
       rect:
         serializedVersion: 2
         x: 80
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a28566713db6b6a43a8bd51af6a72091
-      internalID: 1312707561
+      spriteID: 97212dd8b10bf314eb920b4e6c66c3ef
+      internalID: -179352066
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_50
+      name: Jeremiah-Standard_50
       rect:
         serializedVersion: 2
         x: 96
         y: 152
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: aa76308e29843bc4898cca02d23e5d7c
-      internalID: -1229326107
+      spriteID: 7c6c334d37c837e41a3ddd82d80e1d5a
+      internalID: -1371097000
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_51
+      name: Jeremiah-Standard_51
       rect:
         serializedVersion: 2
         x: 0
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d0628740bbef8444eb3be382f74ef0f7
-      internalID: -693525061
+      spriteID: d8b9d8de7f327c64fa851bd5ccd6d9d4
+      internalID: -1557148647
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_52
+      name: Jeremiah-Standard_52
       rect:
         serializedVersion: 2
         x: 16
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 5b1080a28580eb44f8c40c333e8b1cf5
-      internalID: -1943437071
+      spriteID: b9e425bbadb909b4f8fdd36d0669ff0f
+      internalID: 816890134
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_53
+      name: Jeremiah-Standard_53
       rect:
         serializedVersion: 2
         x: 32
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 60d576c953c38954b9c8ae9c7b986e6a
-      internalID: -360237469
+      spriteID: fe6eccf50a68cae438ab474757494333
+      internalID: -1861629023
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_54
+      name: Jeremiah-Standard_54
       rect:
         serializedVersion: 2
         x: 48
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d508454ba4e2e544aa1a59766d69a06d
-      internalID: 756792207
+      spriteID: c82df3279a35d8e418ea0ada3b50b9e4
+      internalID: -1509974589
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_55
+      name: Jeremiah-Standard_55
       rect:
         serializedVersion: 2
         x: 64
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 4ffb8e87d8a625445b53e2be87fbe49e
-      internalID: 1892345624
+      spriteID: 9f00c455fcc9b83498dd4f538c8b18ab
+      internalID: -1469393369
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_56
+      name: Jeremiah-Standard_56
       rect:
         serializedVersion: 2
         x: 80
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e27e0cb1b68963848ab1871d89bd3c5c
-      internalID: 1263182181
+      spriteID: 31fe393b1d12ad44ea0ed3c6ade09291
+      internalID: -924659430
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_57
+      name: Jeremiah-Standard_57
       rect:
         serializedVersion: 2
         x: 96
         y: 128
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 59aac1beffeb60140a53ab1a28adda46
-      internalID: -1928702532
+      spriteID: 3ee4b4f3238adb5448fe908068a633ca
+      internalID: 809167159
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_58
+      name: Jeremiah-Standard_58
       rect:
         serializedVersion: 2
         x: 0
         y: 104
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8e11e0cccdb2a1c489cf65e79aa5aff1
-      internalID: 1291210053
+      spriteID: 8a7b632d9693a614d9d8ac097ff1911a
+      internalID: -289241273
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_59
+      name: Jeremiah-Standard_59
       rect:
         serializedVersion: 2
         x: 16
         y: 104
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c566609b7a6a79a48aaf9669cdb0a7d0
-      internalID: -1671541721
+      spriteID: 074f71a86914ee8458e0dedbf213af64
+      internalID: 1130703040
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_60
+      name: Jeremiah-Standard_60
       rect:
         serializedVersion: 2
         x: 32
         y: 104
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ec5f32b2d22d6094fa4986989d9aec40
-      internalID: -1303597527
+      spriteID: 06e1186a18ff54a43a5e0c3c1d908cbf
+      internalID: -2090835801
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_61
+      name: Jeremiah-Standard_61
       rect:
         serializedVersion: 2
         x: 0
         y: 80
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 6677c66199ea3414a9eea187392e1449
-      internalID: 141547278
+      spriteID: 2c8215a024182ad4895eb7ac4a321ec2
+      internalID: 370078980
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_62
+      name: Jeremiah-Standard_62
       rect:
         serializedVersion: 2
         x: 16
         y: 80
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 69667d012d225db4da04efd6cb52844a
-      internalID: 1154781569
+      spriteID: 5522b54a229322748b6a6fcb71b940cf
+      internalID: 1105442100
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_63
+      name: Jeremiah-Standard_63
       rect:
         serializedVersion: 2
         x: 32
         y: 80
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e7a6f3e0f3b04294caba2a25787b6a6c
-      internalID: 1238688402
+      spriteID: f5e09fc8475e469428dd2a59b522f4f8
+      internalID: 1659027838
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_64
+      name: Jeremiah-Standard_64
       rect:
         serializedVersion: 2
         x: 0
         y: 56
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: b3ea6e4418aeaf44b98e7eb4a2c60890
-      internalID: 1507782131
+      spriteID: 1604ab9484cd1e44d813c18ee96c8850
+      internalID: 347253090
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_65
+      name: Jeremiah-Standard_65
       rect:
         serializedVersion: 2
         x: 16
         y: 56
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e7e217043506ee04fb5953541176c30e
-      internalID: 857190695
+      spriteID: 109e4aee03296504b8241b5243473542
+      internalID: -575113890
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_66
+      name: Jeremiah-Standard_66
       rect:
         serializedVersion: 2
         x: 32
         y: 56
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c704df27bcd5ff94ab4e511b1178edc8
-      internalID: 1669789180
+      spriteID: 30a2030b2c7bab446b1e222db545edac
+      internalID: -313815056
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_67
+      name: Jeremiah-Standard_67
       rect:
         serializedVersion: 2
         x: 0
         y: 32
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d3d14815501cf8b43b8c0c278ad4ceb6
-      internalID: -1202854917
+      spriteID: f4e8977b8dbdc7d4dbcd98f6eb504703
+      internalID: -1467801980
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_68
+      name: Jeremiah-Standard_68
       rect:
         serializedVersion: 2
         x: 16
         y: 32
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 5135bbbc0b483534983b529fa0f78642
-      internalID: -1665631138
+      spriteID: 6f5664e9e7b044d439b1398d13f2120a
+      internalID: 959761094
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_69
+      name: Jeremiah-Standard_69
       rect:
         serializedVersion: 2
         x: 32
         y: 32
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c4b40f401b728d049a49563ce187a757
-      internalID: -1936214978
+      spriteID: 1f8724f837803e94b8f841f48379d052
+      internalID: 1762679905
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_70
+      name: Jeremiah-Standard_70
       rect:
         serializedVersion: 2
         x: 0
         y: 8
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ce36f9dddfa61364e8995796f2a4a98c
-      internalID: 1315127432
+      spriteID: 05aeb803a53da9e4a897376484880c5e
+      internalID: -234823200
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_71
+      name: Jeremiah-Standard_71
       rect:
         serializedVersion: 2
         x: 16
         y: 8
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 6fb69e73565ada04d829fd06d3b9ee33
-      internalID: -1737768937
+      spriteID: d29f1bd69582a1e4983474c129a68334
+      internalID: 1576658967
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Jeremiah-test-sheet 1_72
+      name: Jeremiah-Standard_72
       rect:
         serializedVersion: 2
         x: 32
         y: 8
         width: 16
-        height: 16
+        height: 20
       alignment: 9
-      pivot: {x: 0.5, y: 0.125}
+      pivot: {x: 0.5, y: 0.1}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 022a4dfc40a30524887a5c88019c00be
-      internalID: -437082052
+      spriteID: 81fa1939fcc0d9c4582bc1a9bc9db37a
+      internalID: 1565012221
       vertices: []
       indices: 
       edges: []
@@ -1939,81 +1939,81 @@ TextureImporter:
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":8.0},"pivot":{"x":0.5,"y":0.125},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":9,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":20.0},"gridSpriteOffset":{"x":0.0,"y":4.0},"gridSpritePadding":{"x":0.0,"y":4.0},"pivot":{"x":0.5,"y":0.10000000149011612},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":9,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      Jeremiah-test-sheet 1_0: 809569045
-      Jeremiah-test-sheet 1_1: 172771766
-      Jeremiah-test-sheet 1_10: 2049137338
-      Jeremiah-test-sheet 1_11: -1024774369
-      Jeremiah-test-sheet 1_12: 1841373517
-      Jeremiah-test-sheet 1_13: -1831521469
-      Jeremiah-test-sheet 1_14: -1934494971
-      Jeremiah-test-sheet 1_15: -187561162
-      Jeremiah-test-sheet 1_16: -2143467446
-      Jeremiah-test-sheet 1_17: 50046366
-      Jeremiah-test-sheet 1_18: -325755344
-      Jeremiah-test-sheet 1_19: 856875298
-      Jeremiah-test-sheet 1_2: -1411559353
-      Jeremiah-test-sheet 1_20: -2102157909
-      Jeremiah-test-sheet 1_21: 2000366932
-      Jeremiah-test-sheet 1_22: 1870344654
-      Jeremiah-test-sheet 1_23: 1151109665
-      Jeremiah-test-sheet 1_24: 2072154086
-      Jeremiah-test-sheet 1_25: -457835962
-      Jeremiah-test-sheet 1_26: -2086322956
-      Jeremiah-test-sheet 1_27: -1306240328
-      Jeremiah-test-sheet 1_28: 427856652
-      Jeremiah-test-sheet 1_29: -22660067
-      Jeremiah-test-sheet 1_3: -1785980538
-      Jeremiah-test-sheet 1_30: -1031384109
-      Jeremiah-test-sheet 1_31: 2017637490
-      Jeremiah-test-sheet 1_32: -982347946
-      Jeremiah-test-sheet 1_33: -180374167
-      Jeremiah-test-sheet 1_34: 157527278
-      Jeremiah-test-sheet 1_35: 1705426210
-      Jeremiah-test-sheet 1_36: -1060465126
-      Jeremiah-test-sheet 1_37: 1855668520
-      Jeremiah-test-sheet 1_38: 2057978082
-      Jeremiah-test-sheet 1_39: 875264996
-      Jeremiah-test-sheet 1_4: -1819654712
-      Jeremiah-test-sheet 1_40: -320042109
-      Jeremiah-test-sheet 1_41: -751104500
-      Jeremiah-test-sheet 1_42: 1113340959
-      Jeremiah-test-sheet 1_43: -1632137850
-      Jeremiah-test-sheet 1_44: -941380959
-      Jeremiah-test-sheet 1_45: -863021086
-      Jeremiah-test-sheet 1_46: 580312971
-      Jeremiah-test-sheet 1_47: 260695941
-      Jeremiah-test-sheet 1_48: -19524026
-      Jeremiah-test-sheet 1_49: 1312707561
-      Jeremiah-test-sheet 1_5: 392882044
-      Jeremiah-test-sheet 1_50: -1229326107
-      Jeremiah-test-sheet 1_51: -693525061
-      Jeremiah-test-sheet 1_52: -1943437071
-      Jeremiah-test-sheet 1_53: -360237469
-      Jeremiah-test-sheet 1_54: 756792207
-      Jeremiah-test-sheet 1_55: 1892345624
-      Jeremiah-test-sheet 1_56: 1263182181
-      Jeremiah-test-sheet 1_57: -1928702532
-      Jeremiah-test-sheet 1_58: 1291210053
-      Jeremiah-test-sheet 1_59: -1671541721
-      Jeremiah-test-sheet 1_6: 1774371283
-      Jeremiah-test-sheet 1_60: -1303597527
-      Jeremiah-test-sheet 1_61: 141547278
-      Jeremiah-test-sheet 1_62: 1154781569
-      Jeremiah-test-sheet 1_63: 1238688402
-      Jeremiah-test-sheet 1_64: 1507782131
-      Jeremiah-test-sheet 1_65: 857190695
-      Jeremiah-test-sheet 1_66: 1669789180
-      Jeremiah-test-sheet 1_67: -1202854917
-      Jeremiah-test-sheet 1_68: -1665631138
-      Jeremiah-test-sheet 1_69: -1936214978
-      Jeremiah-test-sheet 1_7: -16824610
-      Jeremiah-test-sheet 1_70: 1315127432
-      Jeremiah-test-sheet 1_71: -1737768937
-      Jeremiah-test-sheet 1_72: -437082052
-      Jeremiah-test-sheet 1_8: -1410610313
-      Jeremiah-test-sheet 1_9: 1066302130
+      Jeremiah-Standard_0: -1817781108
+      Jeremiah-Standard_1: -325100007
+      Jeremiah-Standard_10: 1423919830
+      Jeremiah-Standard_11: -432754764
+      Jeremiah-Standard_12: 2001707279
+      Jeremiah-Standard_13: -1390425720
+      Jeremiah-Standard_14: -439502953
+      Jeremiah-Standard_15: -34099519
+      Jeremiah-Standard_16: -96498666
+      Jeremiah-Standard_17: 1405930713
+      Jeremiah-Standard_18: -1030619124
+      Jeremiah-Standard_19: -371008003
+      Jeremiah-Standard_2: -255223561
+      Jeremiah-Standard_20: 332020317
+      Jeremiah-Standard_21: -1821225789
+      Jeremiah-Standard_22: 1384957964
+      Jeremiah-Standard_23: 1457195415
+      Jeremiah-Standard_24: -1557037324
+      Jeremiah-Standard_25: 515732275
+      Jeremiah-Standard_26: 1598176607
+      Jeremiah-Standard_27: 1042808753
+      Jeremiah-Standard_28: -850188193
+      Jeremiah-Standard_29: 1633476536
+      Jeremiah-Standard_3: -513173855
+      Jeremiah-Standard_30: -408975260
+      Jeremiah-Standard_31: 1901891228
+      Jeremiah-Standard_32: -411590010
+      Jeremiah-Standard_33: -1131975407
+      Jeremiah-Standard_34: 1355547286
+      Jeremiah-Standard_35: -1365044662
+      Jeremiah-Standard_36: -1781525618
+      Jeremiah-Standard_37: -1940389996
+      Jeremiah-Standard_38: 790610826
+      Jeremiah-Standard_39: 666703564
+      Jeremiah-Standard_4: -131871850
+      Jeremiah-Standard_40: -1093119023
+      Jeremiah-Standard_41: 2074344511
+      Jeremiah-Standard_42: -1774716983
+      Jeremiah-Standard_43: 1428179039
+      Jeremiah-Standard_44: 138748431
+      Jeremiah-Standard_45: -551150182
+      Jeremiah-Standard_46: 1003063987
+      Jeremiah-Standard_47: 1051621292
+      Jeremiah-Standard_48: -2011348722
+      Jeremiah-Standard_49: -179352066
+      Jeremiah-Standard_5: 42419951
+      Jeremiah-Standard_50: -1371097000
+      Jeremiah-Standard_51: -1557148647
+      Jeremiah-Standard_52: 816890134
+      Jeremiah-Standard_53: -1861629023
+      Jeremiah-Standard_54: -1509974589
+      Jeremiah-Standard_55: -1469393369
+      Jeremiah-Standard_56: -924659430
+      Jeremiah-Standard_57: 809167159
+      Jeremiah-Standard_58: -289241273
+      Jeremiah-Standard_59: 1130703040
+      Jeremiah-Standard_6: -324513595
+      Jeremiah-Standard_60: -2090835801
+      Jeremiah-Standard_61: 370078980
+      Jeremiah-Standard_62: 1105442100
+      Jeremiah-Standard_63: 1659027838
+      Jeremiah-Standard_64: 347253090
+      Jeremiah-Standard_65: -575113890
+      Jeremiah-Standard_66: -313815056
+      Jeremiah-Standard_67: -1467801980
+      Jeremiah-Standard_68: 959761094
+      Jeremiah-Standard_69: 1762679905
+      Jeremiah-Standard_7: -29732066
+      Jeremiah-Standard_70: -234823200
+      Jeremiah-Standard_71: 1576658967
+      Jeremiah-Standard_72: 1565012221
+      Jeremiah-Standard_8: 1646540024
+      Jeremiah-Standard_9: 594286034
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

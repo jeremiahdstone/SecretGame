@@ -17,7 +17,7 @@ public sealed class ManholeExit : MonoBehaviour
     private static readonly int JumpState = Animator.StringToHash("Base Layer.Jump");
     private static readonly int IdleState = Animator.StringToHash("Base Layer.Idle");
     private static ManholeExit exiting;
-    private Tween refusal;
+    private Tween interactionFeedback;
     private Sequence escape;
     private Vector3 restScale;
     private Vector3 openingScale;
@@ -69,21 +69,28 @@ public sealed class ManholeExit : MonoBehaviour
     {
         if (exiting != null || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay) return;
 
-        refusal?.Kill();
-        transform.localScale = restScale;
         if (carry.Count > 0)
         {
-            refusal = Squash(transform, restScale).OnKill(() => refusal = null);
+            PlayInteractionFeedback();
             return;
         }
 
         foreach (var menu in FindObjectsByType<PauseMenu>(FindObjectsSortMode.None))
             if (menu.IsExtractionMenu && menu.gameObject.scene == gameObject.scene)
             {
-                menu.OpenExtraction(input, this);
+                if (menu.OpenExtraction(input, this))
+                    PlayInteractionFeedback();
                 return;
             }
         Debug.LogError("Level exits need the ExtractionMenu prefab in their scene to confirm extraction.", this);
+    }
+
+    private void PlayInteractionFeedback()
+    {
+        interactionFeedback?.Kill();
+        transform.localScale = restScale;
+        // The extraction menu pauses gameplay as soon as it opens.
+        interactionFeedback = Squash(transform, restScale).SetUpdate(true).OnKill(() => interactionFeedback = null);
     }
 
     internal void ConfirmExtraction(PlayerInput input)
@@ -92,6 +99,8 @@ public sealed class ManholeExit : MonoBehaviour
             input.hasMissingRequiredDevices || input.gameObject.scene != gameObject.scene ||
             !input.TryGetComponent<PlayerFrogCarry>(out var carry) || carry.Count > 0) return;
 
+        interactionFeedback?.Kill();
+        transform.localScale = restScale;
         exiting = this;
         player = input;
         body = input.GetComponent<Rigidbody2D>();
@@ -154,7 +163,7 @@ public sealed class ManholeExit : MonoBehaviour
     private void OnDisable()
     {
         Active.Remove(this);
-        refusal?.Kill();
+        interactionFeedback?.Kill();
         escape?.Kill();
         escape = null;
         ResetExit();

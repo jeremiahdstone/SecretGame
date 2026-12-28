@@ -32,7 +32,7 @@ public sealed class HubPlaySign : MonoBehaviour
     internal static HubPlaySign FindTarget(PlayerInput player, Vector2 origin)
     {
         var sign = activeSign;
-        if (sign == null || sign.bounce != null || sign.gameObject.scene != player.gameObject.scene ||
+        if (sign == null || sign.gameObject.scene != player.gameObject.scene ||
             FadeHandler.IsTransitioning || GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter)
             return null;
 
@@ -42,27 +42,29 @@ public sealed class HubPlaySign : MonoBehaviour
             ? sign : null;
     }
 
-    internal void Interact(PlayerInput player) => gameMenu.Open(player, this);
-
-    internal void StartLevel(GameSettings settings)
+    internal void Interact(PlayerInput player)
     {
-        if (bounce != null || FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return;
-        var selected = settings.Copy();
+        if (!gameMenu.Open(player, this)) return;
+        bounce?.Kill();
+        transform.localScale = restScale;
         bounce = DOTween.Sequence()
+            .SetUpdate(true)
             .Append(transform.DOScale(Vector3.Scale(restScale, new Vector3(1.12f, 0.87f, 1f)), 0.06f))
             .Append(transform.DOScale(Vector3.Scale(restScale, new Vector3(0.96f, 1.08f, 1f)), 0.08f))
             .Append(transform.DOScale(restScale, 0.09f).SetEase(Ease.OutCubic))
-            .OnComplete(() =>
-            {
-                if (LocalMultiplayer.IsChoosingCharacter) return;
-                bool loading = LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene, () =>
-                {
-                    if (GameSession.instance != null)
-                        GameSession.instance.BeginLevelRun(selected);
-                });
-                if (loading && levelScene == ProceduralLevel.ScenePath)
-                    ProceduralLevel.SelectNextPreset(selected.preset, selected.mapSize);
-            })
             .OnKill(() => bounce = null);
+    }
+
+    internal void StartLevel(GameSettings settings)
+    {
+        if (FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return;
+        var selected = settings.Copy();
+        bool loading = LocalMultiplayer.TryLoadWithPlayers(levelScene, gameObject.scene, () =>
+        {
+            if (GameSession.instance != null)
+                GameSession.instance.BeginLevelRun(selected);
+        });
+        if (loading && levelScene == ProceduralLevel.ScenePath)
+            ProceduralLevel.SelectNextPreset(selected.preset, selected.mapSize);
     }
 }

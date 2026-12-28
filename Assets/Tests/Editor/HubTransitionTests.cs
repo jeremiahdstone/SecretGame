@@ -99,16 +99,23 @@ public class HubTransitionTests
 
             var interact = first.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
                 .First(control => control.device == keyboard);
+            Vector3 signRestScale = sign.transform.localScale;
             SendButton(keyboard, interact, 1f);
             yield return null;
+            bool signBounced = sign.transform.localScale != signRestScale;
             yield return null;
+            signBounced |= sign.transform.localScale != signRestScale;
             SendButton(keyboard, interact, 0f);
             var menu = Object.FindFirstObjectByType<GameMenu>();
             Assert.That(menu, Is.Not.Null);
             float menuDeadline = Time.realtimeSinceStartup + 3f;
             while (EventSystem.current.currentSelectedGameObject == null && Time.realtimeSinceStartup < menuDeadline)
+            {
+                signBounced |= sign.transform.localScale != signRestScale;
                 yield return null;
+            }
             Assert.That(GameMenu.IsOpen, Is.True, "Interacting with the sign opens the settings first.");
+            Assert.That(signBounced, Is.True, "The sign bounces before Start Game is pressed.");
             Assert.That(GameSession.instance.CurrentRun, Is.Null);
             Assert.That(FadeHandler.IsTransitioning, Is.False);
             menu.Adjust(GameMenuOption.Time, 1);
@@ -127,15 +134,9 @@ public class HubTransitionTests
                 .First(control => control.device == keyboard);
             SendButton(keyboard, submit, 1f);
             float deadline = Time.realtimeSinceStartup + 5f;
-            Vector3 signRestScale = sign.transform.localScale;
-            bool signBounced = false;
             while (!FadeHandler.IsTransitioning && Time.realtimeSinceStartup < deadline)
-            {
-                signBounced |= sign.transform.localScale != signRestScale;
                 yield return null;
-            }
 
-            Assert.That(signBounced, Is.True);
             Assert.That(FadeHandler.IsTransitioning, Is.True);
             Assert.That(handler.TryLoadScene("Assets/Scenes/Hub.unity"), Is.False);
             var screen = handler.GetComponent<Canvas>();
@@ -213,6 +214,7 @@ public class HubTransitionTests
             var lid = exit.transform.Find("Lid");
             var opening = exit.transform.Find("Opening");
             var closedPosition = lid.localPosition;
+            Vector3 exitRestScale = exit.transform.localScale;
             Vector3 nearExit = exit.transform.position + Vector3.down * 0.6f;
             var player = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pad);
             int playerIndex = player.playerIndex;
@@ -242,6 +244,8 @@ public class HubTransitionTests
             while (carry.Count != 0 && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Assert.That(carry.Count, Is.Zero);
+            yield return new WaitForSecondsRealtime(0.32f);
+            Assert.That(exit.transform.localScale, Is.EqualTo(exitRestScale));
             Vector3 playerScale = player.transform.localScale;
             string gameplayMap = player.currentActionMap.name;
             var enabledActions = player.actions.Where(action => action.enabled).ToArray();
@@ -252,6 +256,9 @@ public class HubTransitionTests
             while (!PauseMenu.IsOpen && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(pause.IsConfirmingExtraction, Is.True);
             Assert.That(Time.timeScale, Is.Zero);
+            while (exit.transform.localScale == exitRestScale && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(exit.transform.localScale, Is.Not.EqualTo(exitRestScale), "The manhole bounces while extraction is paused.");
             Assert.That(lid.localPosition, Is.EqualTo(closedPosition));
             Assert.That(pause.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "Extract?"), Is.True);
             Assert.That(pause.GetComponentsInChildren<PauseMenuItem>().Select(row => row.GetComponentInChildren<TMP_Text>().text),
@@ -261,6 +268,7 @@ public class HubTransitionTests
             float remaining = run.remainingTime;
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.That(run.remainingTime, Is.EqualTo(remaining));
+            Assert.That(exit.transform.localScale, Is.EqualTo(exitRestScale));
             Assert.That(player.currentActionMap.name, Is.EqualTo("UI"));
             Assert.That(EventSystem.current.currentSelectedGameObject.GetComponent<PauseMenuItem>().Option,
                 Is.EqualTo(PauseMenuOption.Resume), "Default to No.");

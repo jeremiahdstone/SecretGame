@@ -83,12 +83,12 @@ public sealed class GameMenu : MonoBehaviour
         panel.HideImmediately();
     }
 
-    public void Open(PlayerInput player, HubPlaySign playSign)
+    public bool Open(PlayerInput player, HubPlaySign playSign)
     {
         if (IsOpen || PauseMenu.IsOpen || player == null || !player.inputIsActive || player.hasMissingRequiredDevices ||
-            FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return;
+            FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return false;
         var uiMap = player.actions?.FindActionMap("UI");
-        if (uiMap == null) return;
+        if (uiMap == null) return false;
 
         Settings = GameSession.instance?.MenuSettings?.Copy() ?? Settings;
         owner = player;
@@ -126,6 +126,7 @@ public sealed class GameMenu : MonoBehaviour
         Refresh();
         panel.Show();
         eventSystem.SetSelectedGameObject(null);
+        return true;
     }
 
     private void Update()
