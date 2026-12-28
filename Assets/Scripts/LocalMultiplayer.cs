@@ -125,10 +125,11 @@ public class LocalMultiplayer : MonoBehaviour
         player.neverAutoSwitchControlSchemes = true;
         int index = player.playerIndex;
         Vector3 position;
-        if (levelLayout != null)
-            position = levelLayout.PlayerSpawns[index];
-        else if (index < spawnPoints.Length && spawnPoints[index] != null)
+        // Explicit scene spawn points override the layout's default positions.
+        if (index < spawnPoints.Length && spawnPoints[index] != null)
             position = spawnPoints[index].position;
+        else if (levelLayout != null)
+            position = levelLayout.PlayerSpawns[index];
         else
             position = transform.position + new Vector3(index % 4, -(index / 4), 0f) * spawnSpacing;
         player.transform.position = position;

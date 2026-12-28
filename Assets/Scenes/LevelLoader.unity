@@ -2741,12 +2741,13 @@ MonoBehaviour:
   ground: {fileID: 1065316331}
   water: {fileID: 1178864434}
   bridges: {fileID: 7900000103}
+  fences: {fileID: 53899484}
+  tallObstacles: {fileID: 529746547}
   pathTiles:
   - {fileID: 11400000, guid: a38fe15a9e771714493d6c70d183e09d, type: 2}
   landColor: {r: 0.19607843, g: 0.2, b: 0.3254902, a: 0.68235296}
-  waterColor: {r: 0.3019608, g: 0.60784316, b: 0.9019608, a: 1}
+  waterColor: {r: 0.2509804, g: 0.654902, b: 0.7921569, a: 1}
   pathColor: {r: 0.28235295, g: 0.2901961, b: 0.46666667, a: 1}
-  bridgeColor: {r: 0.3019608, g: 0.39607844, b: 0.7058824, a: 1}
   backgroundColor: {r: 0.05490196, g: 0.02745098, b: 0.105882354, a: 0.68235296}
   borderColor: {r: 0.05490196, g: 0.02745098, b: 0.105882354, a: 0.68235296}
   mailboxIcon: {fileID: 4429889955874429957, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}

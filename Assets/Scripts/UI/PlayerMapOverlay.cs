@@ -12,12 +12,13 @@ public sealed class PlayerMapOverlay : MonoBehaviour
     [SerializeField] private Tilemap ground;
     [SerializeField] private Tilemap water;
     [SerializeField] private Tilemap bridges;
+    [SerializeField] private Tilemap fences;
+    [SerializeField] private Tilemap tallObstacles;
     [SerializeField] private TileBase[] pathTiles = System.Array.Empty<TileBase>();
     [Header("Map colors")]
     [SerializeField] private Color landColor = new Color32(75, 100, 68, 255);
-    [SerializeField] private Color waterColor = new Color32(58, 111, 155, 255);
+    [SerializeField] private Color waterColor = new Color32(64, 167, 202, 255);
     [SerializeField] private Color pathColor = new Color32(190, 163, 112, 255);
-    [SerializeField] private Color bridgeColor = new Color32(139, 93, 62, 255);
     [SerializeField] private Color backgroundColor = new Color32(22, 27, 31, 250);
     [SerializeField] private Color borderColor = new Color32(209, 195, 150, 255);
     [Header("Marker sprites")]
@@ -54,6 +55,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
     private Texture2D terrain;
     private Bounds mapBounds;
     private bool dirty = true;
+    private (Color land, Color path, Color fence, Color obstacle) terrainPalette;
 
     private sealed class View
     {
@@ -102,7 +104,8 @@ public sealed class PlayerMapOverlay : MonoBehaviour
 
     private void OnTilesChanged(Tilemap changed, Tilemap.SyncTile[] changes)
     {
-        if (changed == ground || changed == water || changed == bridges) dirty = true;
+        if (changed == ground || changed == water || changed == bridges ||
+            changed == fences || changed == tallObstacles) dirty = true;
     }
 
     private void Update()
@@ -165,7 +168,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
 
     private void Open(View view, int index)
     {
-        if (dirty || terrain == null) RebuildTerrain();
+        RefreshTerrain();
         if (terrain == null) return;
         view.Open = true;
         view.Center = mapBounds.center;
@@ -216,7 +219,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         bool anyVisible = false;
         foreach (var view in views) anyVisible |= view.Open || (view.Panel != null && view.Panel.gameObject.activeInHierarchy);
         if (!anyVisible) return;
-        if (dirty) RebuildTerrain();
+        RefreshTerrain();
         if (terrain == null)
         {
             foreach (var view in views) Close(view, true);
@@ -240,13 +243,24 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         view.Root.offsetMin = view.Root.offsetMax = Vector2.zero;
     }
 
-    private void RebuildTerrain()
+    private void RefreshTerrain()
     {
+        var material = GameSession.instance?.ForestMaterial;
+        var palette = (land: Replacement(material, "_GreenReplacement", landColor),
+            path: Replacement(material, "_YellowReplacement", pathColor),
+            fence: Replacement(material, "_RedReplacement", Color.red),
+            obstacle: Replacement(material, "_BlueReplacement", Color.blue));
+        if (!dirty && terrain != null && palette.Equals(terrainPalette)) return;
+        terrainPalette = palette;
         dirty = false;
         if (terrain != null) Destroy(terrain);
         terrain = ground != null ? LevelMapRaster.Build(ground, water, bridges, pathTiles,
-            landColor, waterColor, pathColor, bridgeColor, out mapBounds) : null;
+            palette.land, waterColor, palette.path, fences, tallObstacles,
+            palette.fence, palette.obstacle, out mapBounds) : null;
     }
+
+    private static Color Replacement(Material material, string property, Color fallback) =>
+        material != null && material.HasProperty(property) ? material.GetColor(property) : fallback;
 
     private void CollectMarkers()
     {

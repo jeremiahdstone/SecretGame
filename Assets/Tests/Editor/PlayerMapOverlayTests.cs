@@ -15,7 +15,7 @@ using UnityEngine.Tilemaps;
 public class LevelMapRasterTests
 {
     [Test]
-    public void RasterUsesPaintedTerrainAndBridgeWinsOverWaterAtDifferentLayerDepths()
+    public void RasterCombinesTerrainObstacleLayersAndPropFootprints()
     {
         var grid = new GameObject("Map Raster Test", typeof(Grid));
         var land = ScriptableObject.CreateInstance<Tile>();
@@ -27,22 +27,44 @@ public class LevelMapRasterTests
             var ground = MakeTilemap(grid, "Ground", 0f);
             var water = MakeTilemap(grid, "Water", 2f);
             var bridges = MakeTilemap(grid, "Bridges", -1f);
-            for (int x = -2; x <= 1; x++) ground.SetTile(new Vector3Int(x, -1, 0), land);
+            var fences = MakeTilemap(grid, "Fence", 3f);
+            var obstacles = MakeTilemap(grid, "TallObstacles", 4f);
+            for (int x = -2; x <= 5; x++) ground.SetTile(new Vector3Int(x, -1, 0), land);
             ground.SetTile(new Vector3Int(-1, -1, 0), path);
             water.SetTile(new Vector3Int(0, -1, 0), land);
             water.SetTile(new Vector3Int(1, -1, 0), land);
             bridges.SetTile(new Vector3Int(1, -1, 0), land);
+            fences.SetTile(new Vector3Int(2, -1, 0), land);
+            obstacles.SetTile(new Vector3Int(2, -1, 0), land);
+            obstacles.SetTile(new Vector3Int(3, -1, 0), land);
+            var prop = new GameObject("Log", typeof(SpriteRenderer), typeof(BoxCollider2D));
+            prop.layer = LayerMask.NameToLayer("LowObstacle");
+            prop.transform.SetParent(grid.transform, false);
+            prop.transform.localPosition = new Vector3(5f, -.5f);
+            prop.GetComponent<BoxCollider2D>().size = new Vector2(1.5f, .5f);
+            Physics2D.SyncTransforms();
             ground.CompressBounds();
             var raster = typeof(PlayerMapOverlay).Assembly.GetType("LevelMapRaster");
             var args = new object[] { ground, water, bridges, new TileBase[] { path },
-                Color.green, Color.blue, Color.yellow, Color.red, null };
+                Color.green, Color.cyan, Color.yellow, fences, obstacles, Color.red, Color.blue, null };
             texture = (Texture2D)raster.GetMethod("Build", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, args);
-            Assert.That(texture.width, Is.EqualTo(4));
-            Assert.That(texture.height, Is.EqualTo(1));
-            CollectionAssert.AreEqual(new Color32[] { Color.green, Color.yellow, Color.blue, Color.red }, texture.GetPixels32());
-            var bounds = (Bounds)args[8];
+            Assert.That(texture.width, Is.EqualTo(32));
+            Assert.That(texture.height, Is.EqualTo(4));
+            var pixels = texture.GetPixels32();
+            CollectionAssert.AreEqual(new Color32[]
+            {
+                Color.green, Color.yellow, Color.cyan, Color.red, Color.red, Color.blue, Color.blue, Color.blue
+            }, Enumerable.Range(0, 8).Select(x => pixels[texture.width + x * 4 + 1]).ToArray());
+            var outline = new Color32(14, 7, 27, 255);
+            Assert.That(pixels[texture.width + 3], Is.EqualTo((Color32)Color.green));
+            Assert.That(pixels[texture.width + 4], Is.EqualTo(outline), "Path has a single pixel against ground.");
+            Assert.That(pixels[texture.width + 15], Is.EqualTo((Color32)Color.red));
+            Assert.That(pixels[texture.width + 16], Is.EqualTo(outline), "Fence and bridge meet even with identical fills.");
+            Assert.That(pixels[texture.width + 23], Is.EqualTo((Color32)Color.blue));
+            Assert.That(pixels[texture.width + 24], Is.EqualTo((Color32)Color.blue), "Adjacent obstacle cells have no seam.");
+            var bounds = (Bounds)args[11];
             Assert.That(bounds.min.x, Is.EqualTo(8f));
-            Assert.That(bounds.max.x, Is.EqualTo(12f));
+            Assert.That(bounds.max.x, Is.EqualTo(16f));
             Assert.That(bounds.min.y, Is.EqualTo(-21f));
             Assert.That(bounds.max.y, Is.EqualTo(-20f));
             Assert.That(texture.filterMode, Is.EqualTo(FilterMode.Point));

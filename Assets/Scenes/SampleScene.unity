@@ -5813,12 +5813,13 @@ MonoBehaviour:
   ground: {fileID: 1065316331}
   water: {fileID: 1178864434}
   bridges: {fileID: 7900000103}
+  fences: {fileID: 53899484}
+  tallObstacles: {fileID: 529746547}
   pathTiles:
   - {fileID: 11400000, guid: a38fe15a9e771714493d6c70d183e09d, type: 2}
   landColor: {r: 0.29411766, g: 0.39215687, b: 0.26666668, a: 1}
-  waterColor: {r: 0.22745098, g: 0.43529412, b: 0.60784316, a: 1}
+  waterColor: {r: 0.2509804, g: 0.654902, b: 0.7921569, a: 1}
   pathColor: {r: 0.74509805, g: 0.6392157, b: 0.4392157, a: 1}
-  bridgeColor: {r: 0.54509807, g: 0.3647059, b: 0.24313726, a: 1}
   backgroundColor: {r: 0.08627451, g: 0.105882354, b: 0.12156863, a: 0.98039216}
   borderColor: {r: 0.81960785, g: 0.7647059, b: 0.5882353, a: 1}
   textColor: {r: 0.9607843, g: 0.9254902, b: 0.8039216, a: 1}
