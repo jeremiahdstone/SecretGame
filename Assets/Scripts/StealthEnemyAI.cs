@@ -185,6 +185,12 @@ public partial class StealthEnemyAI : MonoBehaviour
     public Vector2 FacingDirection => facing;
     public Transform TrackedPlayer => trackedPlayer;
     public bool IsRetrievingFrog => CurrentState == State.RetrievingFrog || CurrentState == State.AggroRetrievingFrog;
+    public bool IsRunning => isActiveAndEnabled && !IsDiving && CurrentState != State.Incapacitated &&
+        body != null && body.linearVelocity.sqrMagnitude > 0.0001f && LocomotionSpeed > patrolSpeed + 0.001f;
+    [Header("Run particles")]
+    [SerializeField] private ParticleSystem runParticlePrefab;
+    [SerializeField] private Transform runParticleFeet;
+    private CharacterRunParticles runParticles;
     public bool HasInterruptedPursuit => IsRetrievingFrog && frogInterruptedPursuit;
     public bool IsPursuing => CurrentState == State.Chasing || CurrentState == State.InvestigatingBush || IsDiving ||
         (HasInterruptedPursuit && frogWasPursuing);
@@ -213,6 +219,7 @@ public partial class StealthEnemyAI : MonoBehaviour
         body = GetComponent<Rigidbody2D>();
         groundCollider = GetComponent<Collider2D>();
         animator = GetComponent<Animator>();
+        runParticles = new CharacterRunParticles(transform, GetComponent<SpriteRenderer>(), runParticlePrefab, runParticleFeet);
         // RequireComponent also covers new enemies; this migrates existing scene instances.
         seeker = GetComponent<Seeker>();
         if (seeker == null)
@@ -260,6 +267,19 @@ public partial class StealthEnemyAI : MonoBehaviour
         patrolPoints = points;
         waypointPause = pause;
         routine = Routine.Patrolling;
+    }
+
+    internal void SetGuard(Vector2 direction)
+    {
+        routine = Routine.Guarding;
+        patrolPoints = System.Array.Empty<Transform>();
+        guardDirection = Mathf.Abs(direction.x) > Mathf.Abs(direction.y)
+            ? (direction.x > 0f ? Direction.Right : Direction.Left)
+            : (direction.y > 0f ? Direction.Up : Direction.Down);
+        facing = DirectionVector(guardDirection);
+        guardPosition = body.position;
+        if (routineInitialized) ResumeRoutine();
+        UpdateAnimator(Vector2.zero);
     }
 
     private void InitializeRoutine()
@@ -1381,6 +1401,14 @@ public partial class StealthEnemyAI : MonoBehaviour
         searchPoints.Clear();
     }
 
+    private float LocomotionSpeed => CurrentState == State.Chasing ? chaseSpeed
+        : CurrentState == State.Suspicious ? suspiciousMoveSpeed
+        : CurrentState == State.Searching || CurrentState == State.InvestigatingSound || CurrentState == State.RescuingAlly ||
+          CurrentState == State.InvestigatingBush ? searchSpeed
+        : IsRetrievingFrog ? (FrogPhase == FrogRetrievalPhase.Carrying ? FrogReturnSpeed
+            : FrogPhase == FrogRetrievalPhase.ReturningToPickup ? patrolSpeed : FrogPickupSpeed)
+        : patrolSpeed;
+
     private void UpdateAnimator(Vector2 velocity)
     {
         if (animator == null || animator.runtimeAnimatorController == null)
@@ -1389,18 +1417,12 @@ public partial class StealthEnemyAI : MonoBehaviour
         animator.SetFloat(FacingY, facing.y);
         animator.SetBool(Moving, velocity.sqrMagnitude > 0.0001f);
         animator.SetBool(HoldingFrog, taskFrog != null && taskFrog.IsCarried && taskFrog.ReservationOwner == this);
-        float speed = CurrentState == State.Chasing ? chaseSpeed
-            : CurrentState == State.Suspicious ? suspiciousMoveSpeed
-            : CurrentState == State.Searching || CurrentState == State.InvestigatingSound || CurrentState == State.RescuingAlly ||
-              CurrentState == State.InvestigatingBush ? searchSpeed
-            : IsRetrievingFrog ? (FrogPhase == FrogRetrievalPhase.Carrying ? FrogReturnSpeed
-                : FrogPhase == FrogRetrievalPhase.ReturningToPickup ? patrolSpeed : FrogPickupSpeed)
-            : patrolSpeed;
-        animator.SetFloat(AnimationSpeed, patrolSpeed > 0f ? speed / patrolSpeed : 1f);
+        animator.SetFloat(AnimationSpeed, patrolSpeed > 0f ? LocomotionSpeed / patrolSpeed : 1f);
     }
 
     private void OnDisable()
     {
+        runParticles?.Clear();
         witnessedBushes.Clear();
         pendingBushEntries.Clear();
         investigatedBush = null;

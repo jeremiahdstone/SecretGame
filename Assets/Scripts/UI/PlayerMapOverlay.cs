@@ -25,6 +25,8 @@ public sealed class PlayerMapOverlay : MonoBehaviour
     [SerializeField] private Sprite manholeIcon;
     [SerializeField] private Sprite occupiedHabitatIcon;
     [SerializeField] private Sprite emptyHabitatIcon;
+    [SerializeField, Tooltip("Common, Uncommon, Rare, Legendary habitat icons, in that order.")]
+    private Sprite[] habitatRarityIcons = new Sprite[4];
     [SerializeField] private Sprite playerIcon;
     [Header("Marker colors")]
     [SerializeField] private Color mailboxColor = Color.white;
@@ -263,9 +265,14 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         foreach (var exit in ManholeExit.ActiveExits)
             if (InScene(exit)) AddMarker(exit.transform.position, manholeIcon, manholeColor);
         foreach (var area in FrogWanderArea.ActiveAreas)
-            if (InScene(area)) AddMarker(area.Bounds.center,
-                occupiedAreas.Contains(area) ? occupiedHabitatIcon : emptyHabitatIcon,
-                occupiedAreas.Contains(area) ? occupiedHabitatColor : emptyHabitatColor);
+            if (InScene(area))
+            {
+                bool occupied = occupiedAreas.Contains(area);
+                int rarity = (int)area.Rarity;
+                Sprite icon = occupied && rarity < habitatRarityIcons.Length ? habitatRarityIcons[rarity] : null;
+                Color color = occupied ? occupiedHabitatColor : emptyHabitatColor;
+                AddMarker(area.Bounds.center, icon != null ? icon : occupied ? occupiedHabitatIcon : emptyHabitatIcon, color);
+            }
         foreach (var player in PlayerInput.all)
             if (InScene(player))
             {
@@ -273,7 +280,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
                 markers.Add(new Marker
                 {
                     Position = player.transform.position,
-                    Sprite = character != null && character.WaypointIcon != null ? character.WaypointIcon : playerIcon,
+                    Sprite = character != null && character.MapIcon != null ? character.MapIcon : playerIcon,
                     Player = player
                 });
             }

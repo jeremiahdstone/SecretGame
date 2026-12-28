@@ -88,6 +88,15 @@ public static class FrogPlacement
                 position = candidate;
                 return true;
             }
+            // Dense, valuable habitats must not stack frogs at the centre when random attempts miss a gap.
+            for (float y = bounds.min.y; y <= bounds.max.y; y += 0.25f)
+                for (float x = bounds.min.x; x <= bounds.max.x; x += 0.25f)
+                {
+                    var candidate = new Vector2(x, y);
+                    if (!CanPlace(frog, candidate, avoidCharacters: true)) continue;
+                    position = candidate;
+                    return true;
+                }
         }
         position = default;
         return false;

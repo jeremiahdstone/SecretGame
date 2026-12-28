@@ -217,8 +217,10 @@ public class PlayerFrogCarryTests
         Assert.That(prompts.PickupTarget, Is.SameAs(frog));
         var prompt = player.transform.Find("Pickup Prompt");
         var label = prompt.GetComponentInChildren<TextMeshPro>();
-        var control = player.actions.FindAction("Player/Interact").controls.First();
-        Assert.That(label.text, Is.EqualTo(control.shortDisplayName ?? control.displayName));
+        var icon = prompt.GetComponent<SpriteRenderer>();
+        Assert.That(icon.enabled, Is.True);
+        Assert.That(icon.sprite.name, Is.EqualTo("kb_dark_all_64"));
+        Assert.That(label == null || !label.gameObject.activeSelf, Is.True);
         Assert.That(prompt.gameObject.activeSelf, Is.True);
 
         var wall = new GameObject("Prompt Wall");

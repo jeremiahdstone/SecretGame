@@ -196,6 +196,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e402c4dbc77d344492466304c552acc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::StealthEnemyAI
+  runParticlePrefab: {fileID: 8003079224749712759, guid: dd5517436b1ddc74c8fdda7fb48451a8, type: 3}
+  runParticleFeet: {fileID: 4381225169435190152}
   routine: 0
   guardDirection: 0
   patrolPoints: []

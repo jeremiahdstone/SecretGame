@@ -159,7 +159,7 @@ public class HubTransitionTests
             }
 
             Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(ProceduralLevel.ScenePath));
-            Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().Preset, Is.EqualTo(LevelPreset.BriarKeep));
+            Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().Preset, Is.EqualTo(LevelPreset.Islands));
             Assert.That(Object.FindFirstObjectByType<ProceduralLevel>().MapSize, Is.EqualTo(LevelSize.Small));
             Assert.That(sawLevelUnderBlack, Is.True);
             Assert.That(fadeInSteps, Is.GreaterThanOrEqualTo(5));
@@ -235,6 +235,7 @@ public class HubTransitionTests
             Assert.That(lid.localPosition, Is.EqualTo(closedPosition));
             Assert.That(carry.Count, Is.EqualTo(1));
             Assert.That(FadeHandler.IsTransitioning, Is.False);
+            Assert.That(PauseMenu.IsOpen, Is.False);
             Assert.That(player.inputIsActive, Is.True);
             SendButton(pad, button, 0f);
             Object.Destroy(frog);
@@ -242,7 +243,57 @@ public class HubTransitionTests
                 yield return null;
             Assert.That(carry.Count, Is.Zero);
             Vector3 playerScale = player.transform.localScale;
+            string gameplayMap = player.currentActionMap.name;
+            var enabledActions = player.actions.Where(action => action.enabled).ToArray();
             SendButton(pad, button, 1f);
+
+            var pause = Object.FindFirstObjectByType<PauseMenu>();
+            deadline = Time.realtimeSinceStartup + 3f;
+            while (!PauseMenu.IsOpen && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(pause.IsConfirmingExtraction, Is.True);
+            Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(lid.localPosition, Is.EqualTo(closedPosition));
+            Assert.That(pause.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "Extract?"), Is.True);
+            Assert.That(pause.GetComponentsInChildren<PauseMenuItem>().Select(row => row.GetComponentInChildren<TMP_Text>().text),
+                Is.EquivalentTo(new[] { "Yes", "No" }));
+            SendButton(pad, button, 0f);
+            var run = GameSession.instance.CurrentRun;
+            float remaining = run.remainingTime;
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That(run.remainingTime, Is.EqualTo(remaining));
+            Assert.That(player.currentActionMap.name, Is.EqualTo("UI"));
+            Assert.That(EventSystem.current.currentSelectedGameObject.GetComponent<PauseMenuItem>().Option,
+                Is.EqualTo(PauseMenuOption.Resume), "Default to No.");
+            var submit = player.actions.FindAction("UI/Submit").controls.OfType<ButtonControl>()
+                .First(control => control.device == pad);
+            SendButton(pad, submit, 1f);
+            yield return null;
+            SendButton(pad, submit, 0f);
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.That(PauseMenu.IsOpen, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(player.currentActionMap.name, Is.EqualTo(gameplayMap));
+            Assert.That(player.actions.Where(action => action.enabled), Is.EquivalentTo(enabledActions));
+            Assert.That(GameSession.instance.CurrentRun, Is.SameAs(run));
+            Assert.That(lid.localPosition, Is.EqualTo(closedPosition));
+
+            SendButton(pad, button, 1f);
+            deadline = Time.realtimeSinceStartup + 3f;
+            while (!PauseMenu.IsOpen && Time.realtimeSinceStartup < deadline) yield return null;
+            SendButton(pad, button, 0f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            var navigation = player.actions.FindAction("UI/Navigate").controls.OfType<DpadControl>()
+                .First(control => control.device == pad);
+            SendButton(pad, navigation.up, 1f);
+            yield return null;
+            yield return null;
+            SendButton(pad, navigation.up, 0f);
+            yield return null;
+            Assert.That(EventSystem.current.currentSelectedGameObject.GetComponent<PauseMenuItem>().Option,
+                Is.EqualTo(PauseMenuOption.EndRun));
+            SendButton(pad, submit, 1f);
+            yield return null;
+            SendButton(pad, submit, 0f);
 
             bool lidSlid = false;
             bool playerJumped = false;
@@ -502,6 +553,9 @@ public class HubTransitionTests
                 Assert.That(level.RoutesConnected, Is.True, $"{preset} {size}, seed {level.Seed}");
                 var bounds = level.GetComponent<LevelLayout>().WorldBounds;
                 float area = bounds.size.x * bounds.size.y;
+                float expectedWidth = size switch { LevelSize.Small => 51f, LevelSize.Large => 63f, _ => 57f };
+                Assert.That(bounds.size.x, Is.EqualTo(expectedWidth));
+                Assert.That(bounds.size.y, Is.EqualTo(expectedWidth));
                 Assert.That(area, Is.GreaterThan(previousArea));
                 previousArea = area;
             }
@@ -511,11 +565,11 @@ public class HubTransitionTests
     [UnityTest]
     public IEnumerator GeneratedRunsHaveConnectedHabitatsAndOpenCrossings()
     {
-        foreach (var (preset, habitats, posts, exits, crossings, frogs) in new[]
+        foreach (var (preset, habitats, posts, exits, crossings) in new[]
         {
-            (LevelPreset.Riverbend, 3, 2, 2, 2, 9),
-            (LevelPreset.WillowMarsh, 5, 3, 3, 3, 20),
-            (LevelPreset.BriarKeep, 3, 2, 1, 2, 9)
+            (LevelPreset.Riverbend, 4, 2, 2, 2),
+            (LevelPreset.DenseForest, 4, 2, 2, 0),
+            (LevelPreset.Islands, 4, 2, 2, 0)
         })
         {
             ProceduralLevel.SelectNextPreset(preset);
@@ -524,20 +578,43 @@ public class HubTransitionTests
             var level = Object.FindFirstObjectByType<ProceduralLevel>();
             Assert.That(level.Preset, Is.EqualTo(preset));
             Assert.That(level.RoutesConnected, Is.True, $"{preset}, seed {level.Seed}");
+            var levelSettings = new SerializedObject(level);
+            var hedgeMap = (Tilemap)levelSettings.FindProperty("hedges").objectReferenceValue;
+            var fenceMap = (Tilemap)levelSettings.FindProperty("fences").objectReferenceValue;
+            int hedgeCells = hedgeMap.GetTilesBlock(hedgeMap.cellBounds).Count(tile => tile != null);
+            int fenceCells = fenceMap.GetTilesBlock(fenceMap.cellBounds).Count(tile => tile != null);
+            Assert.That(hedgeCells, Is.GreaterThan(fenceCells), "Hedges remain the main maze walls, with fence details along paths.");
             var areas = Object.FindObjectsByType<FrogWanderArea>(FindObjectsSortMode.None);
             Assert.That(areas.Length, Is.EqualTo(habitats));
+            Assert.That(areas.Count(a => a.Rarity == FrogRarity.Common), Is.GreaterThanOrEqualTo((habitats + 1) / 2));
             Assert.That(areas.Select(a => a.Bounds.size).Distinct().Count(), Is.GreaterThan(1));
             Assert.That(StealthEnemyAI.ActiveEnemies.Count, Is.GreaterThanOrEqualTo(habitats * 2 + crossings));
             foreach (var area in areas)
             {
-                Assert.That(area.Bounds.size.x, Is.InRange(3f, 5f));
-                Assert.That(area.Bounds.size.y, Is.InRange(3f, 5f));
-                var hits = Physics2D.OverlapBoxAll(area.Bounds.center, area.Bounds.size, 0f);
-                Assert.That(hits.Any(c => c is CompositeCollider2D), Is.False, $"Blocked clearing in {level.Seed}");
+                Assert.That(area.Bounds.size.x, Is.InRange(2f, 4f));
+                Assert.That(area.Bounds.size.y, Is.InRange(2f, 4f));
+                var population = FrogWander.ActiveFrogs.Where(f => f.WanderArea == area)
+                    .Select(f => f.GetComponent<Frog>()).ToArray();
+                var range = FrogWanderArea.PopulationRange(area.Rarity);
+                Assert.That(population.Length, Is.InRange(range.Min, range.Max));
+                Assert.That(population.Any(f => f.Data.rarity == area.Rarity), Is.True);
+                Assert.That(population.Sum(f => f.SellValue), Is.EqualTo(area.PopulationValue));
+                foreach (var frog in population)
+                {
+                    var wanderer = frog.GetComponent<FrogWander>();
+                    var body = frog.GetComponent<Rigidbody2D>();
+                    var hits = Physics2D.OverlapBoxAll(body.position + wanderer.GroundColliderOffset,
+                        wanderer.GroundExtents * 2f - Vector2.one * 0.02f, 0f);
+                    Assert.That(hits.Any(c => c is CompositeCollider2D || c is TilemapCollider2D), Is.False,
+                        $"Frog spawned inside habitat scenery in {level.Seed}");
+                }
             }
             Assert.That(Object.FindObjectsByType<Mailbox>(FindObjectsSortMode.None).Length, Is.EqualTo(posts));
             Assert.That(Object.FindObjectsByType<ManholeExit>(FindObjectsSortMode.None).Length, Is.EqualTo(exits));
-            Assert.That(FrogWander.ActiveFrogs.Count, Is.EqualTo(frogs));
+            Assert.That(FrogWander.ActiveFrogs.Count, Is.InRange(habitats * 3, habitats * 8));
+            int expectedSentries = areas.Sum(a => (int)a.Rarity + 1);
+            Assert.That(StealthEnemyAI.ActiveEnemies.Count(e => e.CurrentState == StealthEnemyAI.State.Guarding),
+                Is.EqualTo(expectedSentries));
             Assert.That(FrogWander.ActiveFrogs.All(f => f.WanderArea.Contains(f.transform.position)), Is.True);
             var deck = GameObject.Find("Bridges").GetComponent<Tilemap>();
             Assert.That(deck.GetComponent<ForestMaterialBinding>(), Is.Not.Null);
@@ -555,7 +632,21 @@ public class HubTransitionTests
                 Assert.That(rails.OverlapPoint(point), Is.False, $"{preset} rail at {cell}, seed {level.Seed}");
                 centers++;
             }
-            Assert.That(centers, Is.EqualTo(crossings * (preset == LevelPreset.WillowMarsh ? 9 : 7)));
+            var waterMap = (Tilemap)levelSettings.FindProperty("water").objectReferenceValue;
+            if (preset == LevelPreset.DenseForest)
+            {
+                Assert.That(centers, Is.Zero);
+                Assert.That(waterMap.GetUsedTilesCount(), Is.Zero);
+                Assert.That(deck.GetUsedTilesCount(), Is.Zero);
+            }
+            else if (preset == LevelPreset.Islands)
+            {
+                Assert.That(centers, Is.GreaterThan(0));
+                Assert.That(waterMap.GetUsedTilesCount(), Is.GreaterThan(0));
+                Assert.That(deck.GetTilesBlock(deck.cellBounds).Where(tile => tile != null)
+                    .All(tile => tile.name == "HorizontalBridgeTiles" || tile.name == "VerticalBridgeTiles"), Is.True);
+            }
+            else Assert.That(centers, Is.EqualTo(crossings * 7));
         }
     }
 
@@ -578,14 +669,20 @@ public class HubTransitionTests
 
             PlayerPrefs.SetInt(keys[0], 1);
             PlayerPrefs.SetInt(keys[1], 2);
+            PlayerPrefs.SetInt(keys[2], 3);
             yield return SceneManager.LoadSceneAsync("Hub");
             yield return null;
-            Assert.That(FrogWander.ActiveFrogs.Select(frog => frog.GetComponent<Frog>().Data.id),
-                Is.EquivalentTo(new[] { species[0].id, species[1].id }));
-            var sizes = FrogWander.ActiveFrogs.Select(frog => frog.GetComponent<Frog>())
-                .ToDictionary(frog => frog.Data.id, frog => frog.Size);
-            Assert.That(sizes[species[0].id], Is.EqualTo(FrogSize.Small));
-            Assert.That(sizes[species[1].id], Is.EqualTo(FrogSize.Large));
+            var expected = new[]
+            {
+                (species[0].id, FrogSize.Small), (species[1].id, FrogSize.Large),
+                (species[2].id, FrogSize.Small), (species[2].id, FrogSize.Large)
+            };
+            Assert.That(FrogWander.ActiveFrogs.Select(f => (f.GetComponent<Frog>().Data.id, f.GetComponent<Frog>().Size)),
+                Is.EquivalentTo(expected));
+            yield return SceneManager.LoadSceneAsync("Hub");
+            yield return null;
+            Assert.That(FrogWander.ActiveFrogs.Select(f => (f.GetComponent<Frog>().Data.id, f.GetComponent<Frog>().Size)),
+                Is.EquivalentTo(expected), "Both variants must survive reloading without duplicates.");
         }
         finally
         {
@@ -593,6 +690,51 @@ public class HubTransitionTests
                 PlayerPrefs.DeleteKey(key);
             foreach (var entry in previous)
                 PlayerPrefs.SetInt(entry.Key, entry.Value);
+            PlayerPrefs.Save();
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HubRetainsBothSizesRegardlessOfCaptureOrder()
+    {
+        var smallPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab");
+        var largePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/LargeFrog.prefab");
+        var species = smallPrefab.GetComponent<Frog>().Data;
+        string key = "CollectedFrog." + species.id;
+        bool hadSaved = PlayerPrefs.HasKey(key);
+        int previous = PlayerPrefs.GetInt(key);
+        var record = typeof(GameSession).GetMethod("RecordFrogCapture",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        try
+        {
+            foreach (bool largeFirst in new[] { false, true })
+            {
+                PlayerPrefs.DeleteKey(key);
+                yield return SceneManager.LoadSceneAsync("Hub");
+                yield return null;
+                GameSession.instance.BeginRun(300f);
+                var small = Object.Instantiate(smallPrefab).GetComponent<Frog>();
+                var large = Object.Instantiate(largePrefab).GetComponent<Frog>();
+                large.Data = species;
+                record.Invoke(null, new object[] { largeFirst ? large : small });
+                Assert.That(PlayerPrefs.GetInt(key), Is.EqualTo(largeFirst ? 2 : 1));
+                record.Invoke(null, new object[] { largeFirst ? small : large });
+                record.Invoke(null, new object[] { small });
+                record.Invoke(null, new object[] { large });
+                Assert.That(PlayerPrefs.GetInt(key), Is.EqualTo(3));
+                Object.Destroy(small.gameObject);
+                Object.Destroy(large.gameObject);
+                yield return SceneManager.LoadSceneAsync("Hub");
+                yield return null;
+                Assert.That(FrogWander.ActiveFrogs.Select(f => f.GetComponent<Frog>())
+                    .Where(f => f.Data.id == species.id).Select(f => f.Size),
+                    Is.EquivalentTo(new[] { FrogSize.Small, FrogSize.Large }));
+            }
+        }
+        finally
+        {
+            if (hadSaved) PlayerPrefs.SetInt(key, previous);
+            else PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
         }
     }
@@ -654,5 +796,133 @@ public class HubTransitionTests
             else PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
         }
+    }
+}
+
+public class PathFenceShapeTests
+{
+    [Test]
+    public void PathWidthPassNarrowsOverlapsWhileKeepingEntrancesAndJunctionsConnected()
+    {
+        var paths = new System.Collections.Generic.HashSet<(int, int)>();
+        for (int along = -14; along <= 14; along++)
+            for (int across = -4; across <= 4; across++)
+            {
+                paths.Add((along, across));
+                paths.Add((across, along));
+            }
+        var original = new System.Collections.Generic.HashSet<(int, int)>(paths);
+        var anchors = new System.Collections.Generic.HashSet<(int, int)>
+            { (-14, 0), (14, 0), (0, -14), (0, 14) };
+        var planner = typeof(ProceduralLevel).Assembly.GetType("RiverLevelPlan");
+        planner.GetMethod("NarrowPaths", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            .Invoke(null, new object[] { paths, anchors });
+        Assert.That(paths.IsSubsetOf(original), Is.True);
+        Assert.That(anchors.IsSubsetOf(paths), Is.True);
+        Assert.That(paths.Count(p => p.Item1 == 10), Is.LessThanOrEqualTo(4));
+        Assert.That(paths.Count(p => p.Item2 == 10), Is.LessThanOrEqualTo(4));
+        var visited = new System.Collections.Generic.HashSet<(int, int)> { (-14, 0) };
+        var queue = new System.Collections.Generic.Queue<(int x, int y)>();
+        queue.Enqueue((-14, 0));
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var next = (p.x + dx, p.y + dy);
+                if (paths.Contains(next) && visited.Add(next)) queue.Enqueue(next);
+            }
+        }
+        Assert.That(visited.SetEquals(paths), Is.True, "The narrowed paths must retain every branch.");
+    }
+
+    [TestCase(0f, false)]
+    [TestCase(1f, true)]
+    public void LegendaryZonesCanSpawnAtEverySizeAndPreset(float chance, bool expected)
+    {
+        var planner = typeof(ProceduralLevel).Assembly.GetType("RiverLevelPlan");
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        foreach (LevelSize size in System.Enum.GetValues(typeof(LevelSize)))
+            foreach (LevelPreset preset in System.Enum.GetValues(typeof(LevelPreset)))
+                for (int seed = 0; seed < 10; seed++)
+                {
+                    var settings = new RiverSettings { legendaryZoneChance = chance };
+                    var plan = System.Activator.CreateInstance(planner, flags, null,
+                        new object[] { settings, seed, size, preset }, null);
+                    var habitats = (System.Collections.Generic.List<((int, int), FrogRarity rarity, (int, int))>)
+                        planner.GetField("Habitats", flags).GetValue(plan);
+                    Assert.That(habitats.Any(h => h.rarity == FrogRarity.Legendary), Is.EqualTo(expected),
+                        $"{preset}, {size}, seed {seed}");
+                }
+    }
+
+    [Test]
+    public void CompactPresetsShareBoundsAndIslandNoiseProducesTwoOrThreeConnectedBodies()
+    {
+        var planner = typeof(ProceduralLevel).Assembly.GetType("RiverLevelPlan");
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        object Field(object plan, string name) => planner.GetField(name, flags).GetValue(plan);
+        foreach (LevelSize size in System.Enum.GetValues(typeof(LevelSize)))
+            foreach (LevelPreset preset in System.Enum.GetValues(typeof(LevelPreset)))
+                for (int seed = 0; seed < 20; seed++)
+                {
+                    var plan = System.Activator.CreateInstance(planner, flags, null,
+                        new object[] { new RiverSettings(), seed, size, preset }, null);
+                    int expectedHalf = size switch { LevelSize.Small => 25, LevelSize.Large => 31, _ => 28 };
+                    Assert.That(Field(plan, "HalfWidth"), Is.EqualTo(expectedHalf));
+                    Assert.That(Field(plan, "HalfLength"), Is.EqualTo(expectedHalf));
+                    var water = (System.Collections.Generic.HashSet<(int, int)>)Field(plan, "Water");
+                    var deck = (System.Collections.Generic.HashSet<(int, int)>)Field(plan, "Deck");
+                    if (preset == LevelPreset.DenseForest)
+                    {
+                        Assert.That(water, Is.Empty);
+                        Assert.That(deck, Is.Empty);
+                        var links = (System.Collections.ICollection)Field(plan, "PathLinks");
+                        Assert.That(links.Count, Is.GreaterThan(size == LevelSize.Small ? 3 : 5), "The forest needs alternate paths between clearings.");
+                    }
+                    if (preset != LevelPreset.Islands) continue;
+                    var remaining = new System.Collections.Generic.HashSet<(int, int)>(
+                        (System.Collections.Generic.HashSet<(int, int)>)Field(plan, "IslandLand"));
+                    int bodies = 0;
+                    while (remaining.Count > 0)
+                    {
+                        bodies++;
+                        var queue = new System.Collections.Generic.Queue<(int x, int y)>();
+                        var first = remaining.First();
+                        remaining.Remove(first);
+                        queue.Enqueue(first);
+                        int area = 0;
+                        while (queue.Count > 0)
+                        {
+                            var p = queue.Dequeue();
+                            area++;
+                            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                            {
+                                var next = (p.x + dx, p.y + dy);
+                                if (remaining.Remove(next)) queue.Enqueue(next);
+                            }
+                        }
+                        Assert.That(area, Is.GreaterThan(150), $"Tiny island: {size}, seed {seed}");
+                    }
+                    Assert.That(bodies, Is.InRange(2, 3), $"{size}, seed {seed}");
+                    Assert.That(deck, Is.Not.Empty);
+                }
+    }
+
+    private static bool Accepts(params (int, int)[] chain)
+    {
+        var planner = typeof(ProceduralLevel).Assembly.GetType("RiverLevelPlan");
+        var method = planner.GetMethod("MostlyStraightFence",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        return (bool)method.Invoke(null, new object[] { chain });
+    }
+
+    [Test]
+    public void PathFencesAllowStraightEdgesAndGentleStepsButRejectCornersAndHairpins()
+    {
+        Assert.That(Accepts((0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 0)), Is.True);
+        Assert.That(Accepts((0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (4, 1), (5, 1), (6, 1), (7, 1)), Is.True);
+        Assert.That(Accepts((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3)), Is.False);
+        Assert.That(Accepts((0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (2, 1), (1, 1), (0, 1)), Is.False);
     }
 }

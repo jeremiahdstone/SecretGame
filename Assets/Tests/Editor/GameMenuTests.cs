@@ -119,7 +119,7 @@ public class GameMenuTests
         yield return Navigate(Vector2.down, useStick: true);
         AssertSelected(GameMenuOption.Preset);
         yield return Navigate(Vector2.right, useStick: true);
-        Assert.That(menu.Settings.preset, Is.EqualTo(LevelPreset.WillowMarsh));
+        Assert.That(menu.Settings.preset, Is.EqualTo(LevelPreset.DenseForest));
         yield return Navigate(Vector2.down);
         AssertSelected(GameMenuOption.FrogBonus);
         yield return Navigate(Vector2.right);
@@ -127,15 +127,11 @@ public class GameMenuTests
         yield return Navigate(Vector2.down);
         AssertSelected(GameMenuOption.TacklePenalty);
         yield return Navigate(Vector2.right);
-        Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(6));
+        Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(11));
         yield return Navigate(Vector2.down);
         AssertSelected(GameMenuOption.Quota);
         yield return Navigate(Vector2.right);
         Assert.That(menu.Settings.quotaPercent, Is.EqualTo(80));
-        yield return Navigate(Vector2.down);
-        AssertSelected(GameMenuOption.Waypoints);
-        yield return Navigate(Vector2.left);
-        Assert.That(menu.Settings.waypointsEnabled, Is.False);
 
         menu.Settings.durationSeconds = GameSettings.TimerStep;
         menu.Adjust(GameMenuOption.Time, -1);
@@ -151,15 +147,13 @@ public class GameMenuTests
         Assert.That(menu.Settings.mapSize, Is.EqualTo(LevelSize.Medium));
         Assert.That(menu.Settings.preset, Is.EqualTo(LevelPreset.Riverbend));
         Assert.That(menu.Settings.secondsPerFrog, Is.EqualTo(5));
-        Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(5));
+        Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(10));
         Assert.That(menu.Settings.quotaPercent, Is.EqualTo(75));
-        Assert.That(menu.Settings.waypointsEnabled, Is.True);
 
         yield return Navigate(Vector2.up);
-        AssertSelected(GameMenuOption.Waypoints);
+        AssertSelected(GameMenuOption.Quota);
         yield return Navigate(Vector2.right);
-        Assert.That(menu.Settings.waypointsEnabled, Is.False);
-        yield return Navigate(Vector2.up);
+        Assert.That(menu.Settings.quotaPercent, Is.EqualTo(80));
         yield return Navigate(Vector2.up);
         yield return Navigate(Vector2.right);
         yield return Press("UI/Cancel");
@@ -175,8 +169,8 @@ public class GameMenuTests
         Write(otherMove, Vector2.zero);
 
         yield return OpenFromSign();
-        Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(6), "Reopening keeps the latest options.");
-        Assert.That(menu.Settings.waypointsEnabled, Is.False, "Reopening keeps the waypoint preference.");
+        Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(11), "Reopening keeps the latest options.");
+        Assert.That(menu.Settings.quotaPercent, Is.EqualTo(80), "Reopening keeps the latest quota.");
         // Back is reachable by wrapping upward from the first row.
         yield return Navigate(Vector2.up);
         Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Back"));

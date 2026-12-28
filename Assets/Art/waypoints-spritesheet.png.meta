@@ -281,6 +281,94 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: waypoints-spritesheet_7
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a85b724ec429aa34a8eee98b86bfb875
+      internalID: 1281359908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: waypoints-spritesheet_8
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aca76378f802b184bba552312b0173f2
+      internalID: 1726631320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: waypoints-spritesheet_9
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c77deae732e26fa4c87d77f7af29fa2e
+      internalID: 1863127961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: waypoints-spritesheet_10
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d7a11f5bb214f304784a23f567e0b00d
+      internalID: 626585759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -299,11 +387,15 @@ TextureImporter:
     nameFileIdTable:
       waypoints-spritesheet_0: 4429889955874429957
       waypoints-spritesheet_1: -8594221130485370879
+      waypoints-spritesheet_10: 626585759
       waypoints-spritesheet_2: -8327889679146719213
       waypoints-spritesheet_3: -3869573998888767734
       waypoints-spritesheet_4: 4500486555757832438
       waypoints-spritesheet_5: -2431458513905462246
       waypoints-spritesheet_6: 1150821315
+      waypoints-spritesheet_7: 1281359908
+      waypoints-spritesheet_8: 1726631320
+      waypoints-spritesheet_9: 1863127961
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

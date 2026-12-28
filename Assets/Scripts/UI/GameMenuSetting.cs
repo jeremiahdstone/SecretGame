@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public enum GameMenuOption { Time, MapSize, Preset, FrogBonus, TacklePenalty, Quota, Waypoints }
+public enum GameMenuOption { Time, MapSize, Preset, FrogBonus, TacklePenalty, Quota }
 
 /// <summary>A selectable value row: vertical navigation, horizontal adjustment.</summary>
 [DisallowMultipleComponent]
@@ -57,7 +57,6 @@ public sealed class GameMenuSetting : Selectable, ISubmitHandler, IPointerClickH
             GameMenuOption.FrogBonus => $"Frog Time Bonus: < {settings.secondsPerFrog}s >",
             GameMenuOption.TacklePenalty => $"Tackle Penalty: < {settings.tackleTimePenalty}s >",
             GameMenuOption.Quota => settings.quotaPercent == 0 ? "Quota: < Off >" : $"Quota: < {settings.quotaPercent}% >",
-            GameMenuOption.Waypoints => $"Waypoints: < {(settings.waypointsEnabled ? "On" : "Off")} >",
             _ => string.Empty
         };
         label.text = value;
@@ -65,8 +64,8 @@ public sealed class GameMenuSetting : Selectable, ISubmitHandler, IPointerClickH
 
     private static string PresetName(LevelPreset value) => value switch
     {
-        LevelPreset.WillowMarsh => "Willow Marsh",
-        LevelPreset.BriarKeep => "Briar Keep",
+        LevelPreset.DenseForest => "Dense Forest",
+        LevelPreset.Islands => "Islands",
         _ => "Riverbend"
     };
 }

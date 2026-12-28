@@ -1,15 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>An axis-aligned habitat shared by any number of wandering frogs.</summary>
+/// <summary>Wandering bounds shared by frogs; solid scenery may occupy part of the habitat.</summary>
 [DisallowMultipleComponent]
 public class FrogWanderArea : MonoBehaviour
 {
-    [SerializeField] private Vector2 size = new Vector2(14f, 8f);
+    [SerializeField, Tooltip("Wandering bounds, which may include hedges, fences, and other solid props. Frogs spawn and hop around their colliders.")]
+    private Vector2 size = new Vector2(14f, 8f);
     [SerializeField] private FrogRarity rarity;
     [SerializeField] private FrogData[] spawnPool = System.Array.Empty<FrogData>();
     [SerializeField] private FrogWander collectionFrogPrefab;
     [SerializeField] private FrogWander largeCollectionFrogPrefab;
+    [Header("Generated population (leave prefabs empty for hand-placed frogs)")]
+    [SerializeField] private FrogWander smallPopulationPrefab;
+    [SerializeField] private FrogWander largePopulationPrefab;
+    [SerializeField, Range(0f, 1f)] private float largeFrogChance = 0.25f;
 
     // Rows are habitat rarity and columns are frog rarity, from Common to Legendary.
     private static readonly int[,] SpawnWeights =
@@ -21,6 +26,7 @@ public class FrogWanderArea : MonoBehaviour
     };
 
     public FrogRarity Rarity => rarity;
+    public int PopulationValue { get; private set; }
     private int? spawnSeed;
     private static readonly List<FrogWanderArea> activeAreas = new List<FrogWanderArea>();
     internal static IReadOnlyList<FrogWanderArea> ActiveAreas => activeAreas;
@@ -35,12 +41,16 @@ public class FrogWanderArea : MonoBehaviour
 
     private void OnDisable() => activeAreas.Remove(this);
 
-    internal void Configure(FrogRarity tier, FrogData[] pool, Vector2 dimensions, int seed)
+    internal void Configure(FrogRarity tier, FrogData[] pool, Vector2 dimensions, int seed,
+        FrogWander smallPrefab, FrogWander largePrefab, float largeChance)
     {
         rarity = tier;
         spawnPool = pool;
         size = dimensions;
         spawnSeed = seed;
+        smallPopulationPrefab = smallPrefab;
+        largePopulationPrefab = largePrefab;
+        largeFrogChance = largeChance;
     }
 
     public Bounds Bounds => new Bounds(transform.position, new Vector3(size.x, size.y, 1f));
@@ -55,16 +65,110 @@ public class FrogWanderArea : MonoBehaviour
 
         if (!spawnSeed.HasValue)
         {
-            Populate();
+            PopulateHabitat();
             return;
         }
         var state = Random.state;
         try
         {
             Random.InitState(spawnSeed.Value);
-            Populate();
+            PopulateHabitat();
         }
         finally { Random.state = state; }
+    }
+
+    private void PopulateHabitat()
+    {
+        if (smallPopulationPrefab == null || largePopulationPrefab == null) Populate();
+        else PopulateGenerated();
+    }
+
+    public readonly struct PopulationEntry
+    {
+        public FrogData Data { get; }
+        public FrogSize Size { get; }
+        public int Value => Frog.SellValueFor(Data, Size);
+        internal PopulationEntry(FrogData data, FrogSize size) { Data = data; Size = size; }
+    }
+
+    public static (int Min, int Max) PopulationRange(FrogRarity tier) => tier switch
+    {
+        FrogRarity.Common => (3, 4),
+        FrogRarity.Uncommon => (4, 5),
+        FrogRarity.Rare => (5, 7),
+        _ => (7, 8)
+    };
+
+    /// <summary>Roll a rarity-based count, guarantee its tier, then roll the remaining frogs.</summary>
+    public static List<PopulationEntry> PlanPopulation(FrogRarity tier, FrogData[] pool,
+        float largeChance, int seed)
+    {
+        var available = new List<FrogData>[4];
+        for (int i = 0; i < available.Length; i++) available[i] = new List<FrogData>();
+        foreach (var data in pool)
+            if (data != null && !available[(int)data.rarity].Contains(data))
+                available[(int)data.rarity].Add(data);
+        if (available[(int)tier].Count == 0)
+            throw new System.InvalidOperationException($"The {tier} habitat needs a {tier} frog in its spawn pool.");
+
+        var random = new System.Random(seed);
+        var range = PopulationRange(tier);
+        int count = random.Next(range.Min, range.Max + 1);
+        largeChance = Mathf.Clamp01(largeChance);
+        int totalWeight = 0;
+        for (int i = 0; i < available.Length; i++)
+            if (available[i].Count > 0) totalWeight += SpawnWeights[(int)tier, i];
+
+        var result = new List<PopulationEntry>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int frogTier = (int)tier;
+            if (i > 0)
+            {
+                int roll = random.Next(totalWeight);
+                for (int candidate = 0; candidate < available.Length; candidate++)
+                {
+                    if (available[candidate].Count == 0) continue;
+                    roll -= SpawnWeights[(int)tier, candidate];
+                    if (roll < 0) { frogTier = candidate; break; }
+                }
+            }
+            var choices = available[frogTier];
+            var data = choices[random.Next(choices.Count)];
+            var size = random.NextDouble() < largeChance ? FrogSize.Large : FrogSize.Small;
+            result.Add(new PopulationEntry(data, size));
+        }
+        return result;
+    }
+
+    private void PopulateGenerated()
+    {
+        var population = PlanPopulation(rarity, spawnPool, largeFrogChance,
+            spawnSeed ?? Random.Range(0, int.MaxValue));
+        // Generated habitats replace any preview frogs placed in the scene.
+        foreach (var existing in new List<FrogWander>(FrogWander.ActiveFrogs))
+            if (existing != null && existing.WanderArea == this)
+            {
+                existing.gameObject.SetActive(false);
+                Destroy(existing.gameObject);
+            }
+        PopulationValue = 0;
+        foreach (var entry in population)
+        {
+            var prefab = entry.Size == FrogSize.Large ? largePopulationPrefab : smallPopulationPrefab;
+            var wanderer = Instantiate(prefab, Bounds.center, Quaternion.identity, transform);
+            wanderer.WanderArea = this;
+            wanderer.GetComponent<Frog>().Data = entry.Data;
+            Physics2D.SyncTransforms();
+            if (!RandomizePosition(wanderer))
+            {
+                wanderer.gameObject.SetActive(false);
+                Destroy(wanderer.gameObject);
+                Debug.LogError($"The {rarity} habitat has insufficient clear ground for its frogs.", this);
+                break;
+            }
+            PopulationValue += entry.Value;
+        }
     }
 
     private void Populate()
@@ -95,27 +199,36 @@ public class FrogWanderArea : MonoBehaviour
 
     private void SpawnCollectedFrogs()
     {
-        var spawnedIds = new HashSet<string>();
+        var spawned = new HashSet<(string, FrogSize)>();
+        var sizes = new[] { FrogSize.Small, FrogSize.Large };
         foreach (var data in spawnPool)
         {
-            if (!GameSession.TryGetCollectedFrogSize(data, out var size) || !spawnedIds.Add(data.id)) continue;
+            foreach (var size in sizes)
+            {
+                if (!GameSession.HasCollectedFrog(data, size) || !spawned.Add((data.id, size))) continue;
 
-            var prefab = size == FrogSize.Large && largeCollectionFrogPrefab != null
-                ? largeCollectionFrogPrefab : collectionFrogPrefab;
-            var wanderer = Instantiate(prefab, Bounds.center, Quaternion.identity, transform);
-            wanderer.WanderArea = this;
-            wanderer.GetComponent<Frog>().Data = data;
-            Physics2D.SyncTransforms();
-            RandomizePosition(wanderer);
+                var prefab = size == FrogSize.Large ? largeCollectionFrogPrefab : collectionFrogPrefab;
+                if (prefab == null)
+                {
+                    Debug.LogError($"The collection needs a {size} frog prefab to display {data.displayName}.", this);
+                    continue;
+                }
+                var wanderer = Instantiate(prefab, Bounds.center, Quaternion.identity, transform);
+                wanderer.WanderArea = this;
+                wanderer.GetComponent<Frog>().Data = data;
+                Physics2D.SyncTransforms();
+                RandomizePosition(wanderer);
+            }
         }
     }
 
-    private void RandomizePosition(FrogWander wanderer)
+    private bool RandomizePosition(FrogWander wanderer)
     {
-        if (!FrogPlacement.TryFindSpawnPosition(wanderer, this, out var position)) return;
+        if (!FrogPlacement.TryFindSpawnPosition(wanderer, this, out var position)) return false;
         wanderer.GetComponent<Rigidbody2D>().position = position;
         wanderer.transform.position = new Vector3(position.x, position.y, wanderer.transform.position.z);
         Physics2D.SyncTransforms();
+        return true;
     }
 
     private FrogData RollFrog(List<FrogData>[] available, int totalWeight)

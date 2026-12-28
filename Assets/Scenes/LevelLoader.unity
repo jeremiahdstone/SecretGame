@@ -602,6 +602,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 747657630}
   - {fileID: 2025514342}
   - {fileID: 776778577}
   - {fileID: 2000000001}
@@ -1161,63 +1162,24 @@ MonoBehaviour:
   mapSize: 0
   randomSeed: 1
   seed: 42
-  riverbend:
+  generation:
     direction: 0
     riverRadius: 2
     meander: 3
-    siteSpacing: 21
     ponds: 3
     trailWidth: 3.5
-    minClearing: 3
-    maxClearing: 5
-    crossingPatrols: 1
+    crossingPatrols: 3
     crossings: 2
     flankTrailChance: 0.55
     mailboxes: 2
     manholes: 2
     propDensity: 0.54
-    frogsPerHabitat: 3
     largeFrogChance: 0.25
-    extraPatrolsPerHabitat: 0
-    habitats: 000000000100000002000000
-  willowMarsh:
-    direction: 2
-    riverRadius: 3
-    meander: 4
-    siteSpacing: 22
-    ponds: 5
-    trailWidth: 3.5
-    minClearing: 3
-    maxClearing: 5
-    crossingPatrols: 1
-    crossings: 3
-    flankTrailChance: 0.8
-    mailboxes: 3
-    manholes: 3
-    propDensity: 0.61
-    frogsPerHabitat: 4
-    largeFrogChance: 0.3
-    extraPatrolsPerHabitat: 0
-    habitats: 0000000000000000010000000200000003000000
-  briarKeep:
-    direction: 1
-    riverRadius: 2
-    meander: 3
-    siteSpacing: 20
-    ponds: 3
-    trailWidth: 3.5
-    minClearing: 3
-    maxClearing: 5
-    crossingPatrols: 1
-    crossings: 2
-    flankTrailChance: 0.3
-    mailboxes: 2
-    manholes: 1
-    propDensity: 0.58
-    frogsPerHabitat: 3
-    largeFrogChance: 0.45
+    legendaryZoneChance: 0.25
     extraPatrolsPerHabitat: 1
-    habitats: 010000000200000003000000
+    pathFenceRunsPerHabitat: 3
+    pathFenceSpacing: 7
+    habitats: 000000000000000000000000010000000200000003000000
   ground: {fileID: 1065316331}
   water: {fileID: 1178864434}
   bridges: {fileID: 7900000103}
@@ -1261,6 +1223,12 @@ MonoBehaviour:
   - {fileID: 579645724401177757, guid: 9fddd6070417c354abb02dd24f156d66, type: 3}
   - {fileID: 579645724401177757, guid: 9fddd6070417c354abb02dd24f156d66, type: 3}
   stumpAndRockChance: 0.075
+  logs:
+  - {fileID: 8949009443479214894, guid: 0f3c8e637a1adba4e910d48ae4ed2917, type: 3}
+  - {fileID: 3390797476607632308, guid: 112840c97dac8ca44a747c54fe395704, type: 3}
+  logChance: 0.003
+  logSpacing: 14
+  logClearingRadius: 2
   stumpAndRockSpacing: 6
   bush: {fileID: 7204430870643712974, guid: 59650091df62f00419016a9d165656b4, type: 3}
   bushChance: 0.104
@@ -1350,6 +1318,152 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &747657629
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 360294172}
+    m_Modifications:
+    - target: {fileID: 232749019, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 232749019, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 232749019, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 960
+      objectReference: {fileID: 0}
+    - target: {fileID: 232749019, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -662
+      objectReference: {fileID: 0}
+    - target: {fileID: 333706283, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 333706283, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 333706283, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 960
+      objectReference: {fileID: 0}
+    - target: {fileID: 333706283, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -312
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 724556837, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 724556837, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 724556837, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 960
+      objectReference: {fileID: 0}
+    - target: {fileID: 724556837, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -773.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 812583485, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 812583485, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 812583485, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 960
+      objectReference: {fileID: 0}
+    - target: {fileID: 812583485, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -494
+      objectReference: {fileID: 0}
+    - target: {fileID: 1538449268, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1538449268, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1538449268, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 960
+      objectReference: {fileID: 0}
+    - target: {fileID: 1538449268, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -578
+      objectReference: {fileID: 0}
+    - target: {fileID: 1583872098, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1710505706, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1710505706, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1710505706, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 960
+      objectReference: {fileID: 0}
+    - target: {fileID: 1710505706, guid: 70e047524563460580c25d4218006d9e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -410
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 70e047524563460580c25d4218006d9e, type: 3}
+--- !u!224 &747657630 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+  m_PrefabInstance: {fileID: 747657629}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &776778576
 GameObject:
   m_ObjectHideFlags: 0
@@ -1705,7 +1819,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -3
+  m_SortingOrder: -4
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -1836,7 +1950,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -2
+  m_SortingOrder: -3
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -2047,7 +2161,7 @@ MonoBehaviour:
   hubMode: 0
   initialRunDuration: 300
   secondsPerFrog: 5
-  tackleTimePenalty: 5
+  tackleTimePenalty: 10
   forestMaterial: {fileID: 2100000, guid: f3dd08d3a88ac6f44bba7a23fc4e930b, type: 2}
   darkForestMaterial: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
 --- !u!4 &1530591451
@@ -2638,6 +2752,11 @@ MonoBehaviour:
   manholeIcon: {fileID: -8594221130485370879, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   occupiedHabitatIcon: {fileID: 4500486555757832438, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   emptyHabitatIcon: {fileID: -2431458513905462246, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  habitatRarityIcons:
+  - {fileID: 1281359908, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  - {fileID: 1726631320, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  - {fileID: 1863127961, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  - {fileID: 626585759, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   playerIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   mailboxColor: {r: 1, g: 1, b: 1, a: 1}
   manholeColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2736,14 +2855,14 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: -2
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
   m_MaxChunkCount: 16
   m_MaxFrameAge: 16
   m_SortOrder: 0
-  m_Mode: 1
+  m_Mode: 0
   m_DetectChunkCullingBounds: 0
 --- !u!1839735485 &7900000103
 Tilemap:

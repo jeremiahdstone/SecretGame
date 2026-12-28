@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SecretGame.Runtime::FrogData
   id: marigold-frog
   displayName: Marigold Frog
-  rarity: 2
+  rarity: 3
   sellValue: 5
   palette:
     body:

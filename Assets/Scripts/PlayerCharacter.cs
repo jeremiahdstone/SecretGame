@@ -11,6 +11,8 @@ public sealed class PlayerCharacter : MonoBehaviour
         public string outfitId;
         public AnimatorOverrideController controller;
         public Sprite preview;
+        [Tooltip("Sprite 0 from this outfit's spritesheet.")]
+        public Sprite mapIcon;
         public float headAnchorOffset;
     }
 
@@ -25,6 +27,8 @@ public sealed class PlayerCharacter : MonoBehaviour
     private float? defaultHeadAnchorY;
 
     public CharacterData Data { get; private set; }
+    public Sprite MapIcon => Data != null
+        ? ResolveOutfit(Data.characterId, Data.equippedOutfitId).mapIcon : null;
     public Sprite WaypointIcon => Data != null && Data.characterId == CharacterId.Jeremiah
         ? jeremiahWaypointIcon : ninaWaypointIcon;
 

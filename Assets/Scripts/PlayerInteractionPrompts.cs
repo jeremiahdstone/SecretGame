@@ -19,7 +19,15 @@ public class PlayerInteractionPrompts : MonoBehaviour
         public Sprite xbox;
     }
 
+    [Serializable]
+    private struct KeyboardMouseIcon
+    {
+        public string controlPath;
+        public Sprite sprite;
+    }
+
     [SerializeField] private GamepadIcon[] gamepadIcons = Array.Empty<GamepadIcon>();
+    [SerializeField] private KeyboardMouseIcon[] keyboardMouseIcons = Array.Empty<KeyboardMouseIcon>();
     [Tooltip("Gap above the frog's head anchor, excluding transparent sprite padding.")]
     [SerializeField, Min(0f)] private float pickupHeightAboveTarget = 0.0625f;
     [SerializeField, Min(0f)] private float heightAboveTarget = 0.0625f;
@@ -94,8 +102,12 @@ public class PlayerInteractionPrompts : MonoBehaviour
         return null;
     }
 
-    private Sprite GetGamepadIcon(InputControl control)
+    private Sprite GetControlIcon(InputControl control)
     {
+        if (control.device is Keyboard || control.device is Mouse)
+            foreach (var icon in keyboardMouseIcons)
+                if (InputControlPath.Matches(icon.controlPath, control))
+                    return icon.sprite;
         bool playStation = control.device is DualShockGamepad;
         if (playStation || control.device is XInputController || control.device.GetType() == typeof(Gamepad))
             foreach (var icon in gamepadIcons)
@@ -144,7 +156,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
             hint.Elapsed = 0f;
         }
         hint.Renderer.gameObject.SetActive(true);
-        Sprite icon = GetGamepadIcon(control);
+        Sprite icon = GetControlIcon(control);
         hint.Renderer.sprite = icon;
         hint.Renderer.enabled = icon != null;
         if (icon == null)

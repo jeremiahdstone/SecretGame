@@ -67,7 +67,7 @@ public sealed class ManholeExit : MonoBehaviour
 
     internal void Interact(PlayerInput input, PlayerFrogCarry carry)
     {
-        if (exiting != null || FadeHandler.IsTransitioning) return;
+        if (exiting != null || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay) return;
 
         refusal?.Kill();
         transform.localScale = restScale;
@@ -76,6 +76,21 @@ public sealed class ManholeExit : MonoBehaviour
             refusal = Squash(transform, restScale).OnKill(() => refusal = null);
             return;
         }
+
+        foreach (var menu in FindObjectsByType<PauseMenu>(FindObjectsSortMode.None))
+            if (menu.gameObject.scene == gameObject.scene)
+            {
+                menu.OpenExtraction(input, this);
+                return;
+            }
+        Debug.LogError("Level exits need the PauseMenu prefab in their scene to confirm extraction.", this);
+    }
+
+    internal void ConfirmExtraction(PlayerInput input)
+    {
+        if (!isActiveAndEnabled || exiting != null || FadeHandler.IsTransitioning || input == null || !input.inputIsActive ||
+            input.hasMissingRequiredDevices || input.gameObject.scene != gameObject.scene ||
+            !input.TryGetComponent<PlayerFrogCarry>(out var carry) || carry.Count > 0) return;
 
         exiting = this;
         player = input;

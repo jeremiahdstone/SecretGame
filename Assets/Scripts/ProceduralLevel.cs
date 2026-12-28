@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.Serialization;
 using Cell = System.ValueTuple<int, int>;
 
 [DisallowMultipleComponent, RequireComponent(typeof(LevelLayout))]
@@ -14,9 +15,7 @@ public sealed class ProceduralLevel : MonoBehaviour
     private LevelSize mapSize = LevelSize.Medium;
     [SerializeField] private bool randomSeed = true;
     [SerializeField] private int seed = 42;
-    [SerializeField] private RiverSettings riverbend;
-    [SerializeField] private RiverSettings willowMarsh;
-    [SerializeField] private RiverSettings briarKeep;
+    [FormerlySerializedAs("riverbend"), SerializeField] private RiverSettings generation;
 
     [Header("Tilemaps")]
     [SerializeField] private Tilemap ground, water, bridges, hedges, fences;
@@ -30,6 +29,11 @@ public sealed class ProceduralLevel : MonoBehaviour
     [SerializeField] private GameObject[] stumpsAndRocks;
     [SerializeField, Range(0f, 1f)] private float stumpAndRockChance = .075f;
     [SerializeField, Min(0f)] private float stumpAndRockSpacing = 6f;
+    [Header("Sparse logs")]
+    [SerializeField] private GameObject[] logs = Array.Empty<GameObject>();
+    [SerializeField, Range(0f, 1f)] private float logChance = 0.003f;
+    [SerializeField, Min(1f)] private float logSpacing = 14f;
+    [SerializeField, Min(2f)] private float logClearingRadius = 2f;
     [Header("Hiding bushes")]
     [SerializeField] private GameObject bush;
     [SerializeField, Range(0f, 1f)] private float bushChance = 0.025f;
@@ -64,13 +68,8 @@ public sealed class ProceduralLevel : MonoBehaviour
         if (nextLevel.HasValue) (preset, mapSize) = nextLevel.Value;
         ResetSelection();
         if (randomSeed) seed = Guid.NewGuid().GetHashCode();
-        var settings = preset switch
-        {
-            LevelPreset.WillowMarsh => willowMarsh,
-            LevelPreset.BriarKeep => briarKeep,
-            _ => riverbend
-        };
-        plan = new RiverLevelPlan(settings, seed, mapSize);
+        var settings = generation;
+        plan = new RiverLevelPlan(settings, seed, mapSize, preset);
         var random = new System.Random(seed ^ 0x7654321);
         var extent = Tile((plan.HalfWidth, plan.HalfLength));
         var bounds = new BoundsInt(-extent, extent * 2 + Vector3Int.one);
@@ -80,6 +79,7 @@ public sealed class ProceduralLevel : MonoBehaviour
         Paint(ground, plan.Paths, path);
         Paint(water, plan.Water, pond);
         Paint(bridges, plan.Deck, plan.Transpose ? verticalBridge : horizontalBridge);
+        Paint(bridges, plan.VerticalDeck, plan.Transpose ? horizontalBridge : verticalBridge);
         Paint(hedges, plan.Hedges, hedge);
         Paint(fences, plan.Fences, fence);
 
@@ -97,13 +97,8 @@ public sealed class ProceduralLevel : MonoBehaviour
         {
             var area = Marker($"{tier} Habitat", point, transform).gameObject.AddComponent<FrogWanderArea>();
             var clearing = Tile(dimensions);
-            area.Configure(tier, species, new Vector2(clearing.x, clearing.y), random.Next());
-            for (int i = 0; i < settings.frogsPerHabitat; i++)
-            {
-                var prefab = random.NextDouble() < settings.largeFrogChance ? largeFrog : smallFrog;
-                var offset = new Vector3(i % 3 - 1, i / 3 - .5f, 0);
-                Instantiate(prefab, area.transform.position + offset, Quaternion.identity, area.transform).WanderArea = area;
-            }
+            area.Configure(tier, species, new Vector2(clearing.x, clearing.y), random.Next(),
+                smallFrog, largeFrog, settings.largeFrogChance);
         }
         foreach (var route in plan.Patrols)
         {
@@ -112,10 +107,17 @@ public sealed class ProceduralLevel : MonoBehaviour
             Instantiate(guard, group.position, Quaternion.identity, group)
                 .SetPatrol(points, .35f + (float)random.NextDouble() * 1.25f);
         }
+        foreach (var (point, facing) in plan.Sentries)
+        {
+            var post = Marker("Sentry Post", point, transform);
+            Instantiate(guard, post.position, Quaternion.identity, post)
+                .SetGuard(World(facing) - World((0, 0)));
+        }
         var bushPositions = SpawnBushes();
-        if (trees.Length + stumpsAndRocks.Length > 0)
+        if (trees.Length + stumpsAndRocks.Length + logs.Length > 0)
         {
             var forest = Marker("Forest", (0, 0), transform);
+            var logPositions = SpawnLogs(bushPositions, forest);
             var scattered = new List<Vector3>();
             var scatterRandom = new System.Random(seed ^ 0x34152);
             bool CanScatter(Vector3 position)
@@ -128,23 +130,50 @@ public sealed class ProceduralLevel : MonoBehaviour
                 return true;
             }
 
-            foreach (var cell in plan.Props)
+            if (trees.Length + stumpsAndRocks.Length > 0)
             {
-                // Keep the same tree rolls and offsets when thinning out smaller props.
-                int index = random.Next(trees.Length + stumpsAndRocks.Length);
-                // Keep trunks pixel-aligned without lining every rock up on the same grid.
-                var offset = new Vector3(random.Next(-1, 2), random.Next(-2, 3), 0) / 16f;
-                var position = World(cell) + offset;
-                if (bushPositions.Exists(point => (point - position).sqrMagnitude < bushClearingRadius * bushClearingRadius))
-                    continue;
-                bool tree = index < trees.Length;
-                var prefab = tree ? trees[index] : stumpsAndRocks[index - trees.Length];
-                if (prefab == null || (!tree && !CanScatter(position))) continue;
-                Instantiate(prefab, position, Quaternion.identity, forest);
+                foreach (var cell in plan.Props)
+                {
+                    // Keep the same tree rolls and offsets when thinning out smaller props.
+                    int index = random.Next(trees.Length + stumpsAndRocks.Length);
+                    // Keep trunks pixel-aligned without lining every rock up on the same grid.
+                    var offset = new Vector3(random.Next(-1, 2), random.Next(-2, 3), 0) / 16f;
+                    var position = World(cell) + offset;
+                    if (bushPositions.Exists(point => (point - position).sqrMagnitude < bushClearingRadius * bushClearingRadius))
+                        continue;
+                    if (logPositions.Exists(point => (point - position).sqrMagnitude < logClearingRadius * logClearingRadius))
+                        continue;
+                    bool tree = index < trees.Length;
+                    var prefab = tree ? trees[index] : stumpsAndRocks[index - trees.Length];
+                    if (prefab == null || (!tree && !CanScatter(position))) continue;
+                    Instantiate(prefab, position, Quaternion.identity, forest);
+                }
             }
             ForestPaletteShadow.CacheScenery(forest, GetComponent<LevelLayout>().WorldBounds);
         }
         Debug.Log($"Generated {preset} ({mapSize}, {bounds.size.x} x {bounds.size.y}), seed {seed}", this);
+    }
+
+    private List<Vector3> SpawnLogs(List<Vector3> bushPositions, Transform forest)
+    {
+        var positions = new List<Vector3>();
+        if (logs.Length == 0 || logChance <= 0f) return positions;
+        // Separate rolls leave the terrain, population, and existing tree rolls unchanged.
+        var random = new System.Random(seed ^ 0x10a571);
+        int clearance = Mathf.CeilToInt(logClearingRadius);
+        float bushDistance = bushClearingRadius + logClearingRadius;
+        foreach (var cell in plan.Props)
+        {
+            if (random.NextDouble() >= logChance || !plan.HasPropClearing(cell, clearance)) continue;
+            Vector3 position = World(cell);
+            if (positions.Exists(other => (other - position).sqrMagnitude < logSpacing * logSpacing) ||
+                bushPositions.Exists(other => (other - position).sqrMagnitude < bushDistance * bushDistance)) continue;
+            var prefab = logs[random.Next(logs.Length)];
+            if (prefab == null) continue;
+            Instantiate(prefab, position, Quaternion.identity, forest);
+            positions.Add(position);
+        }
+        return positions;
     }
 
     private List<Vector3> SpawnBushes()

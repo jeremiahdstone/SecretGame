@@ -70,8 +70,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
     {
         var hud = cameras.SharedHud;
         if (hud == null || !hud.isActiveAndEnabled || FadeHandler.IsTransitioning ||
-            GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter ||
-            GameSession.instance?.MenuSettings?.waypointsEnabled == false)
+            GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter)
         {
             HideViews();
             return;

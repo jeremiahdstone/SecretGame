@@ -817,6 +817,7 @@ RectTransform:
   - {fileID: 2025514342}
   - {fileID: 776778577}
   - {fileID: 2000000001}
+  - {fileID: 7900000201}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4874,8 +4875,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2cac06cb19349824a9ac71af9f43a017, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::FrogWanderArea
-  size: {x: 7.7, y: 8}
+  size: {x: 4, y: 4}
   rarity: 2
+  smallPopulationPrefab: {fileID: 5656733769726307041, guid: 7ba642db7cc24e24bb2a7ca8424160e8, type: 3}
+  largePopulationPrefab: {fileID: 3030491374809929144, guid: b990046db3349ad40983b410f05b69bb, type: 3}
+  largeFrogChance: 0.25
   spawnPool:
   - {fileID: 11400000, guid: e5749c4d6663ae54b9df9522695c10c1, type: 2}
   - {fileID: 11400000, guid: 0d085e4b14003d0408eab97e8eaaa594, type: 2}
@@ -5820,6 +5824,11 @@ MonoBehaviour:
   manholeIcon: {fileID: -8594221130485370879, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   occupiedHabitatIcon: {fileID: 4500486555757832438, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   emptyHabitatIcon: {fileID: -2431458513905462246, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  habitatRarityIcons:
+  - {fileID: 1281359908, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  - {fileID: 1726631320, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  - {fileID: 1863127961, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  - {fileID: 626585759, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   playerIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
   mailboxColor: {r: 1, g: 1, b: 1, a: 1}
   manholeColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6194,6 +6203,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f945c76839124fb3a9d40732b6f629e4, type: 3}
   m_Name:
   m_EditorClassIdentifier: SecretGame.Runtime::BridgeWaterCutout
+--- !u!1001 &7900000200
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 360294172}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 70e047524563460580c25d4218006d9e, type: 3}
+--- !u!224 &7900000201 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 370227065, guid: 70e047524563460580c25d4218006d9e, type: 3}
+  m_PrefabInstance: {fileID: 7900000200}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

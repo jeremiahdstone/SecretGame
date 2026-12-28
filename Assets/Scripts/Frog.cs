@@ -35,13 +35,12 @@ public sealed class Frog : MonoBehaviour
 
     public FrogSize Size => size;
 
-    public int SellValue
+    public int SellValue => SellValueFor(data, size);
+
+    public static int SellValueFor(FrogData variety, FrogSize frogSize)
     {
-        get
-        {
-            int baseValue = data != null ? Mathf.Max(0, data.sellValue) : 0;
-            return size == FrogSize.Small ? (int)((long)baseValue * 3 / 4) : baseValue;
-        }
+        int baseValue = variety != null ? Mathf.Max(0, variety.sellValue) : 0;
+        return frogSize == FrogSize.Small ? (int)((long)baseValue * 3 / 4) : baseValue;
     }
 
     private void OnEnable() => ApplyPalette();

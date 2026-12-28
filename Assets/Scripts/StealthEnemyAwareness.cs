@@ -24,6 +24,7 @@ public partial class StealthEnemyAI
 
     private void LateUpdate()
     {
+        runParticles?.Update(IsRunning);
         UpdateDetectionBar();
         if (activeReaction != null)
             PositionReaction();

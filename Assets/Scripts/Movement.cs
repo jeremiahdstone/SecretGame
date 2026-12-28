@@ -15,6 +15,11 @@ public class Movement : MonoBehaviour
     [Tooltip("Fraction of the remaining walk and sprint speed lost for each carried frog.")]
     [SerializeField, Range(0f, 0.5f)] private float slowdownPerFrog = 0.12f;
 
+    [Header("Run particles")]
+    [SerializeField] private ParticleSystem runParticlePrefab;
+    [SerializeField] private Transform runParticleFeet;
+    private CharacterRunParticles runParticles;
+
     [Header("Rear takedown")]
     [SerializeField, Min(0.1f)] private float attackRange = 1f;
     [SerializeField, Range(1f, 180f)] private float takedownRearAngle = 180f;
@@ -84,6 +89,7 @@ public class Movement : MonoBehaviour
         playerInput = GetComponent<PlayerInput>();
         animator = GetComponent<Animator>();
         playerSprite = GetComponent<SpriteRenderer>();
+        runParticles = new CharacterRunParticles(transform, playerSprite, runParticlePrefab, runParticleFeet);
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
         frogCarry = GetComponent<PlayerFrogCarry>();
@@ -272,6 +278,7 @@ public class Movement : MonoBehaviour
 
     private void LateUpdate()
     {
+        runParticles?.Update(IsSprinting && !IsHitReacting);
         if (hitShakeTween != null)
             SyncShakeSprite();
     }
@@ -332,6 +339,7 @@ public class Movement : MonoBehaviour
 
     private void OnDisable()
     {
+        runParticles?.Clear();
         takedownLastInRange.Clear();
         StopHitShake();
         attackRemaining = 0f;
@@ -355,5 +363,69 @@ public class Movement : MonoBehaviour
         animator.SetBool(Attacking, attackRemaining > 0f);
         // Only locomotion uses this parameter, so sprint never accelerates idle animations.
         animator.SetFloat(AnimationSpeed, (IsSprinting ? sprintAnimationMultiplier : 1f) * CarrySpeedMultiplier);
+    }
+}
+
+/// <summary>Foot dust shared by the existing player and NPC components.</summary>
+internal sealed class CharacterRunParticles
+{
+    private readonly Transform character;
+    private readonly SpriteRenderer characterSprite;
+    private readonly ParticleSystem prefab;
+    private readonly Transform feet;
+    private ParticleSystem effect;
+    private ParticleSystemRenderer[] renderers;
+    private Vector3 previousPosition;
+    private bool emitting;
+
+    internal CharacterRunParticles(Transform character, SpriteRenderer sprite, ParticleSystem prefab, Transform feet)
+    {
+        this.character = character;
+        characterSprite = sprite;
+        this.prefab = prefab;
+        this.feet = feet;
+        previousPosition = character.position;
+    }
+
+    internal void Update(bool running)
+    {
+        Vector2 travel = character.position - previousPosition;
+        previousPosition = character.position;
+        bool shouldEmit = running && Time.deltaTime > 0f && travel.sqrMagnitude > 0.000001f &&
+            !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay;
+        if (shouldEmit && effect == null && prefab != null)
+        {
+            effect = Object.Instantiate(prefab, character, false);
+            effect.name = "Run Particles";
+            foreach (var system in effect.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = system.main;
+                main.playOnAwake = false;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.useUnscaledTime = false;
+                main.stopAction = ParticleSystemStopAction.None;
+            }
+            renderers = effect.GetComponentsInChildren<ParticleSystemRenderer>(true);
+            effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+        if (effect == null) return;
+        effect.transform.position = feet != null ? feet.position : character.position;
+        if (characterSprite != null)
+            foreach (var renderer in renderers)
+            {
+                renderer.sortingLayerID = characterSprite.sortingLayerID;
+                renderer.sortingOrder = characterSprite.sortingOrder - 1;
+            }
+        if (shouldEmit == emitting) return;
+        emitting = shouldEmit;
+        if (emitting) effect.Play(true);
+        else effect.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+    }
+
+    internal void Clear()
+    {
+        emitting = false;
+        previousPosition = character.position;
+        if (effect != null) effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 }

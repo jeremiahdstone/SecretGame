@@ -23,7 +23,7 @@ public sealed class GameMenu : MonoBehaviour
     private static GameMenu activeMenu;
     private static int closedFrame = -1;
     public static bool IsOpen => activeMenu != null;
-    internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount;
+    internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount || PauseMenu.BlocksGameplay;
     public GameSettings Settings { get; private set; }
     internal bool AcceptingInput => activeMenu == this && acceptingInput && confirmation == null && !FadeHandler.IsTransitioning;
 
@@ -85,7 +85,7 @@ public sealed class GameMenu : MonoBehaviour
 
     public void Open(PlayerInput player, HubPlaySign playSign)
     {
-        if (IsOpen || player == null || !player.inputIsActive || player.hasMissingRequiredDevices ||
+        if (IsOpen || PauseMenu.IsOpen || player == null || !player.inputIsActive || player.hasMissingRequiredDevices ||
             FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return;
         var uiMap = player.actions?.FindActionMap("UI");
         if (uiMap == null) return;
@@ -223,7 +223,6 @@ public sealed class GameMenu : MonoBehaviour
             case GameMenuOption.FrogBonus: Settings.secondsPerFrog += direction; break;
             case GameMenuOption.TacklePenalty: Settings.tackleTimePenalty += direction; break;
             case GameMenuOption.Quota: Settings.quotaPercent += direction * GameSettings.QuotaPercentStep; break;
-            case GameMenuOption.Waypoints: Settings.waypointsEnabled = !Settings.waypointsEnabled; break;
         }
         Settings.Validate();
         RememberSettings();

@@ -14,10 +14,9 @@ public sealed class GameSettings
     public LevelSize mapSize = LevelSize.Medium;
     public LevelPreset preset = LevelPreset.Riverbend;
     [Range(0, MaximumTimeModifier)] public int secondsPerFrog = 5;
-    [Range(0, MaximumTimeModifier)] public int tackleTimePenalty = 5;
+    [Range(0, MaximumTimeModifier)] public int tackleTimePenalty = 10;
     [Range(0, 100), Tooltip("Share of the level's frog value required. Zero disables the quota and its bonus/penalty.")]
     public int quotaPercent = 75;
-    public bool waypointsEnabled = true;
 
     public GameSettings Copy()
     {

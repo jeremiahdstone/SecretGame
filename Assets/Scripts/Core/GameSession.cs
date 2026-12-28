@@ -16,7 +16,7 @@ public class GameSession : MonoBehaviour
     [SerializeField, Min(0), Tooltip("Seconds added when a frog lands in the mailbox.")]
     private int secondsPerFrog = 5;
     [SerializeField, Min(0), Tooltip("Seconds removed on each enemy tackle. Set to zero to disable the time penalty.")]
-    private int tackleTimePenalty = 5;
+    private int tackleTimePenalty = 10;
 
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
@@ -31,14 +31,12 @@ public class GameSession : MonoBehaviour
     public RunResult LastRunResult { get; private set; }
     public static int BankedMoney => PlayerPrefs.GetInt(BankedMoneyKey);
 
-    internal static bool TryGetCollectedFrogSize(FrogData data, out FrogSize size)
+    internal static bool HasCollectedFrog(FrogData data, FrogSize size)
     {
-        size = FrogSize.Small;
         if (data == null || string.IsNullOrEmpty(data.id)) return false;
-
         int saved = PlayerPrefs.GetInt(CollectedFrogKeyPrefix + data.id);
-        if (saved == 2) size = FrogSize.Large;
-        return saved > 0;
+        int sizeFlag = size == FrogSize.Large ? 2 : 1;
+        return (saved & sizeFlag) != 0;
     }
 
     internal static void RecordFrogCapture(Frog frog)
@@ -48,11 +46,14 @@ public class GameSession : MonoBehaviour
             return;
 
         string key = CollectedFrogKeyPrefix + data.id;
-        // Existing collection entries used 1 before sizes were saved.
-        int capturedSize = frog.Size == FrogSize.Large ? 2 : 1;
-        if (PlayerPrefs.GetInt(key) >= capturedSize) return;
+        // The existing values (1 = small, 2 = large) are also independent size flags.
+        // Keep both discoveries instead of replacing the small frog with the large one.
+        int saved = PlayerPrefs.GetInt(key);
+        int sizeFlag = frog.Size == FrogSize.Large ? 2 : 1;
+        int collected = saved | sizeFlag;
+        if (saved == collected) return;
 
-        PlayerPrefs.SetInt(key, capturedSize);
+        PlayerPrefs.SetInt(key, collected);
         PlayerPrefs.Save();
     }
     private bool timeoutRequested;
@@ -133,6 +134,21 @@ public class GameSession : MonoBehaviour
         foreach (var frog in new List<FrogWander>(FrogWander.ActiveFrogs))
             if (frog != null) frog.CompletePendingDeposit(run);
         return true;
+    }
+
+    internal bool TryAbandonRun()
+    {
+        var run = CurrentRun;
+        if (run == null) return false;
+        return LocalMultiplayer.TryLoadWithPlayers(DefaultHubScene, SceneManager.GetActiveScene(), () =>
+        {
+            if (CurrentRun != run) return;
+            CurrentRun = null;
+            LastRunResult = null;
+            timeoutRequested = false;
+            timedRun = false;
+            ForestMaterialsChanged?.Invoke();
+        });
     }
 
     private void BankRun(RunData run, bool timedOut)

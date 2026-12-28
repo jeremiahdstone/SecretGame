@@ -1,9 +1,56 @@
 using NUnit.Framework;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
 public class FrogTests
 {
+    [Test]
+    public void MarigoldFrogsAreLegendary()
+    {
+        var data = AssetDatabase.LoadAssetAtPath<FrogData>("Assets/Data/Marigold Frog.asset");
+        Assert.That(data, Is.Not.Null);
+        Assert.That(data.rarity, Is.EqualTo(FrogRarity.Legendary));
+    }
+
+    [TestCase(FrogRarity.Common, 3, 4)]
+    [TestCase(FrogRarity.Uncommon, 4, 5)]
+    [TestCase(FrogRarity.Rare, 5, 7)]
+    [TestCase(FrogRarity.Legendary, 7, 8)]
+    public void HabitatPopulationHasItsRarityCountAndGuaranteedFrog(FrogRarity tier, int minimum, int maximum)
+    {
+        var pool = AssetDatabase.FindAssets("t:FrogData", new[] { "Assets/Data" })
+            .Select(guid => AssetDatabase.LoadAssetAtPath<FrogData>(AssetDatabase.GUIDToAssetPath(guid))).ToArray();
+        for (int seed = 0; seed < 100; seed++)
+        {
+            var population = FrogWanderArea.PlanPopulation(tier, pool, 0.25f, seed);
+            Assert.That(population[0].Data.rarity, Is.EqualTo(tier));
+            Assert.That(population.Count, Is.InRange(minimum, maximum));
+            var repeated = FrogWanderArea.PlanPopulation(tier, pool, 0.25f, seed);
+            CollectionAssert.AreEqual(population.Select(f => (f.Data, f.Size)), repeated.Select(f => (f.Data, f.Size)));
+        }
+    }
+
+    [Test]
+    public void HabitatGuaranteeRequiresMatchingSpeciesAndCountDoesNotDependOnSellValue()
+    {
+        var data = ScriptableObject.CreateInstance<FrogData>();
+        try
+        {
+            data.rarity = FrogRarity.Legendary;
+            data.sellValue = 20;
+            Assert.Throws<System.InvalidOperationException>(() =>
+                FrogWanderArea.PlanPopulation(FrogRarity.Rare, new[] { data }, 0.25f, 1));
+            var expensive = FrogWanderArea.PlanPopulation(FrogRarity.Legendary, new[] { data }, 0.25f, 1);
+            data.sellValue = 0;
+            var free = FrogWanderArea.PlanPopulation(FrogRarity.Legendary, new[] { data }, 0.25f, 1);
+            Assert.That(free.Count, Is.InRange(7, 8));
+            Assert.That(free.Count, Is.EqualTo(expensive.Count));
+            Assert.That(free.All(f => f.Data.rarity == FrogRarity.Legendary), Is.True);
+        }
+        finally { Object.DestroyImmediate(data); }
+    }
+
     [Test]
     public void BothSizesUseOneVarietyAndCalculateTheirOwnSellValues()
     {

@@ -370,9 +370,13 @@ MonoBehaviour:
   sprintMultiplier: 1.75
   sprintAnimationMultiplier: 1.75
   movementDeadzone: 0.1
-  slowdownPerFrog: 0.12
+  slowdownPerFrog: 0.07
+  runParticlePrefab: {fileID: 8003079224749712759, guid: dd5517436b1ddc74c8fdda7fb48451a8, type: 3}
+  runParticleFeet: {fileID: 7736057829298916124}
   attackRange: 1
   takedownRearAngle: 180
+  takedownRangeGracePeriod: 0.3
+  takedownGraceDistance: 0.5
   attackDuration: 0.4
   attackHitDelay: 0.15
   attackCooldown: 0.6
@@ -429,6 +433,11 @@ MonoBehaviour:
   - controlName: rightShoulder
     playStation: {fileID: 6847793110713439028, guid: 89115d449d019f142b3de442b9c9ca77, type: 3}
     xbox: {fileID: 579158279047836246, guid: 5b3bcf256d84d6e4e93ee6f9ecc322cf, type: 3}
+  keyboardMouseIcons:
+  - controlPath: <Keyboard>/e
+    sprite: {fileID: 48390982017773581, guid: 35418c8052faec945a90e73c6f48873d, type: 3}
+  - controlPath: <Keyboard>/space
+    sprite: {fileID: 2100468187672105455, guid: 35418c8052faec945a90e73c6f48873d, type: 3}
   pickupHeightAboveTarget: 0.0625
   heightAboveTarget: 0.0625
   popupDuration: 0.08
@@ -443,18 +452,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fa716d39a16b4f9ea9113efc9d24cc7c, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::PlayerCharacter
   outfitAnimations:
   - character: 0
     outfitId: nina-test
     controller: {fileID: 22100000, guid: 108b5c580a012d34fad903fe4ea85c18, type: 2}
     preview: {fileID: -4119509076558174281, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
+    mapIcon: {fileID: -16722750105915852, guid: 6cc41867400f1114ba76e7c92f181eea, type: 3}
     headAnchorOffset: -0.0625
   - character: 1
     outfitId: jeremiah-test
     controller: {fileID: 22100000, guid: c407911986b0e1641b5ed6e7dac0c9a9, type: 2}
     preview: {fileID: -1785980538, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
+    mapIcon: {fileID: 809569045, guid: 0a53e1968563cff45a1aa93862c7ba35, type: 3}
     headAnchorOffset: 0
   headAnchor: {fileID: 2642460346936384956}
   ninaWaypointIcon: {fileID: -8327889679146719213, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
