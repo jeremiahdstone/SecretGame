@@ -247,7 +247,7 @@ public class HubTransitionTests
             var enabledActions = player.actions.Where(action => action.enabled).ToArray();
             SendButton(pad, button, 1f);
 
-            var pause = Object.FindFirstObjectByType<PauseMenu>();
+            var pause = Object.FindObjectsByType<PauseMenu>(FindObjectsSortMode.None).First(menu => menu.IsExtractionMenu);
             deadline = Time.realtimeSinceStartup + 3f;
             while (!PauseMenu.IsOpen && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(pause.IsConfirmingExtraction, Is.True);
@@ -556,6 +556,20 @@ public class HubTransitionTests
                 float expectedWidth = size switch { LevelSize.Small => 51f, LevelSize.Large => 63f, _ => 57f };
                 Assert.That(bounds.size.x, Is.EqualTo(expectedWidth));
                 Assert.That(bounds.size.y, Is.EqualTo(expectedWidth));
+                var serializedLevel = new SerializedObject(level);
+                var groundMap = (Tilemap)serializedLevel.FindProperty("ground").objectReferenceValue;
+                var waterMap = (Tilemap)serializedLevel.FindProperty("water").objectReferenceValue;
+                var cells = groundMap.cellBounds;
+                for (int x = cells.xMin - 1; x <= cells.xMax; x++)
+                    for (int y = cells.yMin - 1; y <= cells.yMax; y++)
+                    {
+                        var cell = new Vector3Int(x, y, 0);
+                        if (cells.Contains(cell)) continue;
+                        var edge = new Vector3Int(Mathf.Clamp(x, cells.xMin, cells.xMax - 1),
+                            Mathf.Clamp(y, cells.yMin, cells.yMax - 1), 0);
+                        Assert.That(waterMap.GetTile(cell), Is.SameAs(waterMap.GetTile(edge)),
+                            $"Water should continue one tile beyond {preset} {size} at {cell}.");
+                    }
                 Assert.That(area, Is.GreaterThan(previousArea));
                 previousArea = area;
             }
@@ -801,6 +815,26 @@ public class HubTransitionTests
 
 public class PathFenceShapeTests
 {
+    [Test]
+    public void ExtractionPrefabHasOnlyYesAndNoWithMatchingTypography()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/ExtractionMenu.prefab");
+        Assert.That(prefab, Is.Not.Null);
+        Assert.That(prefab.GetComponent<PauseMenu>().IsExtractionMenu, Is.True);
+        var rows = prefab.GetComponentsInChildren<PauseMenuItem>(true);
+        Assert.That(rows.Select(row => row.Option), Is.EquivalentTo(new[] { PauseMenuOption.EndRun, PauseMenuOption.Resume }));
+        var yes = rows.First(row => row.Option == PauseMenuOption.EndRun).GetComponent<TMP_Text>();
+        var no = rows.First(row => row.Option == PauseMenuOption.Resume).GetComponent<TMP_Text>();
+        Assert.That(yes.text, Is.EqualTo("Yes"));
+        Assert.That(no.text, Is.EqualTo("No"));
+        Assert.That(yes.font, Is.SameAs(no.font));
+        Assert.That(yes.fontSharedMaterial, Is.SameAs(no.fontSharedMaterial));
+        Assert.That(yes.fontSize, Is.EqualTo(no.fontSize));
+        Assert.That(yes.rectTransform.sizeDelta.y, Is.EqualTo(no.rectTransform.sizeDelta.y));
+        Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/PauseMenu.prefab")
+            .GetComponent<PauseMenu>().IsExtractionMenu, Is.False);
+    }
+
     [Test]
     public void PathWidthPassNarrowsOverlapsWhileKeepingEntrancesAndJunctionsConnected()
     {

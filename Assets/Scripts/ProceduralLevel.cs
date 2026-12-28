@@ -78,6 +78,7 @@ public sealed class ProceduralLevel : MonoBehaviour
         ground.SetTilesBlock(bounds, terrain);
         Paint(ground, plan.Paths, path);
         Paint(water, plan.Water, pond);
+        ExtendWaterBorder(bounds);
         Paint(bridges, plan.Deck, plan.Transpose ? verticalBridge : horizontalBridge);
         Paint(bridges, plan.VerticalDeck, plan.Transpose ? horizontalBridge : verticalBridge);
         Paint(hedges, plan.Hedges, hedge);
@@ -227,6 +228,29 @@ public sealed class ProceduralLevel : MonoBehaviour
         foreach (var point in cells) positions[i++] = Tile(point);
         Array.Fill(tiles, tile);
         map.SetTiles(positions, tiles);
+    }
+
+    private void ExtendWaterBorder(BoundsInt bounds)
+    {
+        // Repeat the boundary water outside the playable area, including diagonal corner
+        // neighbors, so RuleTiles don't draw a shoreline against the level boundary.
+        void Extend(int x, int y)
+        {
+            var source = new Vector3Int(Mathf.Clamp(x, bounds.xMin, bounds.xMax - 1),
+                Mathf.Clamp(y, bounds.yMin, bounds.yMax - 1), 0);
+            var tile = water.GetTile(source);
+            if (tile != null) water.SetTile(new Vector3Int(x, y, 0), tile);
+        }
+        for (int x = bounds.xMin - 1; x <= bounds.xMax; x++)
+        {
+            Extend(x, bounds.yMin - 1);
+            Extend(x, bounds.yMax);
+        }
+        for (int y = bounds.yMin; y < bounds.yMax; y++)
+        {
+            Extend(bounds.xMin - 1, y);
+            Extend(bounds.xMax, y);
+        }
     }
 
     private void AddBorders(Vector2 center, Vector2 size)

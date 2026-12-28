@@ -78,12 +78,12 @@ public sealed class ManholeExit : MonoBehaviour
         }
 
         foreach (var menu in FindObjectsByType<PauseMenu>(FindObjectsSortMode.None))
-            if (menu.gameObject.scene == gameObject.scene)
+            if (menu.IsExtractionMenu && menu.gameObject.scene == gameObject.scene)
             {
                 menu.OpenExtraction(input, this);
                 return;
             }
-        Debug.LogError("Level exits need the PauseMenu prefab in their scene to confirm extraction.", this);
+        Debug.LogError("Level exits need the ExtractionMenu prefab in their scene to confirm extraction.", this);
     }
 
     internal void ConfirmExtraction(PlayerInput input)

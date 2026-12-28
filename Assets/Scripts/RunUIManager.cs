@@ -11,6 +11,12 @@ public sealed class RunUIManager : MonoBehaviour
     [SerializeField] private CanvasGroup timeBonusGroup;
 
     private static readonly Color32 TacklePenaltyColor = new Color32(232, 59, 59, 255);
+    private static readonly Color32 MinuteColor = new Color32(247, 150, 23, 255);
+    private static readonly Color32 HalfMinuteColor = new Color32(251, 107, 29, 255);
+    private static readonly Color32 TenSecondsColor = new Color32(232, 59, 59, 255);
+    private Color timerRestColor;
+    private Vector3 timerRestScale;
+    private Tween timerPulse;
     private Color timeBonusColor;
 
     private RunData displayedRun;
@@ -29,7 +35,12 @@ public sealed class RunUIManager : MonoBehaviour
 
     private void Awake()
     {
-        if (timerText != null) timerRestPosition = timerText.rectTransform.anchoredPosition;
+        if (timerText != null)
+        {
+            timerRestPosition = timerText.rectTransform.anchoredPosition;
+            timerRestScale = timerText.rectTransform.localScale;
+            timerRestColor = timerText.color;
+        }
         if (moneyText != null) moneyRestPosition = moneyText.rectTransform.anchoredPosition;
         if (timeBonusText != null)
         {
@@ -61,10 +72,19 @@ public sealed class RunUIManager : MonoBehaviour
         if (runChanged)
             StopFeedback();
 
-        if (timerText != null && displayedSeconds != seconds)
+        bool secondsChanged = displayedSeconds != seconds;
+        if (timerText != null && secondsChanged)
         {
             timerText.text = $"{seconds / 60}:{seconds % 60:00}";
             displayedSeconds = seconds;
+        }
+        if (timerText != null)
+        {
+            bool urgent = run != null && seconds <= 60;
+            timerText.color = !urgent ? timerRestColor : seconds <= 10 ? (Color)TenSecondsColor :
+                seconds <= 30 ? (Color)HalfMinuteColor : MinuteColor;
+            if (urgent && seconds > 0 && (secondsChanged || runChanged)) PulseTimer();
+            else if (!urgent || seconds == 0) StopTimerPulse();
         }
 
         if (moneyText != null && (displayedMoney != money || displayedQuota != quota))
@@ -84,6 +104,24 @@ public sealed class RunUIManager : MonoBehaviour
         displayedQuota = quota;
         displayedDepositTime = depositTime;
         displayedTackleTime = tackleTime;
+    }
+
+    private void PulseTimer()
+    {
+        StopTimerPulse();
+        var rect = timerText.rectTransform;
+        // Scaled time keeps the pulse frozen along with the run when a menu pauses play.
+        timerPulse = DOTween.Sequence().SetRecyclable(false)
+            .Append(rect.DOScale(Vector3.Scale(timerRestScale, new Vector3(1.14f, .86f, 1f)), .08f).SetEase(Ease.OutQuad))
+            .Append(rect.DOScale(Vector3.Scale(timerRestScale, new Vector3(.92f, 1.12f, 1f)), .1f).SetEase(Ease.OutQuad))
+            .Append(rect.DOScale(timerRestScale, .18f).SetEase(Ease.OutCubic));
+    }
+
+    private void StopTimerPulse()
+    {
+        timerPulse?.Kill();
+        timerPulse = null;
+        if (timerText != null) timerText.rectTransform.localScale = timerRestScale;
     }
 
     private static void BounceLabel(TextMeshProUGUI label, Vector2 restPosition, ref Tween bounce)
@@ -137,12 +175,17 @@ public sealed class RunUIManager : MonoBehaviour
 
     private void StopFeedback()
     {
+        StopTimerPulse();
         timerBounce?.Kill();
         moneyBounce?.Kill();
         popupTween?.Kill();
         timerBounce = moneyBounce = popupTween = null;
         popupSeconds = 0;
-        if (timerText != null) timerText.rectTransform.anchoredPosition = timerRestPosition;
+        if (timerText != null)
+        {
+            timerText.rectTransform.anchoredPosition = timerRestPosition;
+            timerText.color = timerRestColor;
+        }
         if (moneyText != null) moneyText.rectTransform.anchoredPosition = moneyRestPosition;
         if (timeBonusGroup != null) timeBonusGroup.alpha = 0f;
     }

@@ -9,6 +9,8 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(-100), DisallowMultipleComponent]
 public sealed class PauseMenu : MonoBehaviour
 {
+    [SerializeField] private bool extractionOnly;
+    public bool IsExtractionMenu => extractionOnly;
     [SerializeField] private UITween panel;
     [SerializeField] private InputSystemUIInputModule uiInput;
     [SerializeField] private PauseMenuItem[] rows;
@@ -121,19 +123,19 @@ public sealed class PauseMenu : MonoBehaviour
 
     internal bool OpenExtraction(PlayerInput player, ManholeExit exit)
     {
-        if (IsOpen || exit == null || !exit.isActiveAndEnabled) return false;
+        if (!extractionOnly || IsOpen || exit == null || !exit.isActiveAndEnabled) return false;
         Open(player);
         if (activeMenu != this) return false;
         IsConfirmingExtraction = true;
         extractionExit = exit;
         Refresh();
-        eventSystem.SetSelectedGameObject(rows[4].gameObject);
+        eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.Resume));
         return true;
     }
 
     private void Update()
     {
-        if (!IsOpen)
+        if (!extractionOnly && !IsOpen)
         {
             foreach (var player in PlayerInput.all)
                 if (player.gameObject.scene == gameObject.scene && player.inputIsActive && !player.hasMissingRequiredDevices &&
@@ -159,7 +161,7 @@ public sealed class PauseMenu : MonoBehaviour
         if (confirmation != null) return;
         if (cancel.WasPressedThisFrame())
         {
-            if (IsConfirmingEndRun) { IsConfirmingEndRun = false; Refresh(); eventSystem.SetSelectedGameObject(rows[3].gameObject); }
+            if (IsConfirmingEndRun) { IsConfirmingEndRun = false; Refresh(); eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.EndRun)); }
             else Close();
         }
         else if (owner.actions.FindAction("Player/Pause", true).WasPressedThisFrame()) Close();
@@ -170,7 +172,7 @@ public sealed class PauseMenu : MonoBehaviour
         if (!AcceptingInput || !panelGroup.interactable) return;
         var selected = eventSystem.currentSelectedGameObject;
         if (selected == null || !selected.activeInHierarchy || !selected.transform.IsChildOf(panel.transform) || !selected.GetComponent<Selectable>().IsInteractable())
-            eventSystem.SetSelectedGameObject(IsConfirmingEndRun || IsConfirmingExtraction ? rows[4].gameObject : rows[0].gameObject);
+            eventSystem.SetSelectedGameObject(IsConfirmingEndRun || IsConfirmingExtraction ? RowObject(PauseMenuOption.Resume) : rows[0].gameObject);
         bool usedMove = ProcessNavigation();
         if (!usedMove && submit.WasPerformedThisFrame())
         {
@@ -249,7 +251,7 @@ public sealed class PauseMenu : MonoBehaviour
             if (GameSession.instance?.CurrentRun == null) return;
             IsConfirmingEndRun = true;
             Refresh();
-            eventSystem.SetSelectedGameObject(rows[4].gameObject);
+            eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.Resume));
             acceptingInput = false;
             openedFrame = Time.frameCount;
             return;
@@ -258,7 +260,7 @@ public sealed class PauseMenu : MonoBehaviour
         {
             IsConfirmingEndRun = false;
             Refresh();
-            eventSystem.SetSelectedGameObject(rows[3].gameObject);
+            eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.EndRun));
             return;
         }
         if (option == PauseMenuOption.DropOut && ScenePlayerCount() < 2) return;
@@ -336,20 +338,23 @@ public sealed class PauseMenu : MonoBehaviour
         if (panel != null) panel.Hide();
     }
 
+    private GameObject RowObject(PauseMenuOption option) => System.Array.Find(rows, row => row.Option == option).gameObject;
+
     private void Refresh()
     {
-        title.text = IsConfirmingExtraction ? "Extract?" : IsConfirmingEndRun ? "Are you sure?" : "Paused";
+        bool extracting = extractionOnly || IsConfirmingExtraction;
+        title.text = extracting ? "Extract?" : IsConfirmingEndRun ? "Are you sure?" : "Paused";
         foreach (var row in rows)
         {
             bool action = row.Option == PauseMenuOption.EndRun || row.Option == PauseMenuOption.Resume;
-            row.gameObject.SetActive(!(IsConfirmingEndRun || IsConfirmingExtraction) || action);
+            row.gameObject.SetActive(!(IsConfirmingEndRun || extracting) || action);
             row.interactable = row.Option switch
             {
                 PauseMenuOption.DropOut => ScenePlayerCount() > 1,
                 PauseMenuOption.EndRun => IsConfirmingExtraction || GameSession.instance?.CurrentRun != null,
                 _ => true
             };
-            row.Refresh(audioSettings, IsConfirmingEndRun, IsConfirmingExtraction);
+            row.Refresh(audioSettings, IsConfirmingEndRun, extracting);
         }
         var available = new List<PauseMenuItem>();
         foreach (var row in rows)
