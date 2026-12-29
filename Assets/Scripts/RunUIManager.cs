@@ -88,7 +88,12 @@ public sealed class RunUIManager : MonoBehaviour
         }
 
         if (moneyText != null && (displayedMoney != money || displayedQuota != quota))
-            moneyText.text = quota.HasValue ? $"${money} / ${quota.Value}" : "$" + money;
+        {
+            string amount = quota.HasValue && money < quota.Value
+                ? $"<color=#625565>${money}</color>"
+                : "$" + money;
+            moneyText.text = quota.HasValue ? $"{amount} / ${quota.Value}" : amount;
+        }
 
         if (!runChanged && (depositTime != displayedDepositTime || tackleTime != displayedTackleTime))
         {

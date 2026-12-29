@@ -139,7 +139,7 @@ public sealed class PauseMenu : MonoBehaviour
         {
             foreach (var player in PlayerInput.all)
                 if (player.gameObject.scene == gameObject.scene && player.inputIsActive && !player.hasMissingRequiredDevices &&
-                    !GameMenu.BlocksGameplay && !PlayerMapOverlay.BlocksGameplay(player) &&
+                    !GameMenu.BlocksGameplay && !PlayerMapOverlay.BlocksGameplay(player) && !OutfitPodium.BlocksGameplay(player) &&
                     player.actions?.FindAction("Player/Pause")?.WasPressedThisFrame() == true)
                 { Open(player); break; }
         }

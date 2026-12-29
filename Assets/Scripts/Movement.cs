@@ -127,6 +127,14 @@ public class Movement : MonoBehaviour
             return;
         }
         // PlayerInput owns action maps and device pairing. Never enable the shared asset here.
+        if (OutfitPodium.BlocksGameplay(playerInput))
+        {
+            IsSprinting = false;
+            attackRemaining = 0f;
+            MoveInput = OutfitPodium.WalkInput(playerInput, body.position, CurrentSpeed, Time.deltaTime);
+            UpdateAnimator();
+            return;
+        }
         MoveInput = ReadMoveInput();
 
         IsSprinting = MoveInput != Vector2.zero && sprintAction.IsPressed();
@@ -172,7 +180,7 @@ public class Movement : MonoBehaviour
     internal Vector2 ReadMoveInput()
     {
         if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || GameMenu.BlocksGameplay ||
-            PlayerMapOverlay.BlocksGameplay(playerInput)) return Vector2.zero;
+            PlayerMapOverlay.BlocksGameplay(playerInput) || OutfitPodium.BlocksGameplay(playerInput)) return Vector2.zero;
         var action = moveAction ?? playerInput.actions?.FindAction("Player/Move");
         Vector2 value = action != null ? Vector2.ClampMagnitude(action.ReadValue<Vector2>(), 1f) : Vector2.zero;
         return value.sqrMagnitude > movementDeadzone * movementDeadzone ? value : Vector2.zero;
@@ -333,6 +341,12 @@ public class Movement : MonoBehaviour
             body.linearVelocity = hitJoltDirection * (travel / Time.fixedDeltaTime);
             hitJoltRemaining = remaining;
             return;
+        }
+        if (!IsStunned && OutfitPodium.BlocksGameplay(playerInput))
+        {
+            IsSprinting = false;
+            MoveInput = OutfitPodium.WalkInput(playerInput, body.position, CurrentSpeed, Time.fixedDeltaTime);
+            UpdateAnimator();
         }
         body.linearVelocity = IsStunned || PlayerMapOverlay.BlocksGameplay(playerInput) ? Vector2.zero : MoveInput * CurrentSpeed;
     }

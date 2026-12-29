@@ -22,6 +22,9 @@ public sealed class LevelCameraRig : MonoBehaviour
     [SerializeField, Range(0.1f, 1f)] private float minimumZoomScale = 0.625f;
     [SerializeField, Min(1f)] private float maximumZoomScale = 1.375f;
     [SerializeField, Min(0f)] private float damping = 0.12f;
+    [SerializeField, Min(0f), Tooltip("Seconds used to ease the visible camera position when changing focus.")]
+    private float focusPanDamping = 0.4f;
+    [SerializeField, Min(0.01f)] private float focusZoomSmoothTime = 0.3f;
     [SerializeField] private bool confineToLevel = true;
     [SerializeField] private bool snapToOutputPixels = true;
     [SerializeField, Min(0f)] private float dividerPixels = 4f;
@@ -61,6 +64,38 @@ public sealed class LevelCameraRig : MonoBehaviour
         internal InputAction ZoomIn;
         internal InputAction ZoomOut;
         internal float DefaultSize;
+        internal Transform FocusTarget;
+        internal float FocusSize;
+        internal bool RestoringZoom;
+        internal float FocusZoomVelocity;
+    }
+
+    internal bool FocusOn(PlayerInput player, Transform target, float size)
+    {
+        var view = primary?.Owner == player ? primary : secondary?.Owner == player ? secondary : null;
+        if (!isActiveAndEnabled || player == null || target == null || view == null) return false;
+        view.FocusTarget = target;
+        view.FocusSize = Mathf.Min(size, view.DefaultSize * GetZoomScale(player));
+        view.RestoringZoom = false;
+        view.FocusZoomVelocity = 0f;
+        view.Framing.BeginFocusTransition(focusPanDamping);
+        UpdatePanDamping(view);
+        view.Tracking.Follow = target;
+        view.Framing.Configure(view.Output, null, snapToOutputPixels);
+        return true;
+    }
+
+    internal void RestorePlayerFocus(PlayerInput player)
+    {
+        var view = primary?.Owner == player ? primary : secondary?.Owner == player ? secondary : null;
+        if (player == null || view == null || view.Tracking == null) return;
+        view.FocusTarget = null;
+        view.RestoringZoom = true;
+        view.FocusZoomVelocity = 0f;
+        view.Framing.BeginFocusTransition(focusPanDamping);
+        UpdatePanDamping(view);
+        view.Tracking.Follow = player.transform;
+        view.Framing.Configure(view.Output, confineToLevel ? levelLayout : null, snapToOutputPixels);
     }
 
     private void Awake()
@@ -135,6 +170,21 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     private void UpdateZoom(View view)
     {
+        if (view.FocusTarget != null || view.RestoringZoom)
+        {
+            float target = view.FocusTarget != null ? view.FocusSize : view.DefaultSize * GetZoomScale(view.Owner);
+            float size = Mathf.SmoothDamp(view.Tracking.Lens.OrthographicSize, target,
+                ref view.FocusZoomVelocity, focusZoomSmoothTime, Mathf.Infinity, Time.deltaTime);
+            if (Mathf.Abs(size - target) < 0.001f)
+            {
+                size = target;
+                view.RestoringZoom = false;
+                view.FocusZoomVelocity = 0f;
+                UpdatePanDamping(view);
+            }
+            SetViewSize(view, size);
+            return;
+        }
         if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices || PlayerMapOverlay.BlocksGameplay(view.Owner))
             return;
 
@@ -155,9 +205,20 @@ public sealed class LevelCameraRig : MonoBehaviour
         return owner != null && zoomScalesByPlayer.TryGetValue(owner, out float scale) ? scale : 1f;
     }
 
+    private void UpdatePanDamping(View view)
+    {
+        // LevelCameraFraming eases the rendered position during focus changes.
+        float amount = view.FocusTarget != null || view.RestoringZoom ? 0f : damping;
+        view.Composer.Damping = new Vector3(amount, amount, 0f);
+    }
+
     private static void ApplyZoom(View view, float scale)
     {
-        float size = view.DefaultSize * scale;
+        SetViewSize(view, view.DefaultSize * scale);
+    }
+
+    private static void SetViewSize(View view, float size)
+    {
         var lens = view.Tracking.Lens;
         lens.OrthographicSize = size;
         view.Tracking.Lens = lens;
@@ -250,21 +311,25 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     private void ApplyView(View view, PlayerInput owner, Rect viewport, float orthographicSize)
     {
-        Transform target = owner != null ? owner.transform : null;
-        if (view.Tracking.Follow != target || view.Output.rect != viewport)
+        if (view.Owner != owner || view.Output.rect != viewport)
             view.Tracking.PreviousStateIsValid = false;
 
         if (view.Owner != owner)
         {
+            view.Framing.ClearFocusTransition();
+            view.FocusTarget = null;
+            view.RestoringZoom = false;
+            view.FocusZoomVelocity = 0f;
             view.Owner = owner;
             view.ZoomIn = owner != null ? owner.actions?.FindAction("Player/ZoomIn") : null;
             view.ZoomOut = owner != null ? owner.actions?.FindAction("Player/ZoomOut") : null;
         }
         view.DefaultSize = orthographicSize;
         view.Output.rect = viewport;
-        ApplyZoom(view, GetZoomScale(owner));
-        view.Composer.Damping = new Vector3(damping, damping, 0f);
-        view.Framing.Configure(view.Output, confineToLevel ? levelLayout : null, snapToOutputPixels);
+        if (view.FocusTarget == null && !view.RestoringZoom) ApplyZoom(view, GetZoomScale(owner));
+        UpdatePanDamping(view);
+        view.Framing.Configure(view.Output, confineToLevel && view.FocusTarget == null ? levelLayout : null, snapToOutputPixels);
+        Transform target = view.FocusTarget != null ? view.FocusTarget : owner != null ? owner.transform : null;
         view.Tracking.Follow = target;
         view.Tracking.enabled = target != null;
         view.Brain.enabled = target != null;

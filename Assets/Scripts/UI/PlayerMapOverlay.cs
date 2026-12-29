@@ -127,7 +127,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
             var movement = owner.GetComponent<Movement>();
             bool available = ground != null && cameras.SharedHud != null && owner.inputIsActive &&
                 !owner.hasMissingRequiredDevices && !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay &&
-                !LocalMultiplayer.IsChoosingCharacter && !BushHideout.IsTransitioning(owner) &&
+                !LocalMultiplayer.IsChoosingCharacter && !BushHideout.IsTransitioning(owner) && !OutfitPodium.BlocksGameplay(owner) &&
                 (movement == null || (!movement.IsHitReacting && !movement.IsAttacking));
             if (!available)
             {

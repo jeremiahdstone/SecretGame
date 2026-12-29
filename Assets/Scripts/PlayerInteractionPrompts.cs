@@ -66,19 +66,20 @@ public class PlayerInteractionPrompts : MonoBehaviour
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
             !movement.IsHitReacting && !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay &&
-            !PlayerMapOverlay.BlocksGameplay(input) && !BushHideout.IsTransitioning(input);
+            !PlayerMapOverlay.BlocksGameplay(input) && !OutfitPodium.BlocksGameplay(input) && !BushHideout.IsTransitioning(input);
         var interactControl = available ? GetPromptControl("Player/Interact") : null;
         var attackControl = available && movement.CanStartAttack ? GetPromptControl("Player/Attack") : null;
         bool canInteract = interactControl != null;
         var playSign = canInteract ? carry.FindHubPlayTarget() : null;
         var exit = canInteract && playSign == null ? carry.FindManholeTarget() : null;
         var bush = canInteract && playSign == null && exit == null ? carry.FindBushTarget() : null;
-        bool canUseScenery = canInteract && playSign == null && exit == null && bush == null;
+        var podium = canInteract && playSign == null && exit == null && bush == null ? carry.FindOutfitPodiumTarget() : null;
+        bool canUseScenery = canInteract && playSign == null && exit == null && bush == null && podium == null;
         Mailbox mailbox = canUseScenery ? carry.FindMailboxTarget() : null;
         PickupTarget = canUseScenery && mailbox == null ? carry.FindPickupTarget() : null;
         TakedownTarget = attackControl != null ? movement.FindTakedownTarget() : null;
         Transform interactTarget = playSign != null ? playSign.transform :
-            exit != null ? exit.transform : bush != null ? bush.transform : mailbox != null ? mailbox.Visual :
+            exit != null ? exit.transform : bush != null ? bush.transform : podium != null ? podium.transform : mailbox != null ? mailbox.Visual :
             PickupTarget != null ? PickupTarget.transform : null;
         UpdateHint(ref pickup, interactTarget, interactControl, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
