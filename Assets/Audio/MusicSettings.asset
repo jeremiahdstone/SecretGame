@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44dd5ccec9dd447a93d3fdb54ca8987c, type: 3}
   m_Name: MusicSettings
   m_EditorClassIdentifier: 
+  mainMenuMusic: {fileID: 8300000, guid: a039bbbb985c9b84cb2ac590e2447d42, type: 3}
+  pauseMenuMusic: {fileID: 8300000, guid: ad0d9a26cacebbf488ffdd631c06bac5, type: 3}
   hubTracks:
   - clip: {fileID: 8300000, guid: 27f28a43d3fb19f4d9dffb029bfa26bd, type: 3}
     loop: 1

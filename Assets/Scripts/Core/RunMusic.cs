@@ -14,13 +14,14 @@ internal sealed class RunMusic
     private readonly GameObject owner;
     private readonly MusicSettings settings;
     private readonly System.Random random = new();
-    private AudioSource hub, level, sting;
+    private AudioSource hub, level, sting, menu;
     private Tween hubFade;
     private Sequence ending;
     private MusicSettings.LevelTrack levelTrack;
     private MusicSettings.HubTrack mainHubTrack;
     private HubMusicArea hubArea;
     private bool hubRequested;
+    private bool gameplayMuted;
     private float urgencyStartsAt;
     private float timerSpeed;
     private float chaseBoost;
@@ -34,6 +35,8 @@ internal sealed class RunMusic
     }
 
     internal bool HasLevelMusic => levelTrack != null && levelTrack.Clip != null;
+
+    internal void EnterMainMenu() => PlayMenuTrack(settings.MainMenuMusic, "Main Menu Music");
 
     internal void EnterHub()
     {
@@ -142,9 +145,21 @@ internal sealed class RunMusic
             : targetBoost;
     }
 
-    internal void UpdatePlaybackSpeed(bool paused)
+    internal void UpdatePause(bool paused)
     {
-        pauseProgress = Mathf.MoveTowards(pauseProgress, paused ? 1f : 0f,
+        bool usePauseTrack = paused && settings.PauseMenuMusic != null;
+        if (gameplayMuted != usePauseTrack)
+        {
+            gameplayMuted = usePauseTrack;
+            if (hub != null) hub.mute = gameplayMuted;
+            if (level != null) level.mute = gameplayMuted;
+            if (sting != null) sting.mute = gameplayMuted;
+
+            if (usePauseTrack) PlayMenuTrack(settings.PauseMenuMusic, "Pause Menu Music");
+            else if (menu != null) menu.Stop();
+        }
+
+        pauseProgress = Mathf.MoveTowards(pauseProgress, paused && !usePauseTrack ? 1f : 0f,
             Time.unscaledDeltaTime / PauseSpeedTransition);
         float blend = Mathf.SmoothStep(0f, 1f, pauseProgress);
         if (hub != null)
@@ -208,12 +223,24 @@ internal sealed class RunMusic
         level.clip = null;
     }
 
+    private void PlayMenuTrack(AudioClip clip, string name)
+    {
+        if (clip == null) return;
+        menu ??= CreateSource(name);
+        menu.mute = false;
+        menu.clip = clip;
+        menu.loop = true;
+        menu.volume = settings.MusicVolume;
+        menu.Play();
+    }
+
     private AudioSource CreateSource(string name)
     {
         var emitter = new GameObject(name);
         emitter.transform.SetParent(owner.transform, false);
         var source = emitter.AddComponent<AudioSource>();
         source.playOnAwake = false;
+        source.mute = gameplayMuted;
         source.outputAudioMixerGroup = settings.Output;
         return source;
     }

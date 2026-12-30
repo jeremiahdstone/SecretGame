@@ -17,30 +17,45 @@ public class CharacterData
 
     public int profileNumber;
     private const string ProfileCountKey = "characters.custom.count";
-    internal static int CustomCount => PlayerPrefs.GetInt(ProfileCountKey, 0);
+    internal static int CustomCount => SaveSlots.Progress is GameData progress
+        ? progress.characters.Count - 2 : PlayerPrefs.GetInt(ProfileCountKey, 0);
+    internal static bool HasLegacyProfiles => PlayerPrefs.HasKey(ProfileCountKey) ||
+        PlayerPrefs.HasKey("characters.nina.outfit") || PlayerPrefs.HasKey("characters.jeremiah.outfit");
     private string SaveKey => profileNumber > 0 ? $"characters.custom.{profileNumber}.outfit" :
         characterId == CharacterId.Nina ? "characters.nina.outfit" : "characters.jeremiah.outfit";
 
-    internal static CharacterData NewProfile(CharacterId id) => new CharacterData
+    internal static CharacterData DefaultProfile(CharacterId id, int number = 0) => new CharacterData
     {
-        characterId = id, profileNumber = CustomCount + 1, equippedOutfitId = DefaultOutfitId(id),
+        characterId = id, profileNumber = number, equippedOutfitId = DefaultOutfitId(id),
         hairColor = CharacterAppearance.DefaultHair(id), skinColor = CharacterAppearance.DefaultSkin
     };
 
+    internal static CharacterData NewProfile(CharacterId id) => DefaultProfile(id, CustomCount + 1);
+
     internal void RegisterProfile()
     {
-        PlayerPrefs.SetInt($"characters.custom.{profileNumber}.base", (int)characterId);
-        PlayerPrefs.SetInt(ProfileCountKey, profileNumber);
+        if (SaveSlots.Progress == null)
+        {
+            PlayerPrefs.SetInt($"characters.custom.{profileNumber}.base", (int)characterId);
+            PlayerPrefs.SetInt(ProfileCountKey, profileNumber);
+        }
         Save();
     }
 
     internal static CharacterData LoadCustom(int number) =>
-        Load((CharacterId)PlayerPrefs.GetInt($"characters.custom.{number}.base"), number);
+        SaveSlots.Progress != null ? Load(CharacterId.Nina, number) :
+            Load((CharacterId)PlayerPrefs.GetInt($"characters.custom.{number}.base"), number);
 
     internal static string DefaultOutfitId(CharacterId id) => id == CharacterId.Nina ? "nina-standard" : "jeremiah-standard";
 
     public static CharacterData Load(CharacterId id, int profileNumber = 0)
     {
+        if (SaveSlots.Progress is GameData progress)
+        {
+            var saved = progress.characters.Find(character => character.profileNumber == profileNumber &&
+                (profileNumber > 0 || character.characterId == id));
+            return saved != null ? (CharacterData)saved.MemberwiseClone() : DefaultProfile(id, profileNumber);
+        }
         var data = new CharacterData { characterId = id, profileNumber = profileNumber };
         string defaultOutfit = DefaultOutfitId(id);
         string previousDefault = id == CharacterId.Nina ? "nina-test" : "jeremiah-test";
@@ -57,6 +72,16 @@ public class CharacterData
 
     public void Save()
     {
+        if (SaveSlots.Progress is GameData progress)
+        {
+            int index = progress.characters.FindIndex(character => character.profileNumber == profileNumber &&
+                (profileNumber > 0 || character.characterId == characterId));
+            var snapshot = (CharacterData)MemberwiseClone();
+            if (index >= 0) progress.characters[index] = snapshot;
+            else progress.characters.Add(snapshot);
+            SaveSlots.Checkpoint();
+            return;
+        }
         PlayerPrefs.SetString(SaveKey, equippedOutfitId ?? "");
         PlayerPrefs.SetInt(SaveKey + ".hairPreset", hairColor);
         PlayerPrefs.SetInt(SaveKey + ".skinPreset", skinColor);

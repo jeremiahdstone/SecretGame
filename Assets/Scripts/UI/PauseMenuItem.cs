@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public enum PauseMenuOption { Music, Sound, DropOut, EndRun, Resume }
+public enum PauseMenuOption { Music, Sound, DropOut, EndRun, Resume, SaveGame, MainMenu }
 
 [DisallowMultipleComponent]
 public sealed class PauseMenuItem : Selectable, ISubmitHandler, IPointerClickHandler
@@ -47,6 +47,8 @@ public sealed class PauseMenuItem : Selectable, ISubmitHandler, IPointerClickHan
             PauseMenuOption.Sound => $"Sound Volume: < {audio.SoundPercent}% >",
             PauseMenuOption.DropOut => "Drop Out",
             PauseMenuOption.EndRun => extracting ? "Yes" : confirming ? "Yes, discard all run earnings" : "End Run",
+            PauseMenuOption.SaveGame => "Save Game",
+            PauseMenuOption.MainMenu => "Main Menu",
             _ => extracting ? "No" : confirming ? "No, go back" : "Resume"
         };
     }

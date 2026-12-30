@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -10,6 +11,8 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class CharacterPicker : MonoBehaviour
 {
+    private const float RosterSlideDuration = 0.2f;
+
     [SerializeField] private UITween panel;
     [SerializeField] private Button nina;
     [SerializeField] private Button jeremiah;
@@ -36,8 +39,11 @@ public sealed class CharacterPicker : MonoBehaviour
     private Material jeremiahPreviewMaterial;
     private CharacterData first, second;
     private GameObject lastSelection;
+    private float lastViewportWidth;
+    private Tween rosterSlide;
     private readonly List<(Button button, Material palette)> profiles = new();
     private bool choosingBase;
+    private readonly List<Button> rosterButtons = new();
     private readonly List<Button> navigation = new();
 
     internal bool IsChoosing => devices != null;
@@ -68,6 +74,7 @@ public sealed class CharacterPicker : MonoBehaviour
     internal void StopListening()
     {
         if (join == null) return;
+        rosterSlide?.Kill();
         if (confirmation != null) StopCoroutine(confirmation);
         confirmation = null;
         join.Dispose();
@@ -86,8 +93,13 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void OnJoin(InputAction.CallbackContext context)
     {
-        var device = context.control.device;
-        if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay || manager.playerCount >= manager.maxPlayerCount ||
+        if (!FadeHandler.IsTransitioning) RequestJoin(context.control.device);
+    }
+
+    // Scene entry may queue the initiating device while the fade is still covering the Hub.
+    internal void RequestJoin(InputDevice device)
+    {
+        if (join == null || device == null || !device.added || GameMenu.BlocksGameplay || manager.playerCount >= manager.maxPlayerCount ||
             PlayerInput.FindFirstPairedToDevice(device) != null || waiting.Contains(device) ||
             (devices != null && System.Array.IndexOf(devices, device) >= 0))
             return;
@@ -121,6 +133,7 @@ public sealed class CharacterPicker : MonoBehaviour
             uiInput.deselectOnBackgroundClick = false;
             choosingBase = false;
             RefreshRoster();
+            transform.SetAsLastSibling();
             panel.Show();
         }
         if (manager.playerCount >= manager.maxPlayerCount) waiting.Clear();
@@ -153,6 +166,7 @@ public sealed class CharacterPicker : MonoBehaviour
     private void RefreshRoster()
     {
         if (!manager.playerPrefab.TryGetComponent<PlayerCharacter>(out var character)) return;
+        rosterSlide?.Kill();
         foreach (var entry in profiles)
         {
             entry.button.gameObject.SetActive(false);
@@ -167,9 +181,9 @@ public sealed class CharacterPicker : MonoBehaviour
         addPlayer.gameObject.SetActive(!choosingBase);
         playerLabel.text = choosingBase ? "Choose a starting look" : $"PLAYER {manager.playerCount + 1}";
 
-        navigation.Clear();
-        AddNavigation(nina);
-        AddNavigation(jeremiah);
+        rosterButtons.Clear();
+        AddRosterButton(nina);
+        AddRosterButton(jeremiah);
         if (!choosingBase)
         {
             for (int number = 1; number <= CharacterData.CustomCount; number++)
@@ -180,26 +194,27 @@ public sealed class CharacterPicker : MonoBehaviour
                 SetPreview(button, character, data, ref palette);
                 button.onClick.AddListener(() => Choose(data));
                 profiles.Add((button, palette));
-                AddNavigation(button);
+                AddRosterButton(button);
             }
             addPlayer.transform.SetAsLastSibling();
-            AddNavigation(addPlayer);
+            AddRosterButton(addPlayer);
         }
+
+        navigation.Clear();
+        foreach (var button in rosterButtons)
+            if (button.interactable) navigation.Add(button);
 
         for (int i = 0; i < navigation.Count; i++)
             SetNavigation(navigation[i], i > 0 ? navigation[i - 1] : null,
                 i + 1 < navigation.Count ? navigation[i + 1] : null);
         roster.StopMovement();
         roster.content.anchoredPosition = Vector2.zero;
-        LayoutRebuilder.ForceRebuildLayoutImmediate(roster.content);
-        if (roster.content.rect.width > roster.viewport.rect.width)
-            roster.horizontalNormalizedPosition = 0f;
         lastSelection = null;
     }
 
-    private void AddNavigation(Button button)
+    private void AddRosterButton(Button button)
     {
-        if (button.interactable) navigation.Add(button);
+        if (button.gameObject.activeSelf) rosterButtons.Add(button);
     }
 
     private void SetPreview(Button button, PlayerCharacter character, CharacterData data, ref Material previewMaterial)
@@ -222,6 +237,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void OnDestroy()
     {
+        rosterSlide?.Kill();
         Destroy(ninaPreviewMaterial);
         Destroy(jeremiahPreviewMaterial);
         foreach (var entry in profiles) Destroy(entry.palette);
@@ -229,26 +245,71 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!IsChoosing || confirmation != null) return;
+        if (!IsChoosing || confirmation != null || navigation.Count == 0) return;
+        // Let the pointer take over the row for clicks, drags, and wheel scrolling.
+        if (uiInput.leftClick?.action?.IsPressed() == true ||
+            uiInput.scrollWheel?.action?.ReadValue<Vector2>().sqrMagnitude > 0f)
+        {
+            rosterSlide?.Kill();
+            return;
+        }
+
         var selected = eventSystem.currentSelectedGameObject;
+        Button focused = null;
         foreach (var button in navigation)
             if (selected == button.gameObject)
             {
-                if (lastSelection != selected)
-                {
-                    lastSelection = selected;
-                    Canvas.ForceUpdateCanvases();
-                    var limits = roster.viewport.rect;
-                    var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(roster.viewport, button.transform);
-                    float offset = bounds.min.x < limits.xMin ? limits.xMin - bounds.min.x :
-                        bounds.max.x > limits.xMax ? limits.xMax - bounds.max.x : 0f;
-                    roster.StopMovement();
-                    roster.content.anchoredPosition += Vector2.right * offset;
-                }
-                return;
+                focused = button;
+                break;
             }
-        if (navigation.Count > 0 && navigation[0].IsInteractable())
-            eventSystem.SetSelectedGameObject(navigation[0].gameObject);
+        if (focused == null)
+        {
+            focused = navigation[0];
+            if (focused.IsInteractable()) eventSystem.SetSelectedGameObject(focused.gameObject);
+        }
+
+        float viewportWidth = roster.viewport.rect.width;
+        bool layoutChanged = lastSelection == null || !Mathf.Approximately(lastViewportWidth, viewportWidth);
+        bool selectionChanged = focused.gameObject != lastSelection;
+        if (!layoutChanged && !selectionChanged) return;
+
+        if (layoutChanged) UpdateRosterLayout(viewportWidth);
+        CenterRoster(focused, lastSelection != null && selectionChanged);
+        lastSelection = focused.gameObject;
+        lastViewportWidth = viewportWidth;
+    }
+
+    private void UpdateRosterLayout(float width)
+    {
+        // Give the clamped ScrollRect enough space to center even the first or last card.
+        var layout = roster.content.GetComponent<HorizontalLayoutGroup>();
+        var first = (RectTransform)rosterButtons[0].transform;
+        var last = (RectTransform)rosterButtons[rosterButtons.Count - 1].transform;
+        int left = Mathf.Max(0, Mathf.CeilToInt((width - first.rect.width) * 0.5f));
+        int right = Mathf.Max(0, Mathf.CeilToInt((width - last.rect.width) * 0.5f));
+        layout.padding = new RectOffset(left, right, layout.padding.top, layout.padding.bottom);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(roster.content);
+    }
+
+    private void CenterRoster(Button focused, bool animate)
+    {
+        rosterSlide?.Kill();
+        roster.StopMovement();
+        var content = roster.content;
+        var card = (RectTransform)focused.transform;
+        float center = roster.viewport.InverseTransformPoint(card.TransformPoint(card.rect.center)).x;
+        Vector2 target = content.anchoredPosition + Vector2.right * (roster.viewport.rect.center.x - center);
+        if (!animate)
+        {
+            content.anchoredPosition = target;
+            return;
+        }
+
+        rosterSlide = DOTween.To(() => content.anchoredPosition, position => content.anchoredPosition = position,
+                target, RosterSlideDuration)
+            .SetEase(Ease.OutCubic)
+            .SetUpdate(true)
+            .SetRecyclable(false);
     }
 
     private void Update()
@@ -299,6 +360,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void Close()
     {
+        rosterSlide?.Kill();
         devices = null;
         pickerActions.devices = null;
         uiInput.deselectOnBackgroundClick = deselectOnBackgroundClick;

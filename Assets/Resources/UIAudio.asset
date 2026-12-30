@@ -21,3 +21,6 @@ MonoBehaviour:
   unpause: {fileID: 8300000, guid: e863e314ee6480648bee2f909fa0c7ed, type: 3}
   clockTick: {fileID: 8300000, guid: 24c64dc9916d3fc4b985d499e7105845, type: 3}
   roundStartWhistle: {fileID: 8300000, guid: 5bb9a75557e0da54c9a47b7afa96004b, type: 3}
+  success: {fileID: 8300000, guid: fbefa11a0ffc85d4096cfc3f46da8854, type: 3}
+  cancel: {fileID: 8300000, guid: d68635a27db36674f98701e0b6f14831, type: 3}
+  purchase: {fileID: 8300000, guid: 0255887b40649204fbaffb91379d455f, type: 3}

@@ -1,6 +1,40 @@
 using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
 
-/// <summary>A frozen payout breakdown retained for the future run-results popup.</summary>
+public sealed class PlayerRunStats
+{
+    private readonly int[] rarities = new int[4];
+    public int PlayerIndex { get; }
+    public long Seconds { get; private set; }
+    public int Toads { get; private set; }
+    public long Coins { get; private set; }
+    internal int OwnerId { get; private set; }
+    internal Sprite Head { get; private set; }
+    internal CharacterData Profile { get; private set; }
+
+    internal void Remember(PlayerInput input)
+    {
+        OwnerId = input.GetInstanceID();
+        if (!input.TryGetComponent<PlayerCharacter>(out var character)) return;
+        Head = character.MapIcon;
+        Profile = character.Data;
+    }
+
+    internal PlayerRunStats(int index) => PlayerIndex = index;
+    public int Count(FrogRarity rarity) => rarities[(int)rarity];
+
+    internal void Deposit(FrogRarity rarity, int seconds, int coins)
+    {
+        rarities[(int)rarity]++;
+        Toads++;
+        Seconds += seconds;
+        Coins += coins;
+    }
+}
+
+/// <summary>The completed outing, in original player-slot order.</summary>
 public sealed class RunResult
 {
     public const int SuccessBonusPercent = 10;
@@ -18,14 +52,24 @@ public sealed class RunResult
     public int TimePenaltyPercent { get; }
     public int PayoutPercent { get; }
     public int FinalEarnings { get; }
+    public IReadOnlyList<PlayerRunStats> Players { get; }
+    public IReadOnlyList<string> NewSpecies { get; }
+    public int TotalToads { get; }
+    public long BonusSeconds { get; }
 
-    public RunResult(int moneyEarned, int availableFrogValue, int quotaPercent, int quota, bool timedOut)
+    public RunResult(int moneyEarned, int availableFrogValue, int quotaPercent, int quota, bool timedOut,
+        IReadOnlyList<PlayerRunStats> players = null, IReadOnlyList<string> newSpecies = null,
+        int totalToads = 0, long bonusSeconds = 0)
     {
         MoneyEarned = Math.Max(0, moneyEarned);
         AvailableFrogValue = Math.Max(0, availableFrogValue);
         QuotaPercent = Math.Clamp(quotaPercent, 0, 100);
         Quota = Math.Max(0, quota);
         TimedOut = timedOut;
+        Players = players ?? Array.Empty<PlayerRunStats>();
+        NewSpecies = newSpecies ?? Array.Empty<string>();
+        TotalToads = totalToads;
+        BonusSeconds = bonusSeconds;
         QuotaBonusPercent = HasQuota && QuotaMet ? SuccessBonusPercent : 0;
         QuotaPenaltyPercent = HasQuota && !QuotaMet ? FailurePenaltyPercent : 0;
         TimePenaltyPercent = TimedOut ? FailurePenaltyPercent : 0;

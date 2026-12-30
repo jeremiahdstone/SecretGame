@@ -80,7 +80,7 @@ public sealed class LevelCameraFraming : CinemachineExtension
         state.PositionCorrection += framed - position;
     }
 
-    private static float Snap(float value, float pixelSize, int viewportSize)
+    internal static float Snap(float value, float pixelSize, int viewportSize)
     {
         float phase = (viewportSize % 2) * 0.5f;
         return (Mathf.Round(value / pixelSize - phase) + phase) * pixelSize;

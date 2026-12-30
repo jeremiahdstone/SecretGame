@@ -29,6 +29,8 @@ public class FrogData : ScriptableObject
 {
     public string id;
     public string displayName;
+    public string ToadName => string.IsNullOrWhiteSpace(displayName) ? "Toad" :
+        displayName.Replace("Frog", "Toad").Replace("frog", "toad");
     public FrogRarity rarity;
     [Min(0), Tooltip("Base sell value for a large frog.")]
     public int sellValue;

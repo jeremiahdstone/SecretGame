@@ -34,6 +34,7 @@ public sealed class Frog : MonoBehaviour
     }
 
     public FrogSize Size => size;
+    internal SpriteRenderer VisualRenderer => spriteRenderer;
 
     public int SellValue => SellValueFor(data, size);
 

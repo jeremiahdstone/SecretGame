@@ -484,6 +484,59 @@ public class HubTransitionTests
     }
 
     [UnityTest]
+    public IEnumerator ResultsKeepFourSlotsAndSkipToTiedWinnersUsingPlayerSubmit()
+    {
+        var pads = new Gamepad[4];
+        try
+        {
+            yield return SceneManager.LoadSceneAsync("LevelLoader");
+            yield return null;
+            var session = GameSession.instance;
+            session.BeginRun(5f);
+            var run = session.CurrentRun;
+            var players = new PlayerInput[4];
+            for (int i = 0; i < pads.Length; i++)
+            {
+                pads[i] = InputSystem.AddDevice<Gamepad>();
+                players[i] = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pads[i]);
+            }
+            var frog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab").GetComponent<Frog>();
+            run.RecordDeposit(frog, players[3].playerIndex);
+            run.RecordDeposit(frog, players[1].playerIndex);
+            run.remainingTime = 0f;
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (run.Result == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(run.Result, Is.Not.Null);
+            Assert.That(run.Result.Players.Select(p => p.Toads), Is.EqualTo(new[] { 0, 1, 0, 1 }));
+            var panel = Object.FindFirstObjectByType<RunResultsPanel>();
+            Assert.That(panel, Is.Not.Null);
+            var card = panel.transform.Find("Panel");
+            Assert.That(card.Find("Common").gameObject.activeSelf, Is.True);
+            Assert.That(card.Find("Team summary").gameObject.activeSelf, Is.False);
+            var submit = players[3].actions.FindAction("UI/Submit").controls.OfType<ButtonControl>().First(c => c.device == pads[3]);
+            yield return null;
+            SendButton(pads[3], submit, 1f);
+            deadline = Time.realtimeSinceStartup + 1f;
+            while (!card.Find("Team summary").gameObject.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(card.Find("Team summary").gameObject.activeSelf, Is.True);
+            Assert.That(FadeHandler.IsTransitioning, Is.False);
+            for (int i = 0; i < players.Length; i++)
+            {
+                string slot = $"P{players[i].playerIndex + 1}";
+                Assert.That(card.Find(slot + " head").GetComponent<Image>().sprite, Is.SameAs(players[i].GetComponent<PlayerCharacter>().MapIcon));
+                Assert.That(card.Find("Total toads/" + slot).GetComponent<TMP_Text>().fontStyle.HasFlag(FontStyles.Bold),
+                    Is.EqualTo(i == 1 || i == 3));
+                var zeroRarity = frog.Data.rarity == FrogRarity.Legendary ? "Rare" : "Legendary";
+                Assert.That(card.Find(zeroRarity + "/" + slot).GetComponent<TMP_Text>().fontStyle.HasFlag(FontStyles.Bold), Is.False);
+            }
+        }
+        finally
+        {
+            foreach (var pad in pads) if (pad != null) InputSystem.RemoveDevice(pad);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator LevelCamerasFollowEachPlayerAndReturnToASoloView()
     {
         var keyboard = InputSystem.AddDevice<Keyboard>();

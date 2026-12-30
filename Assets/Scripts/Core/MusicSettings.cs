@@ -29,6 +29,12 @@ public sealed class MusicSettings : ScriptableObject
         public bool slowDownMusicOnEnding;
     }
 
+    [Header("Menus")]
+    [SerializeField, Tooltip("Loops while the main menu is open.")]
+    private AudioClip mainMenuMusic;
+    [SerializeField, Tooltip("Loops while paused. Leave empty to slow down the current music instead.")]
+    private AudioClip pauseMenuMusic;
+
     [Header("Hub")]
     [SerializeField] private List<HubTrack> hubTracks = new();
     [SerializeField] private HubTrack customizationMusic = new();
@@ -49,6 +55,8 @@ public sealed class MusicSettings : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float musicVolume = 0.6f;
     [SerializeField, Range(0f, 1f)] private float stingVolume = 0.8f;
 
+    internal AudioClip MainMenuMusic => mainMenuMusic;
+    internal AudioClip PauseMenuMusic => pauseMenuMusic;
     internal IReadOnlyList<HubTrack> HubTracks => hubTracks;
     internal HubTrack CustomizationMusic => customizationMusic;
     internal HubTrack ShopMusic => shopMusic;

@@ -44,6 +44,7 @@ public class ForestPaletteShadow : MonoBehaviour
             Mathf.Abs(Matrix.determinant) > 0.00001f;
     }
     internal static readonly string[] PaletteNames = { "Red", "Green", "Blue", "Yellow", "White", "Black", "Purple" };
+    internal static Material BackdropPalette { get; set; }
     private static Texture2D mask;
     private static Vector4 maskBounds;
     private static bool dirty = true;
@@ -165,7 +166,7 @@ public class ForestPaletteShadow : MonoBehaviour
             if (shadow.CaptureChanges()) dirty = true;
         }
         if (dirty) RebuildMask();
-        Material palette = GameSession.ShadowMaterial;
+        Material palette = GameSession.ShadowMaterial ?? BackdropPalette;
         bool enabled = mask != null && palette != null;
         Shader.SetGlobalFloat("_ForestShadowEnabled", enabled ? 1f : 0f);
         if (!enabled) return;

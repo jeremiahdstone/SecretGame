@@ -24,7 +24,7 @@ public sealed class GameMenu : MonoBehaviour
     private static int closedFrame = -1;
     public static bool IsOpen => activeMenu != null;
     internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount || PauseMenu.BlocksGameplay ||
-        GameSession.BlocksRoundGameplay || CustomizeMenu.BlocksGameplay;
+        GameSession.BlocksRoundGameplay;
     public GameSettings Settings { get; private set; }
     internal bool AcceptingInput => activeMenu == this && acceptingInput && confirmation == null && !FadeHandler.IsTransitioning;
 
@@ -37,13 +37,9 @@ public sealed class GameMenu : MonoBehaviour
     private string previousMap;
     private bool previousDeselect;
     private bool previousSendNavigationEvents;
-    private InputAction submit, cancel, navigate;
-    private readonly Dictionary<(int Binding, InputDevice Device), Vector2> navigationValues = new();
-    private AxisEventData navigationEvent;
+    private InputAction submit, cancel;
     private BaseEventData submitEvent;
-    private MoveDirection lastMoveDirection;
-    private float nextMoveTime;
-    private bool moveRepeated;
+    private readonly MenuNavigationInput navigationInput = new();
     private readonly HashSet<InputAction> previouslyEnabled = new HashSet<InputAction>();
     private Selectable[] navigation;
     private CanvasGroup panelGroup;
@@ -114,13 +110,7 @@ public sealed class GameMenu : MonoBehaviour
         // cannot erase a held D-pad. Keep pointer handling on the module, and
         // route navigation/submit here so it cannot dispatch duplicate events.
         eventSystem.sendNavigationEvents = false;
-        navigate = owner.actions.FindAction("UI/Navigate", true);
-        navigationValues.Clear();
-        lastMoveDirection = MoveDirection.None;
-        moveRepeated = false;
-        navigate.performed += OnNavigate;
-        navigate.canceled += OnNavigate;
-        navigate.Enable();
+        navigationInput.Bind(owner.actions.FindAction("UI/Navigate", true));
         uiInput.deselectOnBackgroundClick = false;
         submit = owner.actions.FindAction("UI/Submit", true);
         cancel = owner.actions.FindAction("UI/Cancel", true);
@@ -155,62 +145,13 @@ public sealed class GameMenu : MonoBehaviour
         var selected = eventSystem.currentSelectedGameObject;
         if (selected == null || !selected.transform.IsChildOf(panel.transform))
             eventSystem.SetSelectedGameObject(navigation[0].gameObject);
-        bool usedMove = ProcessNavigation();
+        bool usedMove = navigationInput.Process(eventSystem, uiInput);
         if (!usedMove && submit.WasPerformedThisFrame())
         {
             submitEvent ??= new BaseEventData(eventSystem);
             submitEvent.Reset();
             ExecuteEvents.Execute(eventSystem.currentSelectedGameObject, submitEvent, ExecuteEvents.submitHandler);
         }
-    }
-
-    private void OnNavigate(InputAction.CallbackContext context)
-    {
-        if (context.canceled)
-        {
-            navigationValues.Clear();
-            return;
-        }
-        int binding = navigate.GetBindingIndexForControl(context.control);
-        if (binding < 0) return;
-        // All directions belonging to one composite must share a value, so
-        // releasing one direction updates the whole keyboard/stick vector.
-        while (binding > 0 && navigate.bindings[binding].isPartOfComposite) binding--;
-        if (navigate.type != InputActionType.PassThrough) navigationValues.Clear();
-        navigationValues[(binding, context.control.device)] = context.ReadValue<Vector2>();
-    }
-
-    private bool ProcessNavigation()
-    {
-        if (navigate == null || !navigate.enabled) return false;
-        Vector2 value = Vector2.zero;
-        foreach (var source in navigationValues.Values)
-            if (source.sqrMagnitude > value.sqrMagnitude) value = source;
-        MoveDirection direction = value.sqrMagnitude < 0.01f ? MoveDirection.None :
-            Mathf.Abs(value.x) > Mathf.Abs(value.y)
-                ? (value.x > 0f ? MoveDirection.Right : MoveDirection.Left)
-                : (value.y > 0f ? MoveDirection.Up : MoveDirection.Down);
-        if (direction == MoveDirection.None)
-        {
-            lastMoveDirection = MoveDirection.None;
-            moveRepeated = false;
-            return false;
-        }
-        if (direction != lastMoveDirection)
-        {
-            lastMoveDirection = direction;
-            moveRepeated = false;
-            nextMoveTime = 0f;
-        }
-        if (Time.unscaledTime < nextMoveTime) return false;
-        navigationEvent ??= new AxisEventData(eventSystem);
-        navigationEvent.Reset();
-        navigationEvent.moveVector = value;
-        navigationEvent.moveDir = direction;
-        ExecuteEvents.Execute(eventSystem.currentSelectedGameObject, navigationEvent, ExecuteEvents.moveHandler);
-        nextMoveTime = Time.unscaledTime + (moveRepeated ? uiInput.moveRepeatRate : uiInput.moveRepeatDelay);
-        moveRepeated = true;
-        return navigationEvent.used;
     }
 
     public void Adjust(GameMenuOption option, int direction)
@@ -273,13 +214,7 @@ public sealed class GameMenu : MonoBehaviour
         activeMenu = null;
         closedFrame = Time.frameCount;
         acceptingInput = false;
-        if (navigate != null)
-        {
-            navigate.performed -= OnNavigate;
-            navigate.canceled -= OnNavigate;
-            navigate = null;
-        }
-        navigationValues.Clear();
+        navigationInput.Unbind();
         if (uiInput != null)
         {
             uiInput.actionsAsset = previousUIActions;
@@ -315,4 +250,85 @@ public sealed class GameMenu : MonoBehaviour
         if (panel != null) panel.HideImmediately();
     }
     private void OnValidate() => defaults?.Validate();
+}
+
+internal sealed class MenuNavigationInput
+{
+    private InputAction navigate;
+    private readonly Dictionary<(int Binding, InputDevice Device), Vector2> navigationValues = new();
+    private AxisEventData navigationEvent;
+    private MoveDirection lastMoveDirection;
+    private float nextMoveTime;
+    private bool moveRepeated;
+
+    internal void Bind(InputAction action)
+    {
+        navigate = action;
+        navigationValues.Clear();
+        lastMoveDirection = MoveDirection.None;
+        moveRepeated = false;
+        navigate.performed += OnNavigate;
+        navigate.canceled += OnNavigate;
+        navigate.Enable();
+    }
+
+    internal void Unbind()
+    {
+        if (navigate != null)
+        {
+            navigate.performed -= OnNavigate;
+            navigate.canceled -= OnNavigate;
+            navigate = null;
+        }
+        navigationValues.Clear();
+    }
+
+    private void OnNavigate(InputAction.CallbackContext context)
+    {
+        if (context.canceled)
+        {
+            navigationValues.Clear();
+            return;
+        }
+        int binding = navigate.GetBindingIndexForControl(context.control);
+        if (binding < 0) return;
+        // All directions belonging to one composite must share a value, so
+        // releasing one direction updates the whole keyboard/stick vector.
+        while (binding > 0 && navigate.bindings[binding].isPartOfComposite) binding--;
+        if (navigate.type != InputActionType.PassThrough) navigationValues.Clear();
+        navigationValues[(binding, context.control.device)] = context.ReadValue<Vector2>();
+    }
+
+    internal bool Process(EventSystem eventSystem, InputSystemUIInputModule uiInput)
+    {
+        if (navigate == null || !navigate.enabled) return false;
+        Vector2 value = Vector2.zero;
+        foreach (var source in navigationValues.Values)
+            if (source.sqrMagnitude > value.sqrMagnitude) value = source;
+        MoveDirection direction = value.sqrMagnitude < 0.01f ? MoveDirection.None :
+            Mathf.Abs(value.x) > Mathf.Abs(value.y)
+                ? (value.x > 0f ? MoveDirection.Right : MoveDirection.Left)
+                : (value.y > 0f ? MoveDirection.Up : MoveDirection.Down);
+        if (direction == MoveDirection.None)
+        {
+            lastMoveDirection = MoveDirection.None;
+            moveRepeated = false;
+            return false;
+        }
+        if (direction != lastMoveDirection)
+        {
+            lastMoveDirection = direction;
+            moveRepeated = false;
+            nextMoveTime = 0f;
+        }
+        if (Time.unscaledTime < nextMoveTime) return false;
+        navigationEvent ??= new AxisEventData(eventSystem);
+        navigationEvent.Reset();
+        navigationEvent.moveVector = value;
+        navigationEvent.moveDir = direction;
+        ExecuteEvents.Execute(eventSystem.currentSelectedGameObject, navigationEvent, ExecuteEvents.moveHandler);
+        nextMoveTime = Time.unscaledTime + (moveRepeated ? uiInput.moveRepeatRate : uiInput.moveRepeatDelay);
+        moveRepeated = true;
+        return navigationEvent.used;
+    }
 }

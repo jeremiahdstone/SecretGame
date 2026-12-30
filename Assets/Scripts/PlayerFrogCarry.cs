@@ -56,7 +56,7 @@ public class PlayerFrogCarry : MonoBehaviour
     private void Update()
     {
         PruneStack();
-        if (!input.inputIsActive || input.hasMissingRequiredDevices || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay ||
+        if (!input.inputIsActive || input.hasMissingRequiredDevices || FadeHandler.IsTransitioning || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(input)) ||
             PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) ||
             (movement != null && movement.IsStunned))
             return;
@@ -148,7 +148,7 @@ public class PlayerFrogCarry : MonoBehaviour
 
     public bool TryPickUpNearest()
     {
-        if (!isActiveAndEnabled || GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
+        if (!isActiveAndEnabled || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(input)) || PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         FrogWander nearest = FindPickupTarget();
@@ -160,7 +160,7 @@ public class PlayerFrogCarry : MonoBehaviour
     /// <summary>The same eligible target used by pickup and its button prompt.</summary>
     public FrogWander FindPickupTarget()
     {
-        if (!isActiveAndEnabled || GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
+        if (!isActiveAndEnabled || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(input)) || PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return null;
         FrogWander nearest = null;
         float distance = pickupRadius * pickupRadius;
@@ -194,15 +194,13 @@ public class PlayerFrogCarry : MonoBehaviour
         }
         stack.Add(nearest);
         anchors.Add(anchor);
-        if (nearest.TryGetComponent<Frog>(out var frog))
-            GameSession.RecordFrogCapture(frog);
         RefreshStack();
         return true;
     }
 
     public bool TryDropBottom()
     {
-        if (GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
+        if ((GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(input)) || PlayerMapOverlay.BlocksGameplay(input) || OutfitPodium.BlocksGameplay(input) || BushHideout.Current(input) != null || (movement != null && movement.IsStunned))
             return false;
         PruneStack();
         if (stack.Count == 0)

@@ -5,25 +5,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-10), DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
 public sealed class PlayerCharacter : MonoBehaviour
 {
-    [Serializable]
-    internal struct OutfitAnimation
-    {
-        public CharacterId character;
-        public string outfitId;
-        public AnimatorOverrideController controller;
-        public Sprite preview;
-        public Sprite right, back, left;
-        [Tooltip("Sprite 0 from this outfit's spritesheet.")]
-        public Sprite mapIcon;
-        public Sprite podiumSprite;
-        public float headAnchorOffset;
-        [Tooltip("Optional replacement sprites with the same cell positions as the animation spritesheet.")]
-        public Sprite[] spriteFrames;
-
-        internal Sprite Facing(int direction) => (direction switch { 1 => right, 2 => back, 3 => left, _ => preview }) ?? preview;
-    }
-
-    [SerializeField] private OutfitAnimation[] outfitAnimations = Array.Empty<OutfitAnimation>();
+    [SerializeField] private OutfitData[] outfits = Array.Empty<OutfitData>();
     [SerializeField] private Transform headAnchor;
     [SerializeField] private Material ninaPalette;
     [SerializeField] private Material jeremiahPalette;
@@ -38,8 +20,8 @@ public sealed class PlayerCharacter : MonoBehaviour
     private readonly Dictionary<Vector2, Sprite> spriteFrames = new();
 
     public CharacterData Data { get; private set; }
-    internal OutfitAnimation EquippedOutfit => Data != null ? ResolveOutfit(Data.characterId, Data.equippedOutfitId) : default;
-    public Sprite MapIcon => EquippedOutfit.mapIcon;
+    internal OutfitData EquippedOutfit => Data != null ? ResolveOutfit(Data.characterId, Data.equippedOutfitId) : null;
+    public Sprite MapIcon => EquippedOutfit?.mapIcon;
 
     internal Material MapIconMaterial
     {
@@ -82,30 +64,64 @@ public sealed class PlayerCharacter : MonoBehaviour
 
     public bool UnlockOutfit(string outfitId)
     {
-        if (Data == null || FindOutfit(Data.characterId, outfitId).controller == null) return false;
-        PlayerPrefs.SetInt("outfits.unlocked." + outfitId, 1);
-        PlayerPrefs.Save();
+        if (Data == null || FindOutfit(Data.characterId, outfitId) == null) return false;
+        SaveOutfitUnlock(outfitId, 0);
         return true;
     }
 
-    internal IEnumerable<OutfitAnimation> UnlockedOutfits()
+    internal static bool TryPurchaseOutfit(OutfitData outfit)
     {
-        foreach (var outfit in outfitAnimations)
-            if (outfit.character == Data.characterId && IsUnlocked(outfit)) yield return outfit;
+        if (outfit == null || outfit.controller == null || string.IsNullOrEmpty(outfit.outfitId) || IsUnlocked(outfit))
+            return false;
+        int price = Mathf.Max(0, outfit.price);
+        if (GameSession.BankedMoney < price) return false;
+        SaveOutfitUnlock(outfit.outfitId, price);
+        return true;
     }
 
-    private static bool IsUnlocked(OutfitAnimation outfit) => outfit.controller != null &&
-        (outfit.outfitId == CharacterData.DefaultOutfitId(outfit.character) ||
-         PlayerPrefs.GetInt("outfits.unlocked." + outfit.outfitId) != 0);
-
-    internal Sprite PickLockedOutfit(CharacterId character)
+    private static void SaveOutfitUnlock(string outfitId, int price)
     {
-        Sprite selected = null;
+        if (SaveSlots.Progress is GameData progress)
+        {
+            if (progress.unlockedOutfitIds.Contains(outfitId)) return;
+            progress.money -= price;
+            progress.unlockedOutfitIds.Add(outfitId);
+            SaveSlots.Checkpoint();
+        }
+        else
+        {
+            if (price > 0) PlayerPrefs.SetInt(GameSession.BankedMoneyKey, GameSession.BankedMoney - price);
+            PlayerPrefs.SetInt("outfits.unlocked." + outfitId, 1);
+            PlayerPrefs.Save();
+        }
+    }
+
+    internal void ReadLegacyOutfits(List<string> unlocked)
+    {
+        foreach (var outfit in outfits)
+            if (outfit != null && PlayerPrefs.GetInt("outfits.unlocked." + outfit.outfitId) != 0 && !unlocked.Contains(outfit.outfitId))
+                unlocked.Add(outfit.outfitId);
+    }
+
+    internal IEnumerable<OutfitData> UnlockedOutfits()
+    {
+        foreach (var outfit in outfits)
+            if (IsUnlocked(outfit) && outfit.character == Data.characterId) yield return outfit;
+    }
+
+    internal static bool IsUnlocked(OutfitData outfit) => outfit != null && outfit.controller != null &&
+        (outfit.outfitId == CharacterData.DefaultOutfitId(outfit.character) ||
+         (SaveSlots.Progress?.unlockedOutfitIds.Contains(outfit.outfitId) ??
+             (PlayerPrefs.GetInt("outfits.unlocked." + outfit.outfitId) != 0)));
+
+    internal OutfitData PickLockedOutfit(CharacterId character)
+    {
+        OutfitData selected = null;
         int count = 0;
-        foreach (var outfit in outfitAnimations)
-            if (outfit.character == character && outfit.controller != null && outfit.podiumSprite != null &&
+        foreach (var outfit in outfits)
+            if (outfit != null && outfit.character == character && outfit.controller != null && outfit.podiumSprite != null &&
                 !IsUnlocked(outfit) && UnityEngine.Random.Range(0, ++count) == 0)
-                selected = outfit.podiumSprite;
+                selected = outfit;
         return selected;
     }
 
@@ -118,9 +134,9 @@ public sealed class PlayerCharacter : MonoBehaviour
     }
 
     internal Sprite DefaultOutfitPreview(CharacterId character) =>
-        FindOutfit(character, CharacterData.DefaultOutfitId(character)).preview;
+        FindOutfit(character, CharacterData.DefaultOutfitId(character))?.preview;
 
-    internal Sprite ProfilePreview(CharacterData data) => ResolveOutfit(data.characterId, data.equippedOutfitId).preview;
+    internal Sprite ProfilePreview(CharacterData data) => ResolveOutfit(data.characterId, data.equippedOutfitId)?.preview;
 
     internal Material CreateUiPalette(CharacterId character)
     {
@@ -174,33 +190,33 @@ public sealed class PlayerCharacter : MonoBehaviour
         Destroy(appearanceMaterial);
     }
 
-    private OutfitAnimation FindOutfit(CharacterId character, string outfitId)
+    private OutfitData FindOutfit(CharacterId character, string outfitId)
     {
         if (!string.IsNullOrEmpty(outfitId))
-            foreach (var entry in outfitAnimations)
-                if (entry.character == character && entry.outfitId == outfitId && entry.controller != null)
+            foreach (var entry in outfits)
+                if (entry != null && entry.character == character && entry.outfitId == outfitId && entry.controller != null)
                     return entry;
-        return default;
+        return null;
     }
 
-    private OutfitAnimation ResolveOutfit(CharacterId character, string outfitId)
+    private OutfitData ResolveOutfit(CharacterId character, string outfitId)
     {
         var outfit = FindOutfit(character, outfitId);
-        return outfit.controller != null ? outfit : FindOutfit(character, CharacterData.DefaultOutfitId(character));
+        return outfit != null ? outfit : FindOutfit(character, CharacterData.DefaultOutfitId(character));
     }
 
     private Sprite ApplyOutfitAnimation()
     {
         var outfit = EquippedOutfit;
         spriteFrames.Clear();
-        if (outfit.spriteFrames != null)
+        if (outfit?.spriteFrames != null)
             foreach (var sprite in outfit.spriteFrames)
                 if (sprite != null) spriteFrames[sprite.rect.position] = sprite;
         if (headAnchor != null)
         {
             var position = headAnchor.localPosition;
             defaultHeadAnchorY ??= position.y;
-            position.y = defaultHeadAnchorY.Value + outfit.headAnchorOffset;
+            position.y = defaultHeadAnchorY.Value + (outfit?.headAnchorOffset ?? 0f);
             headAnchor.localPosition = position;
         }
 
@@ -208,13 +224,13 @@ public sealed class PlayerCharacter : MonoBehaviour
         if (animator == null)
         {
             if (!TryGetComponent(out animator))
-                return outfit.preview;
+                return outfit?.preview;
             defaultController = animator.runtimeAnimatorController;
         }
 
-        RuntimeAnimatorController controller = outfit.controller != null ? outfit.controller : defaultController;
+        RuntimeAnimatorController controller = outfit != null ? outfit.controller : defaultController;
         if (animator.runtimeAnimatorController != controller)
             animator.runtimeAnimatorController = controller;
-        return outfit.preview;
+        return outfit?.preview;
     }
 }

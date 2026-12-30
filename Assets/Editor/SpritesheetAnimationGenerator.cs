@@ -3,13 +3,18 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.U2D.Sprites;
 using UnityEngine;
 
 public sealed class SpritesheetAnimationGenerator : EditorWindow
 {
     private const string PlayerControllerPath = "Assets/Player/TopDownPlayer.controller";
+    private const string PlayerPrefabPath = "Assets/Player/TopDownPlayer.prefab";
+    private const string SliceTemplatePath = "Assets/Player/Nina/Nina-standard.png";
+    private const string OutfitFolder = "Assets/Data/Outfits";
 
     private static readonly (string Name, int First, int Last, bool Loop)[] PlayerClips =
     {
@@ -41,6 +46,8 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
     [SerializeField] private Texture2D sheet;
     [SerializeField] private SheetLayout layout;
     [SerializeField] private int framesPerSecond = 12;
+    [SerializeField] private CharacterId character;
+    [SerializeField] private OutfitData existingOutfit;
     private string error;
 
     [MenuItem("Tools/Animation/Generate From Spritesheet")]
@@ -50,8 +57,7 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
     private static bool CanOpenFromAsset()
     {
         string path = AssetDatabase.GetAssetPath(Selection.activeObject);
-        return !string.IsNullOrEmpty(path) && AssetImporter.GetAtPath(path) is TextureImporter
-            { spriteImportMode: SpriteImportMode.Multiple };
+        return path.StartsWith("Assets/", StringComparison.Ordinal) && AssetImporter.GetAtPath(path) is TextureImporter;
     }
 
     [MenuItem("Assets/Generate Spritesheet Animations")]
@@ -63,21 +69,28 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
         string path = AssetDatabase.GetAssetPath(selection);
         if (!string.IsNullOrEmpty(path) && AssetDatabase.LoadMainAssetAtPath(path) is Texture2D texture)
         {
-            window.sheet = texture;
-            window.layout = path.StartsWith("Assets/Enemies/", StringComparison.Ordinal)
-                ? SheetLayout.StealthEnemy : SheetLayout.PlayerOutfit;
+            window.SelectSheet(texture);
+        }
+        else if (selection is OutfitData outfit)
+        {
+            window.SelectSheet(outfit.sourceSheet);
+            window.existingOutfit = outfit;
         }
         window.error = null;
     }
 
     private void OnGUI()
     {
-        sheet = (Texture2D)EditorGUILayout.ObjectField("Sliced Spritesheet", sheet, typeof(Texture2D), false);
+        var selected = (Texture2D)EditorGUILayout.ObjectField("Spritesheet", sheet, typeof(Texture2D), false);
+        if (selected != sheet) SelectSheet(selected);
         layout = (SheetLayout)EditorGUILayout.EnumPopup("Layout", layout);
         if (layout == SheetLayout.PlayerOutfit)
         {
             framesPerSecond = Mathf.Clamp(EditorGUILayout.IntField("Frames Per Second", framesPerSecond), 1, 120);
-            EditorGUILayout.HelpBox("Uses Nina-style numbered slices. Idle poses use the first frame of each walk range.", MessageType.Info);
+            existingOutfit = (OutfitData)EditorGUILayout.ObjectField("Update Outfit", existingOutfit, typeof(OutfitData), false);
+            using (new EditorGUI.DisabledScope(existingOutfit != null))
+                character = (CharacterId)EditorGUILayout.EnumPopup("Character", existingOutfit != null ? existingOutfit.character : character);
+            EditorGUILayout.HelpBox("Slices unsliced player sheets using the standard layout. Creates or updates the outfit data and registers it on the player prefab.", MessageType.Info);
         }
         else
         {
@@ -89,21 +102,158 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
 
         using (new EditorGUI.DisabledScope(sheet == null || EditorApplication.isPlayingOrWillChangePlaymode))
         {
-            if (!GUILayout.Button("Generate Animations"))
+            if (!GUILayout.Button(layout == SheetLayout.PlayerOutfit ? "Generate Outfit" : "Generate Animations"))
                 return;
         }
 
         try
         {
-            var controller = Generate(sheet, layout == SheetLayout.StealthEnemy, framesPerSecond);
+            UnityEngine.Object result;
+            if (layout == SheetLayout.StealthEnemy) result = Generate(sheet, true, framesPerSecond);
+            else result = existingOutfit = GenerateOutfit(sheet, character, framesPerSecond, existingOutfit);
             error = null;
-            Selection.activeObject = controller;
-            EditorGUIUtility.PingObject(controller);
+            Selection.activeObject = result;
+            EditorGUIUtility.PingObject(result);
         }
         catch (InvalidOperationException exception)
         {
             error = exception.Message;
         }
+    }
+
+    private void SelectSheet(Texture2D texture)
+    {
+        sheet = texture;
+        var path = texture != null ? AssetDatabase.GetAssetPath(texture) : string.Empty;
+        layout = path.StartsWith("Assets/Enemies/", StringComparison.Ordinal) ? SheetLayout.StealthEnemy : SheetLayout.PlayerOutfit;
+        existingOutfit = texture != null ? FindOutfits().FirstOrDefault(outfit => outfit.sourceSheet == texture) : null;
+        character = path.StartsWith("Assets/Player/Jeremiah/", StringComparison.OrdinalIgnoreCase) ||
+            Path.GetFileNameWithoutExtension(path).StartsWith("Jeremiah", StringComparison.OrdinalIgnoreCase)
+            ? CharacterId.Jeremiah : CharacterId.Nina;
+        error = null;
+    }
+
+    internal static OutfitData GenerateOutfit(Texture2D sheet, CharacterId character, int frameRate, OutfitData existing = null)
+    {
+        string path = AssetDatabase.GetAssetPath(sheet);
+        if (string.IsNullOrEmpty(path) || !path.StartsWith("Assets/", StringComparison.Ordinal) ||
+            AssetImporter.GetAtPath(path) is not TextureImporter importer)
+            throw new InvalidOperationException("Select a player spritesheet under Assets.");
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath)?.GetComponent<PlayerCharacter>() == null)
+            throw new InvalidOperationException($"The player prefab is missing at {PlayerPrefabPath}.");
+        if (frameRate < 1) throw new InvalidOperationException("Frames per second must be at least 1.");
+
+        var catalog = FindOutfits().ToArray();
+        existing ??= catalog.FirstOrDefault(outfit => outfit.sourceSheet == sheet);
+        if (importer.spriteImportMode != SpriteImportMode.Multiple || !AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Any())
+            SlicePlayerSheet(importer, path);
+
+        var sprites = ReadNumberedSprites(path);
+        foreach (int index in new[] { 0, 1, 3, 17, 31, 45 }) GetSprite(sprites, index, "Outfit artwork");
+        var controller = Generate(AssetDatabase.LoadAssetAtPath<Texture2D>(path), false, frameRate);
+        var outfit = existing;
+        if (outfit == null)
+        {
+            outfit = CreateInstance<OutfitData>();
+            outfit.character = character;
+            outfit.headAnchorOffset = character == CharacterId.Nina ? -1f / 16f : 0f;
+        }
+        if (string.IsNullOrWhiteSpace(outfit.displayName))
+            outfit.displayName = Path.GetFileNameWithoutExtension(path).Replace('-', ' ').Replace('_', ' ');
+        if (string.IsNullOrWhiteSpace(outfit.outfitId))
+        {
+            string id = Regex.Replace(Path.GetFileNameWithoutExtension(path).ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+            string prefix = outfit.character.ToString().ToLowerInvariant() + "-";
+            if (!id.StartsWith(prefix, StringComparison.Ordinal)) id = prefix + id;
+            outfit.outfitId = id;
+            int suffix = 2;
+            while (catalog.Any(entry => entry.outfitId == outfit.outfitId)) outfit.outfitId = $"{id}-{suffix++}";
+        }
+
+        outfit.sourceSheet = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        outfit.controller = controller;
+        outfit.mapIcon = sprites[0];
+        outfit.podiumSprite = sprites[1];
+        outfit.preview = sprites[3];
+        outfit.right = sprites[17];
+        outfit.back = sprites[31];
+        outfit.left = sprites[45];
+        // Generated clips reference the new sheet directly.
+        outfit.spriteFrames = Array.Empty<Sprite>();
+
+        if (existing == null)
+        {
+            if (!AssetDatabase.IsValidFolder(OutfitFolder)) AssetDatabase.CreateFolder("Assets/Data", "Outfits");
+            AssetDatabase.CreateAsset(outfit, AssetDatabase.GenerateUniqueAssetPath($"{OutfitFolder}/{outfit.displayName}.asset"));
+        }
+        else
+        {
+            EditorUtility.SetDirty(outfit);
+            AssetDatabase.SaveAssetIfDirty(outfit);
+        }
+        RegisterOutfit(outfit);
+        return outfit;
+    }
+
+    private static IEnumerable<OutfitData> FindOutfits() => AssetDatabase.FindAssets("t:OutfitData")
+        .Select(id => AssetDatabase.LoadAssetAtPath<OutfitData>(AssetDatabase.GUIDToAssetPath(id)))
+        .Where(outfit => outfit != null);
+
+    private static void RegisterOutfit(OutfitData outfit)
+    {
+        var prefab = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+        try
+        {
+            var settings = new SerializedObject(prefab.GetComponent<PlayerCharacter>());
+            var outfits = settings.FindProperty("outfits");
+            for (int i = 0; i < outfits.arraySize; i++)
+                if (outfits.GetArrayElementAtIndex(i).objectReferenceValue == outfit) return;
+            outfits.InsertArrayElementAtIndex(outfits.arraySize);
+            outfits.GetArrayElementAtIndex(outfits.arraySize - 1).objectReferenceValue = outfit;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(prefab, PlayerPrefabPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(prefab); }
+    }
+
+    private static void SlicePlayerSheet(TextureImporter importer, string path)
+    {
+        var template = AssetImporter.GetAtPath(SliceTemplatePath) as TextureImporter;
+        if (template == null) throw new InvalidOperationException($"The slice template is missing at {SliceTemplatePath}.");
+        template.GetSourceTextureWidthAndHeight(out int width, out int height);
+        importer.GetSourceTextureWidthAndHeight(out int sourceWidth, out int sourceHeight);
+        if (width != sourceWidth || height != sourceHeight)
+            throw new InvalidOperationException($"Automatic slicing needs the standard {width} × {height} player layout. Slice other layouts in the Sprite Editor first.");
+
+        var factories = new SpriteDataProviderFactories();
+        factories.Init();
+        var source = factories.GetSpriteEditorDataProviderFromObject(template);
+        source.InitSpriteEditorDataProvider();
+        string sheetName = Path.GetFileNameWithoutExtension(path);
+        var slices = source.GetSpriteRects().Select(slice => new SpriteRect
+        {
+            name = sheetName + slice.name.Substring(slice.name.LastIndexOf('_')),
+            rect = slice.rect,
+            alignment = slice.alignment,
+            pivot = slice.pivot,
+            border = slice.border,
+            spriteID = GUID.Generate()
+        }).ToArray();
+
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Multiple;
+        importer.spritePixelsPerUnit = template.spritePixelsPerUnit;
+        importer.filterMode = FilterMode.Point;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.mipmapEnabled = false;
+        importer.npotScale = TextureImporterNPOTScale.None;
+        var target = factories.GetSpriteEditorDataProviderFromObject(importer);
+        target.InitSpriteEditorDataProvider();
+        target.SetSpriteRects(slices);
+        target.GetDataProvider<ISpriteNameFileIdDataProvider>()?.SetNameFileIdPairs(
+            slices.Select(slice => new SpriteNameFileIdPair(slice.name, slice.spriteID)));
+        target.Apply();
+        importer.SaveAndReimport();
     }
 
     internal static AnimatorOverrideController Generate(Texture2D sheet, bool enemy, int frameRate)
@@ -120,12 +270,7 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
         if (template == null)
             throw new InvalidOperationException($"The base Animator Controller is missing at {templatePath}.");
 
-        var sprites = new Dictionary<int, Sprite>();
-        foreach (var sprite in AssetDatabase.LoadAllAssetsAtPath(sheetPath).OfType<Sprite>())
-        {
-            if (TryGetIndex(sprite, out int index) && !sprites.TryAdd(index, sprite))
-                throw new InvalidOperationException($"Multiple sprites end in _{index}. Numbered suffixes must be unique.");
-        }
+        var sprites = ReadNumberedSprites(sheetPath);
 
         var controller = new AnimatorOverrideController(template);
         var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(controller.overridesCount);
@@ -165,6 +310,15 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
                 DestroyImmediate(controller);
             throw;
         }
+    }
+
+    private static Dictionary<int, Sprite> ReadNumberedSprites(string path)
+    {
+        var sprites = new Dictionary<int, Sprite>();
+        foreach (var sprite in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>())
+            if (TryGetIndex(sprite, out int index) && !sprites.TryAdd(index, sprite))
+                throw new InvalidOperationException($"Multiple sprites end in _{index}. Numbered suffixes must be unique.");
+        return sprites;
     }
 
     private static void BuildPlayerClips(List<KeyValuePair<AnimationClip, AnimationClip>> overrides,

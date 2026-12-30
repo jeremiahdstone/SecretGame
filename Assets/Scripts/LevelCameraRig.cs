@@ -103,6 +103,8 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     private void Awake()
     {
+        if (!TryGetComponent<NewToadNotifications>(out _))
+            gameObject.AddComponent<NewToadNotifications>();
         if (players == null || primaryCamera == null || secondaryCamera == null || primaryCamera == secondaryCamera)
         {
             Debug.LogError("Assign the level's PlayerInputManager and two different output cameras.", this);

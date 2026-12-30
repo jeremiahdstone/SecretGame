@@ -31,6 +31,15 @@ public class LocalMultiplayer : MonoBehaviour
         return distance;
     }
 
+    internal static void RequestCharacterSelection(Scene scene, InputDevice device)
+    {
+        if (device == null || !device.added) return;
+        var destination = PlayerInputManager.instance;
+        if (destination != null && destination.gameObject.scene == scene &&
+            destination.TryGetComponent<LocalMultiplayer>(out var multiplayer) && multiplayer.PrepareLevel())
+            multiplayer.characterPicker?.RequestJoin(device);
+    }
+
     internal static bool TryLoadWithPlayers(string scenePath, Scene source, Action onLoaded = null)
     {
         var players = new List<(int Index, string Scheme, InputDevice[] Devices, CharacterData Character)>();
@@ -154,5 +163,6 @@ public class LocalMultiplayer : MonoBehaviour
         }
         else
             player.gameObject.name = $"Player {index + 1}";
+        GameSession.instance?.CurrentRun?.RegisterPlayer(player);
     }
 }

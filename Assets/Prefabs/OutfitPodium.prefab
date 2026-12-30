@@ -234,6 +234,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   outfit: {fileID: 4956685161207423148}
+  purchasePopup: {fileID: 1264152886, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+  bigSmokePuff: {fileID: 7400000, guid: cd8903576353f7c45b9aa2b9d86ff61c, type: 2}
   interactionRange: 0.9
   inspectionOrthographicSize: 1.35
   maximumStepBack: 1.5

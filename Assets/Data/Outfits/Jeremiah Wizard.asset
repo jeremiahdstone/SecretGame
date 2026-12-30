@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303e15a0f7334634199edfe08d816093, type: 3}
+  m_Name: Jeremiah Wizard
+  m_EditorClassIdentifier: SecretGame.Runtime::OutfitData
+  outfitId: jeremiah-wizard
+  displayName: Wizard
+  description: Kaden would LOVE this.
+  price: 0
+  character: 1
+  sourceSheet: {fileID: 2800000, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  controller: {fileID: 22100000, guid: 539b5f1cc113fe44fa7e644104bdc075, type: 2}
+  preview: {fileID: -1785980538, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  right: {fileID: 50046366, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  back: {fileID: 2017637490, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  left: {fileID: -863021086, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  mapIcon: {fileID: 809569045, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  podiumSprite: {fileID: 172771766, guid: 36948a088bb621e47ad06f98ff45f1d5, type: 3}
+  headAnchorOffset: 0
+  spriteFrames: []

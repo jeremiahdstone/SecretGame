@@ -89,6 +89,18 @@ public static class TopDownPlayerTestRunner
         }));
     }
 
+    [MenuItem("Tools/Frogs/Run New Toad Popup Tests")]
+    public static void RunNewToadPopupTests()
+    {
+        runner.Execute(new ExecutionSettings(new Filter
+        {
+            testMode = TestMode.EditMode,
+            testNames = new[] { "NewToadPopupTests", "NewToadDiscoveryTests",
+                "PlayerFrogCarryTests.MailboxInteractionDepositsTheStackAndBouncesWhenEmpty",
+                "HubTransitionTests.HubRetainsBothSizesRegardlessOfCaptureOrder" }
+        }));
+    }
+
     private class Results : ICallbacks
     {
         public void RunStarted(ITestAdaptor testsToRun) { }

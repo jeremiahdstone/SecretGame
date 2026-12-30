@@ -5219,8 +5219,10 @@ RectTransform:
   - {fileID: 1222844385}
   - {fileID: 244792622}
   - {fileID: 1255186003248531372}
-  - {fileID: 478358328720059156}
   - {fileID: 7900000201}
+  - {fileID: 1869139040}
+  - {fileID: 1264152883}
+  - {fileID: 478358328720059156}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -6577,6 +6579,19 @@ Transform:
   - {fileID: 1507312658}
   m_Father: {fileID: 2113815826}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &602000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2419420033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b70933a7938491d9505d5a399fac3b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerControlHints
+  font: {fileID: 11400000, guid: eb292c149c7df4049963e435bafbbec4, type: 2}
 --- !u!1 &610574277
 GameObject:
   m_ObjectHideFlags: 0
@@ -11314,6 +11329,60 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 1
+--- !u!224 &1264152883 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1264152883, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+  m_PrefabInstance: {fileID: 1264152888}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1264152888
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 399284581}
+    m_Modifications:
+    - target: {fileID: 1160266046, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1160266046, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1160266046, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 120.837494
+      objectReference: {fileID: 0}
+    - target: {fileID: 1160266046, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -51.36
+      objectReference: {fileID: 0}
+    - target: {fileID: 1264152882, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427970995, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427970995, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427970995, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 360.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427970995, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -51.36
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fb1d9e9e7e364e1680b63f5d14f4c30e, type: 3}
 --- !u!1001 &1270157738
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29211,6 +29280,28 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 1
+--- !u!224 &1869139040 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1869139040, guid: b8985c04ecdd414d823c238f3d295d7b, type: 3}
+  m_PrefabInstance: {fileID: 1869139047}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1869139047
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 399284581}
+    m_Modifications:
+    - target: {fileID: 1869139039, guid: b8985c04ecdd414d823c238f3d295d7b, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b8985c04ecdd414d823c238f3d295d7b, type: 3}
 --- !u!1001 &1869693850
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31746,6 +31837,7 @@ GameObject:
   - component: {fileID: 2419420035}
   - component: {fileID: 2419420036}
   - component: {fileID: 2419420037}
+  - component: {fileID: 602000010}
   m_Layer: 0
   m_Name: Level Camera Rig
   m_TagString: Untagged

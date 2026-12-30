@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public sealed class CustomizeMenu : MonoBehaviour
 {
     private enum Tab { Outfits, Hair, Skin }
-    private static readonly Color InactiveTabText = new Color32(65, 36, 41, 255);
+    private static readonly Color InactiveTabText =  new Color32(105, 79, 98, 255);
 
     [SerializeField] private UITween panel;
     [SerializeField] private InputSystemUIInputModule uiInput;
@@ -27,23 +27,29 @@ public sealed class CustomizeMenu : MonoBehaviour
     [SerializeField] private CustomizeChoice choicePrefab;
     [SerializeField] private Image previousTabGlyph, nextTabGlyph, rotateLeftGlyph, rotateRightGlyph;
     [SerializeField] private CanvasGroup choicesGroup;
+    [SerializeField] private TMP_Text outfitName;
+    [SerializeField] private TMP_Text outfitDescription;
     [SerializeField, Min(0f)] private float interactionRange = 0.9f;
 
     private static CustomizeMenu hubMenu;
-    private static int closedFrame = -1;
-    internal static bool BlocksGameplay => (hubMenu != null && hubMenu.owner != null) || closedFrame == Time.frameCount;
+    private static readonly Dictionary<PlayerInput, CustomizeMenu> playerMenus = new();
+    private bool playerMenu;
+    private GameObject inputRoot;
+    private int closedFrame = -1;
+    internal static bool BlocksGameplay(PlayerInput player) => player != null && playerMenus.TryGetValue(player, out var menu) &&
+        menu != null && (menu.owner != null || menu.closedFrame == Time.frameCount);
     internal Transform InteractionTarget => wardrobe.transform;
 
     private readonly List<InputAction> previouslyEnabled = new();
-    private readonly List<PlayerCharacter.OutfitAnimation> outfits = new();
+    private readonly List<OutfitData> outfits = new();
     private readonly List<Button> choices = new();
     private readonly List<Image> portraits = new(), selectionFrames = new(), equippedFrames = new();
     private readonly List<Material> choiceMaterials = new();
     private readonly List<CustomizeChoice> choicePool = new();
     private PlayerInput owner;
     private PlayerCharacter character;
-    private InputActionAsset previousUIActions;
-    private GameObject previousSelection;
+    private readonly MenuNavigationInput navigationInput = new();
+    private BaseEventData submitEvent;
     private string previousMap;
     private EventSystem events;
     private CanvasGroup panelGroup;
@@ -63,33 +69,27 @@ public sealed class CustomizeMenu : MonoBehaviour
     private Sequence wardrobeBounce;
     private Tween choicesFade, previewTween, scrollTween;
     private PlayerInteractionPrompts prompts;
-    private Vector2 authoredPanelSize, authoredCellSize;
-    private int authoredColumns;
-    private readonly List<(RectTransform rect, Vector2 position, Vector2 size)> authoredLayout = new();
+    private Vector2 authoredPanelSize;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         hubMenu = null;
-        closedFrame = -1;
+        playerMenus.Clear();
     }
 
     private void Awake()
     {
-        events = uiInput.GetComponent<EventSystem>();
         canvas = GetComponentInParent<Canvas>().rootCanvas;
         cameras = FindFirstObjectByType<LevelCameraRig>();
         panelGroup = panel.GetComponent<CanvasGroup>();
         wardrobeRestScale = wardrobe.transform.localScale;
         gridContent = (RectTransform)grid.transform;
         authoredPanelSize = ((RectTransform)panel.transform).sizeDelta;
-        authoredCellSize = grid.cellSize;
-        authoredColumns = grid.constraintCount;
-        foreach (RectTransform child in panel.transform)
-            authoredLayout.Add((child, child.anchoredPosition, child.sizeDelta));
         foreach (var choice in grid.GetComponentsInChildren<CustomizeChoice>(true))
             RegisterChoice(choice);
         backButton.gameObject.SetActive(false);
+        HideOutfitDescription();
         for (int i = 0; i < tabs.Length; i++)
         {
             var next = (Tab)i;
@@ -100,7 +100,32 @@ public sealed class CustomizeMenu : MonoBehaviour
         panel.HideImmediately();
     }
 
-    private void OnEnable() => hubMenu = this;
+    private void CreateInput()
+    {
+        var sourceInput = uiInput;
+        inputRoot = new GameObject("Customization Input");
+        inputRoot.SetActive(false);
+        inputRoot.transform.SetParent(transform, false);
+        var playerEvents = inputRoot.AddComponent<MultiplayerEventSystem>();
+        playerEvents.sendNavigationEvents = false;
+        playerEvents.playerRoot = gameObject;
+        events = playerEvents;
+        uiInput = inputRoot.AddComponent<InputSystemUIInputModule>();
+        uiInput.move = sourceInput.move;
+        uiInput.submit = sourceInput.submit;
+        uiInput.cancel = sourceInput.cancel;
+        uiInput.point = sourceInput.point;
+        uiInput.leftClick = sourceInput.leftClick;
+        uiInput.rightClick = sourceInput.rightClick;
+        uiInput.scrollWheel = sourceInput.scrollWheel;
+        uiInput.deselectOnBackgroundClick = false;
+        submitEvent = new BaseEventData(events);
+    }
+
+    private void OnEnable()
+    {
+        if (hubMenu == null) hubMenu = this;
+    }
 
     internal static CustomizeMenu FindTarget(PlayerInput player, Vector2 origin)
     {
@@ -123,6 +148,21 @@ public sealed class CustomizeMenu : MonoBehaviour
 
     private void Open(PlayerInput player, bool fromWardrobe)
     {
+        if (!playerMenu)
+        {
+            if (!playerMenus.TryGetValue(player, out var menu) || menu == null)
+            {
+                menu = Instantiate(this, transform.parent);
+                // Shared Hub menus draw above every player's wardrobe, regardless of join order.
+                menu.transform.SetAsFirstSibling();
+                menu.panel.CopyPresentationFrom(panel);
+                menu.playerMenu = true;
+                playerMenus[player] = menu;
+            }
+            menu.Open(player, fromWardrobe);
+            return;
+        }
+        if (owner != null) return;
         if (GameMenu.BlocksGameplay || FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter ||
             !player.inputIsActive || player.hasMissingRequiredDevices) return;
         var playerCharacter = player.GetComponent<PlayerCharacter>();
@@ -136,10 +176,11 @@ public sealed class CustomizeMenu : MonoBehaviour
         previouslyEnabled.Clear();
         foreach (var action in player.actions)
             if (action.enabled) previouslyEnabled.Add(action);
-        previousUIActions = uiInput.actionsAsset;
-        previousSelection = events.currentSelectedGameObject;
+        if (inputRoot == null) CreateInput();
         owner.SwitchCurrentActionMap(ui.name);
         uiInput.actionsAsset = owner.actions;
+        inputRoot.SetActive(true);
+        navigationInput.Bind(ui.FindAction("Navigate", true));
         submit = ui.FindAction("Submit");
         cancel = ui.FindAction("Cancel");
         previousTab = ui.FindAction("CustomizePreviousTab");
@@ -218,13 +259,21 @@ public sealed class CustomizeMenu : MonoBehaviour
             gridContent.anchoredPosition = Vector2.up * Mathf.Round(gridContent.anchoredPosition.y);
         }
         if (!acceptingInput) return;
+        UpdateOutfitDescription();
         var selected = events.currentSelectedGameObject;
-        if (selected == null)
+        if (selected == null || !selected.activeInHierarchy || !selected.transform.IsChildOf(panel.transform))
         {
             SelectEquippedChoice();
             return;
         }
-        if (selected == lastSelection) return;
+        bool moved = navigationInput.Process(events, uiInput);
+        if (!moved && submit.WasPerformedThisFrame())
+        {
+            submitEvent.Reset();
+            ExecuteEvents.Execute(events.currentSelectedGameObject, submitEvent, ExecuteEvents.submitHandler);
+        }
+        selected = events.currentSelectedGameObject;
+        if (selected == null || selected == lastSelection) return;
         lastSelection = selected;
         for (int i = 0; i < choices.Count; i++)
         {
@@ -238,9 +287,11 @@ public sealed class CustomizeMenu : MonoBehaviour
         if (!selected.transform.IsChildOf(gridContent)) return;
         Canvas.ForceUpdateCanvases();
         var viewport = scroll.viewport;
-        var itemBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, selected.transform);
-        float offset = itemBounds.min.y < viewport.rect.yMin ? viewport.rect.yMin - itemBounds.min.y :
-            itemBounds.max.y > viewport.rect.yMax ? viewport.rect.yMax - itemBounds.max.y : 0f;
+        var item = (RectTransform)selected.transform;
+        float top = viewport.InverseTransformPoint(item.TransformPoint(new Vector3(0f, item.rect.yMax))).y;
+        float bottom = viewport.InverseTransformPoint(item.TransformPoint(new Vector3(0f, item.rect.yMin))).y;
+        float offset = top > viewport.rect.yMax ? viewport.rect.yMax - top :
+            bottom < viewport.rect.yMin ? viewport.rect.yMin - bottom : 0f;
         if (Mathf.Abs(offset) >= 0.5f)
         {
             scroll.StopMovement();
@@ -319,7 +370,7 @@ public sealed class CustomizeMenu : MonoBehaviour
         choiceMaterials.Add(material);
         choices.Add(choice.Button);
         portraits.Add(portrait);
-        FitSprite(portrait, grid.cellSize, 4);
+        FitItemPortrait(portrait);
         choice.SelectionFrame.enabled = false;
         selectionFrames.Add(choice.SelectionFrame);
         equippedFrames.Add(choice.EquippedFrame);
@@ -376,7 +427,7 @@ public sealed class CustomizeMenu : MonoBehaviour
         var data = character.Data;
         previewMaterial = character.CreateUiPalette(data.characterId, data.hairColor, data.skinColor);
         preview.material = previewMaterial;
-        preview.sprite = character.EquippedOutfit.Facing(facing);
+        preview.sprite = character.EquippedOutfit?.Facing(facing);
         FitSprite(preview, previewWindow.rect.size, 4);
     }
 
@@ -384,7 +435,7 @@ public sealed class CustomizeMenu : MonoBehaviour
     {
         if (!acceptingInput) return;
         facing = (facing + delta + 4) % 4;
-        preview.sprite = character.EquippedOutfit.Facing(facing);
+        preview.sprite = character.EquippedOutfit?.Facing(facing);
         FitSprite(preview, previewWindow.rect.size, 4);
         AnimatePreview(Vector2.right * delta * 4);
         if (fromShortcut)
@@ -408,10 +459,13 @@ public sealed class CustomizeMenu : MonoBehaviour
             Link(tabs[i], tabs[(i + tabs.Length - 1) % tabs.Length], tabs[(i + 1) % tabs.Length], rotateLeftButton,
                 choices.Count > 0 ? choices[0] : rotateLeftButton);
         for (int i = 0; i < choices.Count; i++)
+        {
+            int nextRow = (i / columns + 1) * columns;
             Link(choices[i], i % columns != 0 ? choices[i - 1] : rotateRightButton,
                 i + 1 < choices.Count && (i + 1) % columns != 0 ? choices[i + 1] : null,
                 i >= columns ? choices[i - columns] : tabs[(int)tab],
-                i + columns < choices.Count ? choices[i + columns] : rotateLeftButton);
+                nextRow < choices.Count ? choices[Mathf.Min(i + columns, choices.Count - 1)] : rotateLeftButton);
+        }
         var first = choices.Count > 0 ? choices[0] : tabs[(int)tab];
         var last = choices.Count > 0 ? choices[choices.Count - 1] : tabs[(int)tab];
         Link(rotateLeftButton, null, rotateRightButton, tabs[(int)tab], last);
@@ -424,6 +478,7 @@ public sealed class CustomizeMenu : MonoBehaviour
 
     private void ClearChoices()
     {
+        HideOutfitDescription();
         foreach (var choice in choices)
             choice.gameObject.SetActive(false);
         foreach (var material in choiceMaterials) Destroy(material);
@@ -434,13 +489,46 @@ public sealed class CustomizeMenu : MonoBehaviour
         equippedFrames.Clear();
     }
 
+    private void UpdateOutfitDescription()
+    {
+        if (outfitDescription == null || tab != Tab.Outfits) return;
+        int focused = -1;
+        for (int i = 0; i < outfits.Count; i++)
+        {
+            var choice = choicePool[i];
+            if (choice.PointerOver)
+            {
+                focused = i;
+                break;
+            }
+            if (choice.NavigationFocus) focused = i;
+        }
+
+        var outfit = focused >= 0 ? outfits[focused] : null;
+        bool visible = outfit != null && !string.IsNullOrWhiteSpace(outfit.displayName) &&
+            !string.IsNullOrWhiteSpace(outfit.description);
+        if (visible)
+        {
+            outfitName.text = outfit.displayName;
+            outfitDescription.text = outfit.description;
+        }
+        outfitDescription.transform.parent.gameObject.SetActive(visible);
+    }
+
+    private void HideOutfitDescription()
+    {
+        if (outfitDescription != null) outfitDescription.transform.parent.gameObject.SetActive(false);
+    }
+
     private void Close()
     {
         if (ReferenceEquals(owner, null)) return;
         acceptingInput = false;
+        HideOutfitDescription();
         closedFrame = Time.frameCount;
         if (events != null) events.SetSelectedGameObject(null);
-        if (uiInput != null) uiInput.actionsAsset = previousUIActions;
+        navigationInput.Unbind();
+        if (inputRoot != null) inputRoot.SetActive(false);
         if (owner != null && owner.actions != null)
         {
             if (previousMap != null) owner.SwitchCurrentActionMap(previousMap);
@@ -450,8 +538,7 @@ public sealed class CustomizeMenu : MonoBehaviour
         }
         owner = null;
         character = null;
-        if (events != null) events.SetSelectedGameObject(previousSelection);
-        GameSession.instance?.SetHubMusicArea(HubMusicArea.Main);
+        if (!AnyPlayerCustomizing()) GameSession.instance?.SetHubMusicArea(HubMusicArea.Main);
         if (panel != null) panel.Hide();
     }
 
@@ -474,6 +561,13 @@ public sealed class CustomizeMenu : MonoBehaviour
         Destroy(previewMaterial);
     }
 
+    private static bool AnyPlayerCustomizing()
+    {
+        foreach (var menu in playerMenus.Values)
+            if (menu != null && menu.owner != null) return true;
+        return false;
+    }
+
     private void LayoutForViewport(bool force)
     {
         Rect viewport = canvas.pixelRect;
@@ -492,35 +586,26 @@ public sealed class CustomizeMenu : MonoBehaviour
 
         Rect screen = canvas.pixelRect;
         var menu = (RectTransform)transform;
-        Vector2 center = new Vector2(Mathf.Round(viewport.center.x), Mathf.Round(viewport.center.y));
+        bool split = viewport.width < screen.width - 1f || viewport.height < screen.height - 1f;
+        var card = outfitDescription != null ? (RectTransform)outfitDescription.transform.parent : null;
+        // ContentSizeFitter can leave the hidden card at zero height. Reserve its space up front.
+        float belowPanel = card != null ? Mathf.Max(32f, LayoutUtility.GetPreferredHeight(card)) - card.anchoredPosition.y : 0f;
+        int artScale = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(viewport.width / (authoredPanelSize.x + 4f),
+            viewport.height / (authoredPanelSize.y + belowPanel + 6))));
+        // Center both panels as a unit so hovering doesn't push the card out of a split viewport.
+        Vector2 center = new Vector2(Mathf.Round(viewport.center.x), Mathf.Round(viewport.center.y + belowPanel * artScale * 0.5f));
         menu.anchorMin = menu.anchorMax = new Vector2((center.x - screen.x) / screen.width, (center.y - screen.y) / screen.height);
         menu.anchoredPosition = Vector2.zero;
-        bool split = viewport.width < screen.width - 1f || viewport.height < screen.height - 1f;
-        float targetWidth = split ? Mathf.Min(170, authoredPanelSize.x) : authoredPanelSize.x;
-        int artScale = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min(viewport.width / (targetWidth + 4),
-            viewport.height / (authoredPanelSize.y + 6))));
-        int width = Mathf.RoundToInt(Mathf.Min(targetWidth, Mathf.Floor(viewport.width / artScale) - 4)) & ~1;
-        int height = Mathf.RoundToInt(Mathf.Min(authoredPanelSize.y, Mathf.Floor(viewport.height / artScale) - 4)) & ~1;
+        int width = Mathf.RoundToInt(Mathf.Min(split ? 320f : authoredPanelSize.x, Mathf.Floor(viewport.width / artScale) - 8)) & ~1;
+        int height = Mathf.RoundToInt(Mathf.Min(split ? 190f : authoredPanelSize.y, Mathf.Floor(viewport.height / artScale - belowPanel) - 8)) & ~1;
         var root = (RectTransform)panel.transform;
         root.localScale = Vector3.one * (artScale / scale);
         root.sizeDelta = new Vector2(width, height);
 
-        if (root.sizeDelta == authoredPanelSize)
-        {
-            foreach (var element in authoredLayout)
-            {
-                element.rect.anchoredPosition = element.position;
-                element.rect.sizeDelta = element.size;
-            }
-            columns = authoredColumns;
-            grid.cellSize = authoredCellSize;
-        }
-        else
-        {
-            LayoutCompact(width, height);
-        }
+        LayoutCompact(width, height);
+        lastSelection = null;
         grid.constraintCount = columns;
-        foreach (var portrait in portraits) FitSprite(portrait, grid.cellSize, 4);
+        foreach (var portrait in portraits) FitItemPortrait(portrait);
         FitSprite(preview, previewWindow.rect.size, 4);
         if (choices.Count > 0) WireChoiceNavigation();
     }
@@ -530,7 +615,15 @@ public sealed class CustomizeMenu : MonoBehaviour
         int previewWidth = Mathf.Clamp(width / 3, 34, 60);
         int right = previewWidth + 9;
         int available = width - right - 5;
-        Box(heading.rectTransform, 5, 3, width - 10, 14);
+        var headingRect = heading.rectTransform;
+        if (headingRect.parent != panel.transform)
+        {
+            Box(headingRect.parent, 5, 3, width - 10, 14);
+            headingRect.anchorMin = Vector2.zero;
+            headingRect.anchorMax = Vector2.one;
+            headingRect.offsetMin = headingRect.offsetMax = Vector2.zero;
+        }
+        else Box(headingRect, 5, 3, width - 10, 14);
         Box(previewWindow, 5, 37, previewWidth, height - 59);
         Box(rotateLeftButton.transform, 5, height - 21, 26, 16);
         Box(rotateRightButton.transform, previewWidth - 21, height - 21, 26, 16);
@@ -543,16 +636,39 @@ public sealed class CustomizeMenu : MonoBehaviour
         Box(tabs[(int)Tab.Hair].transform, 24 + outfitsWidth, 18, hairWidth, 16);
         Box(tabs[(int)Tab.Skin].transform, 26 + outfitsWidth + hairWidth, 18,
             tabSpace - outfitsWidth - hairWidth, 16);
-        Box(scroll.viewport, right, 37, available, height - 58);
-        columns = 3;
-        grid.cellSize = new Vector2((available - 2 * (columns - 1)) / columns, 26);
+        int gridHeight = height - 58;
+        Box(scroll.viewport, right, 37, available, gridHeight);
+        const int itemSide = 34;
+        int innerWidth = available - grid.padding.horizontal;
+        int cellSize = Mathf.Max(1, Mathf.Min(itemSide, gridHeight - grid.padding.vertical, innerWidth));
+        columns = Mathf.Max(1, Mathf.FloorToInt((innerWidth + grid.spacing.x) / (cellSize + grid.spacing.x)));
+        grid.cellSize = Vector2.one * cellSize;
+    }
+
+    private void FitItemPortrait(Image image)
+    {
+        if (image.sprite == null) return;
+        Vector2 frame = image.sprite.rect.size;
+        // The 16x20 wardrobe sprites carry their visible art in the bottom 16 rows.
+        float topPadding = frame == new Vector2(16, 20) ? 4f : 0f;
+        Vector2 visible = frame - Vector2.up * topPadding;
+        Vector2 tile = grid.cellSize;
+        float fit = Mathf.Min((tile.x - 2f) / visible.x, (tile.y - 2f) / visible.y);
+        float spritePixel = Mathf.Max(1f, Mathf.Floor(fit)) * 0.875f;
+        var rect = image.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+        rect.sizeDelta = frame * spritePixel;
+        Vector2 inset = (tile - visible * spritePixel) * 0.5f;
+        rect.anchoredPosition = new Vector2(inset.x, -inset.y + topPadding * spritePixel)
+            + Vector2.one * spritePixel;
     }
 
     private static void FitSprite(Image image, Vector2 area, int padding)
     {
         if (image.sprite == null) return;
         Vector2 native = image.sprite.rect.size;
-        int scale = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min((area.x - padding * 2) / native.x, (area.y - padding * 2) / native.y)));
+        int scale = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min((area.x - padding * 2) / native.x,
+            (area.y - padding * 2) / native.y)));
         Vector2 size = native * scale;
         Box(image.transform, Mathf.FloorToInt((area.x - size.x) / 2), Mathf.FloorToInt((area.y - size.y) / 2),
             (int)size.x, (int)size.y);

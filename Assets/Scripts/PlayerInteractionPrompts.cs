@@ -64,7 +64,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
     private void LateUpdate()
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
-            !movement.IsHitReacting && !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay &&
+            !movement.IsHitReacting && !FadeHandler.IsTransitioning && !(GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(input)) &&
             !PlayerMapOverlay.BlocksGameplay(input) && !OutfitPodium.BlocksGameplay(input) && !BushHideout.IsTransitioning(input);
         var interactControl = available ? GetPromptControl("Player/Interact") : null;
         var attackControl = available && movement.CanStartAttack ? GetPromptControl("Player/Attack") : null;
@@ -111,6 +111,25 @@ public class PlayerInteractionPrompts : MonoBehaviour
                 if (input.devices.ContainsReference(control.device))
                     return GetControlIcon(control);
         return null;
+    }
+
+    internal bool TryGetBindingHint(InputAction action, out Sprite sprite, out string bindingName)
+    {
+        sprite = null;
+        bindingName = null;
+        if (action?.enabled != true) return false;
+
+        InputControl first = null;
+        foreach (var control in action.controls)
+        {
+            if (!input.devices.ContainsReference(control.device)) continue;
+            first ??= control;
+            sprite = GetControlIcon(control);
+            if (sprite != null) return true;
+        }
+
+        bindingName = first?.shortDisplayName ?? first?.displayName;
+        return first != null;
     }
 
     private Sprite GetControlIcon(InputControl control)

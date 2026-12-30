@@ -27,8 +27,7 @@ public sealed class LevelLayout : MonoBehaviour
     {
         if (prepared) return true;
         var navigation = GetComponent<AstarPath>();
-        var grid = Array.Find(navigation.data.graphs,
-            graph => graph is GridGraph && graph.name == StealthNavigationClearance.GraphName) as GridGraph;
+        var grid = FindStealthGrid(navigation);
         if (grid == null || size.x <= 0f || size.y <= 0f || playerLimit <= 0 || playerPrefab == null ||
             !playerPrefab.TryGetComponent<CapsuleCollider2D>(out var capsule))
         {
@@ -50,25 +49,11 @@ public sealed class LevelLayout : MonoBehaviour
             }
         }
 
-        foreach (var root in gameObject.scene.GetRootGameObjects())
-        {
-            // Runtime bridge painting must cut the water before the first navigation scan.
-            foreach (var cutout in root.GetComponentsInChildren<BridgeWaterCutout>())
-                if (cutout.isActiveAndEnabled) cutout.RebuildCutout();
-            foreach (var tileCollider in root.GetComponentsInChildren<TilemapCollider2D>())
-                if (tileCollider.hasTilemapChanges) tileCollider.ProcessTilemapChanges();
-            foreach (var composite in root.GetComponentsInChildren<CompositeCollider2D>())
-                if (composite.generationType == CompositeCollider2D.GenerationType.Manual)
-                    composite.GenerateGeometry();
-        }
-        Physics2D.SyncTransforms();
+        PrepareColliders();
         if (!ValidateSpawns(capsule, positions)) return false;
 
         float nodeSize = StealthNavigationClearance.NodeSize;
-        grid.center = WorldBounds.center;
-        grid.SetDimensions(Mathf.CeilToInt(size.x / nodeSize), Mathf.CeilToInt(size.y / nodeSize), nodeSize);
-        StealthNavigationClearance.RegisterCallbacks();
-        navigation.Scan();
+        ScanNavigation(navigation, grid);
         var constraint = NNConstraint.Default;
         constraint.graphMask = GraphMask.FromGraph(grid);
         var firstSpawn = navigation.GetNearest(positions[0], constraint);
@@ -100,6 +85,48 @@ public sealed class LevelLayout : MonoBehaviour
         }
         prepared = true;
         return true;
+    }
+
+    internal void PrepareBackdropNavigation()
+    {
+        var navigation = GetComponent<AstarPath>();
+        var grid = FindStealthGrid(navigation);
+        if (grid == null || size.x <= 0f || size.y <= 0f)
+        {
+            Debug.LogError("The main menu backdrop needs positive bounds and a stealth grid.", this);
+            return;
+        }
+
+        PrepareColliders();
+        ScanNavigation(navigation, grid);
+    }
+
+    private static GridGraph FindStealthGrid(AstarPath navigation) => Array.Find(navigation.data.graphs,
+        graph => graph is GridGraph && graph.name == StealthNavigationClearance.GraphName) as GridGraph;
+
+    private void PrepareColliders()
+    {
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+        {
+            // Runtime bridge painting must cut the water before the first navigation scan.
+            foreach (var cutout in root.GetComponentsInChildren<BridgeWaterCutout>())
+                if (cutout.isActiveAndEnabled) cutout.RebuildCutout();
+            foreach (var tileCollider in root.GetComponentsInChildren<TilemapCollider2D>())
+                if (tileCollider.hasTilemapChanges) tileCollider.ProcessTilemapChanges();
+            foreach (var composite in root.GetComponentsInChildren<CompositeCollider2D>())
+                if (composite.generationType == CompositeCollider2D.GenerationType.Manual)
+                    composite.GenerateGeometry();
+        }
+        Physics2D.SyncTransforms();
+    }
+
+    private void ScanNavigation(AstarPath navigation, GridGraph grid)
+    {
+        float nodeSize = StealthNavigationClearance.NodeSize;
+        grid.center = WorldBounds.center;
+        grid.SetDimensions(Mathf.CeilToInt(size.x / nodeSize), Mathf.CeilToInt(size.y / nodeSize), nodeSize);
+        StealthNavigationClearance.RegisterCallbacks();
+        navigation.Scan();
     }
 
     private bool ValidateSpawns(CapsuleCollider2D capsule, Vector2[] positions)

@@ -13,6 +13,8 @@ public sealed class ProceduralLevel : MonoBehaviour
     [SerializeField] private LevelPreset preset;
     [SerializeField, Tooltip("Map size for direct play. The hub supplies its own size.")]
     private LevelSize mapSize = LevelSize.Medium;
+    [SerializeField, Tooltip("Choose a random preset for the main menu backdrop.")]
+    private bool randomPreset;
     [SerializeField] private bool randomSeed = true;
     [SerializeField] private int seed = 42;
     [FormerlySerializedAs("riverbend"), SerializeField] private RiverSettings generation;
@@ -42,6 +44,7 @@ public sealed class ProceduralLevel : MonoBehaviour
     [SerializeField, Min(1f)] private float bushClearingRadius = 1.5f;
 
     private static (LevelPreset preset, LevelSize size)? nextLevel;
+    private static readonly LevelPreset[] BackdropPresets = { LevelPreset.DenseForest, LevelPreset.Riverbend, LevelPreset.Islands };
     public static void SelectNextPreset(LevelPreset value, LevelSize size = LevelSize.Medium) =>
         nextLevel = (value, size);
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -65,8 +68,13 @@ public sealed class ProceduralLevel : MonoBehaviour
 
     private void Awake()
     {
-        if (nextLevel.HasValue) (preset, mapSize) = nextLevel.Value;
-        ResetSelection();
+        if (randomPreset)
+            preset = BackdropPresets[UnityEngine.Random.Range(0, BackdropPresets.Length)];
+        else
+        {
+            if (nextLevel.HasValue) (preset, mapSize) = nextLevel.Value;
+            ResetSelection();
+        }
         if (randomSeed) seed = Guid.NewGuid().GetHashCode();
         var settings = generation;
         plan = new RiverLevelPlan(settings, seed, mapSize, preset);

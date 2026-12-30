@@ -48,6 +48,17 @@ public class UITween : MonoBehaviour
 
     public bool IsHiding() => visibility == Visibility.Hiding;
 
+    internal void CopyPresentationFrom(UITween source)
+    {
+        source.Initialize();
+        Initialize();
+        visiblePosition = source.visiblePosition;
+        visibleAlpha = source.visibleAlpha;
+        visibleInteractable = source.visibleInteractable;
+        visibleBlocksRaycasts = source.visibleBlocksRaycasts;
+        HideImmediately();
+    }
+
     // Runtime panels can size their travel to their own viewport before showing.
     public void ConfigureSlide(UITweenDirection from, float distance, float showSeconds, float hideSeconds)
     {

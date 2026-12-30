@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 
 public class GameSession : MonoBehaviour
 {
-    private const string BankedMoneyKey = "BankedMoney";
+    internal const string BankedMoneyKey = "BankedMoney";
     private const string CollectedFrogKeyPrefix = "CollectedFrog.";
-    private const string DefaultHubScene = "Assets/Scenes/Hub.unity";
+    internal const string DefaultHubScene = "Assets/Scenes/Hub.unity";
+    internal const string MainMenuScene = "Assets/Scenes/MainMenu.unity";
     private const int RoundCountdownBeats = 3;
     private const float GoDisplayDuration = 0.55f;
     private const float TimeoutDisplayDuration = 1f;
@@ -29,7 +31,8 @@ public class GameSession : MonoBehaviour
     private double nextCountdownChange;
     internal int? RoundStartBeat { get; private set; }
     internal bool HasTimedOut => timeoutRequested;
-    internal static bool BlocksRoundGameplay => instance != null && (instance.roundStarting || instance.HasTimedOut);
+    internal static bool BlocksRoundGameplay => instance != null &&
+        (instance.roundStarting || instance.HasTimedOut || instance.CurrentRun?.Result != null);
 
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
@@ -42,21 +45,33 @@ public class GameSession : MonoBehaviour
     public RunData CurrentRun { get; private set; }
     public GameSettings MenuSettings { get; private set; }
     public RunResult LastRunResult { get; private set; }
-    public static int BankedMoney => PlayerPrefs.GetInt(BankedMoneyKey);
+    public static int BankedMoney => SaveSlots.Progress?.money ?? PlayerPrefs.GetInt(BankedMoneyKey);
 
     internal static bool HasCollectedFrog(FrogData data, FrogSize size)
     {
         if (data == null || string.IsNullOrEmpty(data.id)) return false;
+        if (SaveSlots.Progress is GameData progress)
+            return progress.discoveredFrogs.Exists(frog => frog.varietyId == data.id && frog.size == size);
         int saved = PlayerPrefs.GetInt(CollectedFrogKeyPrefix + data.id);
         int sizeFlag = size == FrogSize.Large ? 2 : 1;
         return (saved & sizeFlag) != 0;
     }
 
-    internal static void RecordFrogCapture(Frog frog)
+    /// <summary>Records a successful mailbox deposit, returning true for a newly discovered species/size.</summary>
+    internal static bool RecordFrogCapture(Frog frog)
     {
-        var data = frog.Data;
-        if (instance?.CurrentRun == null || data == null || string.IsNullOrEmpty(data.id))
-            return;
+        var data = frog != null ? frog.Data : null;
+        if (instance?.CurrentRun == null || instance.CurrentRun.Result != null || data == null || string.IsNullOrEmpty(data.id))
+            return false;
+
+        if (SaveSlots.Progress is GameData progress)
+        {
+            if (HasCollectedFrog(data, frog.Size)) return false;
+            if (!progress.discoveredFrogs.Exists(entry => entry.varietyId == data.id))
+                instance.CurrentRun.DiscoverSpecies(data);
+            progress.discoveredFrogs.Add(new DepositedFrog { varietyId = data.id, size = frog.Size });
+            return true;
+        }
 
         string key = CollectedFrogKeyPrefix + data.id;
         // The existing values (1 = small, 2 = large) are also independent size flags.
@@ -64,10 +79,12 @@ public class GameSession : MonoBehaviour
         int saved = PlayerPrefs.GetInt(key);
         int sizeFlag = frog.Size == FrogSize.Large ? 2 : 1;
         int collected = saved | sizeFlag;
-        if (saved == collected) return;
+        if (saved == collected) return false;
+        if (saved == 0) instance.CurrentRun.DiscoverSpecies(data);
 
         PlayerPrefs.SetInt(key, collected);
         PlayerPrefs.Save();
+        return true;
     }
     private bool timeoutRequested;
     private double returnToHubAt;
@@ -127,7 +144,7 @@ public class GameSession : MonoBehaviour
         // All habitat Start methods run before Update, so species and sell values
         // are final here. Freeze the total before players can deposit any frogs.
         InitializeRunQuota();
-        if (CurrentRun == null || FadeHandler.IsTransitioning)
+        if (CurrentRun == null || CurrentRun.Result != null || FadeHandler.IsTransitioning)
             return;
         if (timeoutRequested)
         {
@@ -158,7 +175,7 @@ public class GameSession : MonoBehaviour
         }
     }
 
-    private void LateUpdate() => music?.UpdatePlaybackSpeed(PauseMenu.IsOpen);
+    private void LateUpdate() => music?.UpdatePause(PauseMenu.IsPauseMenuOpen);
 
     private bool UpdateRoundCountdown()
     {
@@ -195,20 +212,27 @@ public class GameSession : MonoBehaviour
     internal bool TryReturnToHub(string hubScene)
     {
         var run = CurrentRun;
-        if (run == null) return false;
+        if (run == null || run.Result != null || FadeHandler.IsTransitioning) return false;
         InitializeRunQuota();
         // Pending mailbox throws still earn money, but their time bonus cannot undo
         // a deadline that already triggered the return to the hub.
         bool timedOut = timeoutRequested || (timedRun && run.remainingTime <= 0f);
-        if (!LocalMultiplayer.TryLoadWithPlayers(hubScene, SceneManager.GetActiveScene(), () => CompleteRun(run, timedOut)))
-            return false;
-
         // A frog already thrown before the exit or timeout still counts, even if its
         // landing tween hadn't finished. Copy the list because completion removes frogs.
         foreach (var frog in new List<FrogWander>(FrogWander.ActiveFrogs))
             if (frog != null) frog.CompletePendingDeposit(run);
         if (!timeoutRequested) PlayRoundEnding(timedOut, run.QuotaMet);
-        return true;
+        var scene = SceneManager.GetActiveScene();
+        bool ReturnToHub() => LocalMultiplayer.TryLoadWithPlayers(hubScene, scene, () => CompleteRun(run, timedOut));
+        foreach (var panel in FindObjectsByType<RunResultsPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (panel.gameObject.scene != scene) continue;
+            foreach (var player in PlayerInput.all)
+                if (player.gameObject.scene == scene) run.RegisterPlayer(player);
+            panel.Show(run.Complete(timedOut), ReturnToHub);
+            return true;
+        }
+        return ReturnToHub();
     }
 
     internal bool TryAbandonRun()
@@ -218,6 +242,7 @@ public class GameSession : MonoBehaviour
         bool leaving = LocalMultiplayer.TryLoadWithPlayers(DefaultHubScene, SceneManager.GetActiveScene(), () =>
         {
             if (CurrentRun != run) return;
+            if (SaveSlots.Progress != null) SaveSlots.Checkpoint();
             CurrentRun = null;
             ClearRoundCountdown();
             LastRunResult = null;
@@ -241,8 +266,28 @@ public class GameSession : MonoBehaviour
         if (!run.TryBank(timedOut)) return;
         LastRunResult = run.Result;
         int balance = (int)Math.Min(int.MaxValue, (long)BankedMoney + run.Result.FinalEarnings);
-        PlayerPrefs.SetInt(BankedMoneyKey, balance);
-        PlayerPrefs.Save();
+        if (SaveSlots.Progress is GameData progress)
+        {
+            progress.money = balance;
+            SaveSlots.Checkpoint();
+        }
+        else
+        {
+            PlayerPrefs.SetInt(BankedMoneyKey, balance);
+            PlayerPrefs.Save();
+        }
+    }
+
+    internal bool TryGoToMainMenu()
+    {
+        if (CurrentRun != null || SceneManager.GetActiveScene().path != DefaultHubScene) return false;
+        if (!FadeHandler.Instance.TryLoadScene(MainMenuScene, _ =>
+            {
+                SaveSlots.Close();
+                Destroy(gameObject);
+            })) return false;
+        SaveSlots.Checkpoint();
+        return true;
     }
 
     private void CompleteRun(RunData run, bool timedOut)

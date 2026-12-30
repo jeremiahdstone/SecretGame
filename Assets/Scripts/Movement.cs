@@ -132,7 +132,7 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (IsHitReacting || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay || PlayerMapOverlay.BlocksGameplay(playerInput))
+        if (IsHitReacting || FadeHandler.IsTransitioning || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)) || PlayerMapOverlay.BlocksGameplay(playerInput))
         {
             MoveInput = Vector2.zero;
             IsSprinting = false;
@@ -196,7 +196,7 @@ public class Movement : MonoBehaviour
     // the action and paired devices; reading it never enables or remaps bindings.
     internal Vector2 ReadMoveInput()
     {
-        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || GameMenu.BlocksGameplay ||
+        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)) ||
             PlayerMapOverlay.BlocksGameplay(playerInput) || OutfitPodium.BlocksGameplay(playerInput)) return Vector2.zero;
         var action = moveAction ?? playerInput.actions?.FindAction("Player/Move");
         Vector2 value = action != null ? Vector2.ClampMagnitude(action.ReadValue<Vector2>(), 1f) : Vector2.zero;
@@ -378,7 +378,7 @@ public class Movement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay)
+        if (FadeHandler.IsTransitioning || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)))
         {
             body.linearVelocity = Vector2.zero;
             return;

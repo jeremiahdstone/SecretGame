@@ -1,12 +1,43 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [Serializable]
 public class RunData
 {
     private readonly int secondsPerFrog;
     private bool banked;
+    private readonly SortedDictionary<int, PlayerRunStats> participants = new();
+    private readonly List<PlayerRunStats> departed = new();
+    private readonly List<string> newSpecies = new();
+
+    internal void RegisterPlayer(int index)
+    {
+        if (Result == null && index >= 0 && !participants.ContainsKey(index))
+            participants.Add(index, new PlayerRunStats(index));
+    }
+
+    internal void RegisterPlayer(PlayerInput input)
+    {
+        if (Result != null) return;
+        int index = input.playerIndex;
+        if (participants.TryGetValue(index, out var previous) && previous.OwnerId != 0 &&
+            previous.OwnerId != input.GetInstanceID())
+        {
+            // A late join can reuse the slot of someone who dropped out.
+            departed.Add(previous);
+            participants.Remove(index);
+        }
+        RegisterPlayer(index);
+        participants[index].Remember(input);
+    }
+
+    internal void DiscoverSpecies(FrogData data)
+    {
+        if (Result == null)
+            newSpecies.Add(data.ToadName);
+    }
 
     public Material forestMaterial;
     public Material darkForestMaterial;
@@ -48,11 +79,15 @@ public class RunData
         QuotaInitialized = true;
     }
 
-    public void RecordDeposit(Frog frog)
+    public void RecordDeposit(Frog frog, int playerIndex = -1)
     {
         if (Result != null) return;
         frogsCaught++;
         if (frog == null) return;
+
+        RegisterPlayer(playerIndex);
+        if (participants.TryGetValue(playerIndex, out var player))
+            player.Deposit(frog.Data != null ? frog.Data.rarity : FrogRarity.Common, secondsPerFrog, frog.SellValue);
 
         remainingTime += secondsPerFrog;
         DepositTimeEarned += secondsPerFrog;
@@ -72,7 +107,12 @@ public class RunData
 
     public RunResult Complete(bool timedOut)
     {
-        Result ??= new RunResult(MoneyEarned, AvailableFrogValue, QuotaPercent, Quota, timedOut);
+        if (Result != null) return Result;
+        var players = new List<PlayerRunStats>(departed);
+        players.AddRange(participants.Values);
+        players.Sort((a, b) => a.PlayerIndex.CompareTo(b.PlayerIndex));
+        Result = new RunResult(MoneyEarned, AvailableFrogValue, QuotaPercent, Quota, timedOut,
+            players.AsReadOnly(), newSpecies.AsReadOnly(), frogsCaught, DepositTimeEarned);
         return Result;
     }
 

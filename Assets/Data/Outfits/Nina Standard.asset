@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303e15a0f7334634199edfe08d816093, type: 3}
+  m_Name: Nina Standard
+  m_EditorClassIdentifier: SecretGame.Runtime::OutfitData
+  outfitId: nina-standard
+  displayName: Nina Standard
+  description: 
+  price: 0
+  character: 0
+  sourceSheet: {fileID: 2800000, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  controller: {fileID: 22100000, guid: 47803102e6a0afb48bd5a34344e64187, type: 2}
+  preview: {fileID: 7737528074785360797, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  right: {fileID: 4349822742103456735, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  back: {fileID: -3602676419483701754, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  left: {fileID: -8758546347529397962, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  mapIcon: {fileID: 1551786498852453047, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  podiumSprite: {fileID: 5400341004935007894, guid: b6a3ede51f21fb74cbc8259723350905, type: 3}
+  headAnchorOffset: -0.0625
+  spriteFrames: []

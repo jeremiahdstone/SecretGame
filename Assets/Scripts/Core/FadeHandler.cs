@@ -71,11 +71,17 @@ public sealed class FadeHandler : MonoBehaviour
         return true;
     }
 
+    internal void RevealOnStart()
+    {
+        if (transitioning) return;
+        transitioning = true;
+        CoverScreen(1f);
+        StartCoroutine(RevealScene());
+    }
+
     private IEnumerator LoadScene(int buildIndex, Action<Scene> onLoaded)
     {
-        overlay.alpha = 0f;
-        overlay.blocksRaycasts = true;
-        screen.enabled = true;
+        CoverScreen(0f);
         yield return FadeTo(1f);
         yield return null; // Present a fully black frame before switching scenes.
 
@@ -100,11 +106,22 @@ public sealed class FadeHandler : MonoBehaviour
             {
                 Debug.LogException(exception, this);
             }
-
-            // Give the new scene and its freshly spawned players a frame under the black overlay.
-            yield return null;
         }
 
+        yield return RevealScene();
+    }
+
+    private void CoverScreen(float alpha)
+    {
+        overlay.alpha = alpha;
+        overlay.blocksRaycasts = true;
+        screen.enabled = true;
+    }
+
+    private IEnumerator RevealScene()
+    {
+        // Let the scene finish Start and render its first frame under the black overlay.
+        yield return null;
         yield return FadeTo(0f);
         screen.enabled = false;
         overlay.blocksRaycasts = false;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent, RequireComponent(typeof(Collider2D))]
 public sealed class Mailbox : MonoBehaviour
@@ -67,9 +68,11 @@ public sealed class Mailbox : MonoBehaviour
         return nearest;
     }
 
-    internal void ReceiveFrog(Frog frog, RunData run)
+    internal void ReceiveFrog(Frog frog, RunData run, PlayerInput depositor = null)
     {
-        run?.RecordDeposit(frog);
+        run?.RecordDeposit(frog, depositor != null ? depositor.playerIndex : -1);
+        if (run != null && run == GameSession.instance?.CurrentRun && GameSession.RecordFrogCapture(frog))
+            NewToadNotifications.Notify(depositor, frog);
         Bounce();
     }
 

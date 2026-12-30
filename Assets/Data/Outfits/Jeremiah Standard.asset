@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303e15a0f7334634199edfe08d816093, type: 3}
+  m_Name: Jeremiah Standard
+  m_EditorClassIdentifier: SecretGame.Runtime::OutfitData
+  outfitId: jeremiah-standard
+  displayName: Jeremiah Standard
+  description: 
+  price: 0
+  character: 1
+  sourceSheet: {fileID: 2800000, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  controller: {fileID: 22100000, guid: eb6a01b51b46059429a5a6cef94d211e, type: 2}
+  preview: {fileID: -513173855, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  right: {fileID: 1405930713, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  back: {fileID: 1901891228, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  left: {fileID: -551150182, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  mapIcon: {fileID: -1817781108, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  podiumSprite: {fileID: -325100007, guid: 08ee8d5583162a8418cc90f6bc3404dc, type: 3}
+  headAnchorOffset: 0
+  spriteFrames: []

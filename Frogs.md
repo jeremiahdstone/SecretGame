@@ -31,6 +31,21 @@ one at a time, and the mailbox bounces on each landing. Interacting with an empt
 stack makes it bounce once. The mailbox takes priority over nearby pickup targets.
 Each landing records the frog's variety and size in the current run.
 
+The first mailbox landing of each variety/size also saves its discovery for the
+hub collection. Pickup alone does not discover a toad. Existing saved discoveries
+remain valid. New discoveries show the depositor a notification at the bottom left
+of their camera viewport, with the **Success** sound. Notifications slide in from
+the left, squash/stretch and wobble, stack upward, stay visible for 3.5 seconds,
+then slide/fade away. Additional discoveries queue when the viewport is full.
+
+**Assets/Resources/NewToadPopup.prefab** uses the UI authored in Hub (the Hub keeps
+an inactive instance for editing). Its **New Toad Popup** component controls the
+visible duration. **New Toad Notifications**, added to each level's camera rig,
+controls scale, margins, spacing, and stagger time. The name uses "Toad" and its
+rarity color: common `#c7dcd0`, uncommon `#91db69`, rare `#8fd3ff`, legendary `#fbb954`.
+The icon uses the deposited toad's sprite and palette. **Tools > Frogs > Run New
+Toad Popup Tests** runs the optional discovery/UI checks and mailbox regressions.
+
 The hub's **GameMenu > Quota** setting defaults to **75%** and adjusts in five
 percentage-point steps; **Off** disables the quota bonus and penalty. Each run
 locks its quota after habitats assign frog species, using the actual sell value

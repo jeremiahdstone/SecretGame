@@ -22,6 +22,7 @@ public sealed class PauseMenu : MonoBehaviour
     private static PauseMenu activeMenu;
     private static int closedFrame = -1;
     public static bool IsOpen => activeMenu != null;
+    internal static bool IsPauseMenuOpen => IsOpen && !activeMenu.IsExtractionMenu;
     internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount;
     public bool IsConfirmingEndRun { get; private set; }
     public bool IsConfirmingExtraction { get; private set; }
@@ -51,6 +52,10 @@ public sealed class PauseMenu : MonoBehaviour
     private int openedFrame;
     private bool acceptingInput;
     private Coroutine confirmation;
+    private bool savedInHub;
+
+    private bool InHub => !extractionOnly && gameObject.scene.path == GameSession.DefaultHubScene &&
+        GameSession.instance != null && GameSession.instance.CurrentRun == null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -84,6 +89,7 @@ public sealed class PauseMenu : MonoBehaviour
         joiningWasEnabled = playerManager != null && playerManager.joiningEnabled;
         if (joiningWasEnabled) playerManager.DisableJoining();
         IsConfirmingEndRun = false;
+        savedInHub = false;
         IsConfirmingExtraction = false;
         extractionExit = null;
         previousMap = owner.currentActionMap?.name;
@@ -264,6 +270,7 @@ public sealed class PauseMenu : MonoBehaviour
             return;
         }
         if (option == PauseMenuOption.DropOut && ScenePlayerCount() < 2) return;
+        if ((option == PauseMenuOption.SaveGame || option == PauseMenuOption.MainMenu) && !InHub) return;
         confirmation = StartCoroutine(ConfirmButton(option));
     }
 
@@ -281,6 +288,17 @@ public sealed class PauseMenu : MonoBehaviour
         confirmation = null;
         var player = owner;
         var exit = IsConfirmingExtraction && option == PauseMenuOption.EndRun ? extractionExit : null;
+        if (option == PauseMenuOption.SaveGame)
+        {
+            if (InHub)
+            {
+                SaveSlots.Checkpoint();
+                savedInHub = true;
+                Refresh();
+            }
+            yield break;
+        }
+        if (option == PauseMenuOption.MainMenu && (!InHub || !GameSession.instance.TryGoToMainMenu())) yield break;
         if (option == PauseMenuOption.EndRun && !IsConfirmingExtraction)
         {
             if (GameSession.instance == null || !GameSession.instance.TryAbandonRun()) yield break;
@@ -351,11 +369,14 @@ public sealed class PauseMenu : MonoBehaviour
     private void Refresh()
     {
         bool extracting = extractionOnly || IsConfirmingExtraction;
-        title.text = extracting ? "Extract?" : IsConfirmingEndRun ? "Are you sure?" : "Paused";
+        bool inHub = InHub;
+        title.text = extracting ? "Extract?" : IsConfirmingEndRun ? "Are you sure?" : savedInHub ? "Game Saved" : "Paused";
         foreach (var row in rows)
         {
             bool action = row.Option == PauseMenuOption.EndRun || row.Option == PauseMenuOption.Resume;
-            row.gameObject.SetActive(!(IsConfirmingEndRun || extracting) || action);
+            bool hubAction = row.Option == PauseMenuOption.SaveGame || row.Option == PauseMenuOption.MainMenu;
+            row.gameObject.SetActive((!(IsConfirmingEndRun || extracting) || action) &&
+                (!hubAction || inHub) && (row.Option != PauseMenuOption.EndRun || !inHub));
             row.interactable = row.Option switch
             {
                 PauseMenuOption.DropOut => ScenePlayerCount() > 1,

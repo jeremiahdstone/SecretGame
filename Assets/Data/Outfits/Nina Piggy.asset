@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303e15a0f7334634199edfe08d816093, type: 3}
+  m_Name: Nina Piggy
+  m_EditorClassIdentifier: SecretGame.Runtime::OutfitData
+  outfitId: nina-piggy
+  displayName: Piggy
+  description: Halloween 2026
+  price: 0
+  character: 0
+  sourceSheet: {fileID: 2800000, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  controller: {fileID: 22100000, guid: bebac934d5a76a143ac54c75fa717384, type: 2}
+  preview: {fileID: 7737528074785360797, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  right: {fileID: 4349822742103456735, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  back: {fileID: -3602676419483701754, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  left: {fileID: -8758546347529397962, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  mapIcon: {fileID: 1551786498852453047, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  podiumSprite: {fileID: 5400341004935007894, guid: ea8fe0b3ff100df42a64a9f2592ded1d, type: 3}
+  headAnchorOffset: -0.0625
+  spriteFrames: []

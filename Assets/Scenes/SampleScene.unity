@@ -5728,6 +5728,7 @@ GameObject:
   - component: {fileID: 2419420035}
   - component: {fileID: 2419420036}
   - component: {fileID: 2419420037}
+  - component: {fileID: 602000010}
   m_Layer: 0
   m_Name: Level Camera Rig
   m_TagString: Untagged
@@ -6260,6 +6261,19 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   bridges: {fileID: 7900000103}
   path: {fileID: 11400000, guid: a38fe15a9e771714493d6c70d183e09d, type: 2}
+--- !u!114 &602000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2419420033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b70933a7938491d9505d5a399fac3b3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerControlHints
+  font: {fileID: 11400000, guid: eb292c149c7df4049963e435bafbbec4, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

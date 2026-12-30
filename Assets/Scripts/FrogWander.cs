@@ -248,7 +248,10 @@ public partial class FrogWander : MonoBehaviour
             }
 
             transform.position = AlignToSupport(depositMailbox.LandingPosition);
-            depositMailbox.ReceiveFrog(GetComponent<Frog>(), depositRun);
+            RestoreCarryIdleFrame();
+            var depositor = reservationOwner is PlayerFrogCarry playerCarry
+                ? playerCarry.GetComponent<UnityEngine.InputSystem.PlayerInput>() : null;
+            depositMailbox.ReceiveFrog(GetComponent<Frog>(), depositRun, depositor);
             carried = false;
             carryMotion = CarryMotion.None;
             gameObject.SetActive(false);
