@@ -9,6 +9,7 @@ public sealed class GameSettings
     public const int MaximumDuration = 3600;
     public const int MaximumTimeModifier = 60;
     public const int QuotaPercentStep = 5;
+    public const int MusicTrackCount = 5;
 
     [Range(TimerStep, MaximumDuration)] public int durationSeconds = 300;
     public LevelSize mapSize = LevelSize.Medium;
@@ -17,6 +18,8 @@ public sealed class GameSettings
     [Range(0, MaximumTimeModifier)] public int tackleTimePenalty = 10;
     [Range(0, 100), Tooltip("Share of the level's frog value required. Zero disables the quota and its bonus/penalty.")]
     public int quotaPercent = 75;
+    [Range(0, MusicTrackCount), Tooltip("Zero chooses a random level track.")]
+    public int musicTrack;
 
     public GameSettings Copy()
     {
@@ -34,5 +37,6 @@ public sealed class GameSettings
         secondsPerFrog = Mathf.Clamp(secondsPerFrog, 0, MaximumTimeModifier);
         tackleTimePenalty = Mathf.Clamp(tackleTimePenalty, 0, MaximumTimeModifier);
         quotaPercent = Mathf.Clamp(quotaPercent, 0, 100);
+        musicTrack = Mathf.Clamp(musicTrack, 0, MusicTrackCount);
     }
 }

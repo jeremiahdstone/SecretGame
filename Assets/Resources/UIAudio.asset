@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5dac8b84fc4040d39779d7b04cee32ec, type: 3}
+  m_Name: UIAudio
+  m_EditorClassIdentifier:
+  output: {fileID: 24300003, guid: fbf960d70c414f089899d791624f6829, type: 2}
+  press: {fileID: 8300000, guid: d53d2a176ec3f724c91cb28494a636fb, type: 3}
+  bigPress: {fileID: 8300000, guid: 7862fa114f3bb4c4fa0a2c498f2bf6b7, type: 3}
+  menuOpen: {fileID: 8300000, guid: 471cbcf54b23e3543954272936936797, type: 3}
+  menuClose: {fileID: 8300000, guid: 8c0c0129c69a04548b0112f17b203d50, type: 3}
+  pause: {fileID: 8300000, guid: d3eef58e0f14b534fb4698ebffcf1339, type: 3}
+  unpause: {fileID: 8300000, guid: e863e314ee6480648bee2f909fa0c7ed, type: 3}
+  clockTick: {fileID: 8300000, guid: 24c64dc9916d3fc4b985d499e7105845, type: 3}
+  roundStartWhistle: {fileID: 8300000, guid: 5bb9a75557e0da54c9a47b7afa96004b, type: 3}

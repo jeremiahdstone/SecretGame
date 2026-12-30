@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44dd5ccec9dd447a93d3fdb54ca8987c, type: 3}
+  m_Name: MusicSettings
+  m_EditorClassIdentifier: 
+  hubTracks:
+  - clip: {fileID: 8300000, guid: 27f28a43d3fb19f4d9dffb029bfa26bd, type: 3}
+    loop: 1
+  customizationMusic:
+    clip: {fileID: 0}
+    loop: 1
+  shopMusic:
+    clip: {fileID: 0}
+    loop: 1
+  hubFadeOut: 0.35
+  levelTracks:
+  - track: {fileID: 8300000, guid: 21656103eb42c6147938f92743a9c00e, type: 3}
+    detectedTrack: {fileID: 0}
+    winningSting: {fileID: 8300000, guid: a6938a49719929e418d71d6b29852e21, type: 3}
+    losingSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    timesUpSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    slowDownMusicOnEnding: 1
+  - track: {fileID: 8300000, guid: 8540fdd08b12fb84fb42b2d3e2565491, type: 3}
+    detectedTrack: {fileID: 0}
+    winningSting: {fileID: 8300000, guid: a6938a49719929e418d71d6b29852e21, type: 3}
+    losingSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    timesUpSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    slowDownMusicOnEnding: 1
+  - track: {fileID: 8300000, guid: 454b3ce5b10f76b49be4bf30b3840d8b, type: 3}
+    detectedTrack: {fileID: 0}
+    winningSting: {fileID: 8300000, guid: a6938a49719929e418d71d6b29852e21, type: 3}
+    losingSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    timesUpSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    slowDownMusicOnEnding: 1
+  - track: {fileID: 8300000, guid: 599c180640490654c8e30f83afe04039, type: 3}
+    detectedTrack: {fileID: 0}
+    winningSting: {fileID: 8300000, guid: a6938a49719929e418d71d6b29852e21, type: 3}
+    losingSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    timesUpSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    slowDownMusicOnEnding: 1
+  - track: {fileID: 8300000, guid: c70a94d2fafe10948936be5249235c8f, type: 3}
+    detectedTrack: {fileID: 0}
+    winningSting: {fileID: 8300000, guid: a6938a49719929e418d71d6b29852e21, type: 3}
+    losingSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    timesUpSting: {fileID: 8300000, guid: 477142290af085a4ab8abd035b2d2229, type: 3}
+    slowDownMusicOnEnding: 1
+  randomizeLevelTracks: 1
+  chaseSpeedTransition: 1
+  fadeOutWithoutSting: 0.45
+  endingSlowdown: 1
+  output: {fileID: 24300002, guid: fbf960d70c414f089899d791624f6829, type: 2}
+  musicVolume: 0.12
+  stingVolume: 0.16

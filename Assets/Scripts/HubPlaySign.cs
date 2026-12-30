@@ -45,6 +45,7 @@ public sealed class HubPlaySign : MonoBehaviour
     internal void Interact(PlayerInput player)
     {
         if (!gameMenu.Open(player, this)) return;
+        UIAudio.PlayBigPress();
         bounce?.Kill();
         transform.localScale = restScale;
         bounce = DOTween.Sequence()
@@ -64,7 +65,11 @@ public sealed class HubPlaySign : MonoBehaviour
             if (GameSession.instance != null)
                 GameSession.instance.BeginLevelRun(selected);
         });
-        if (loading && levelScene == ProceduralLevel.ScenePath)
-            ProceduralLevel.SelectNextPreset(selected.preset, selected.mapSize);
+        if (loading)
+        {
+            GameSession.instance?.FadeHubMusicForRoundStart();
+            if (levelScene == ProceduralLevel.ScenePath)
+                ProceduralLevel.SelectNextPreset(selected.preset, selected.mapSize);
+        }
     }
 }

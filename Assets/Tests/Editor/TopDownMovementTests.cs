@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.SceneManagement;
@@ -88,6 +89,58 @@ public class TopDownMovementTests
             if (player != null) Object.Destroy(player.gameObject);
             InputSystem.RemoveDevice(keyboard);
             InputSystem.RemoveDevice(mouse);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator WalkingPlaysFootstepsAndSprintingAlertsOnlyNearbyEnemies()
+    {
+        var gamepad = InputSystem.AddDevice<Gamepad>();
+        PlayerInput player = null;
+        StealthEnemyAI nearby = null;
+        StealthEnemyAI distant = null;
+        try
+        {
+            Vector3 origin = new Vector3(1000f, 1000f);
+            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab");
+            var enemyPrefab = AssetDatabase.LoadAssetAtPath<StealthEnemyAI>("Assets/Enemies/StealthEnemy.prefab");
+            player = PlayerInput.Instantiate(playerPrefab, controlScheme: "Gamepad", pairWithDevice: gamepad);
+            player.transform.position = origin;
+            nearby = Object.Instantiate(enemyPrefab, origin + new Vector3(2f, -1.5f), Quaternion.identity);
+            distant = Object.Instantiate(enemyPrefab, origin + new Vector3(2f, -5f), Quaternion.identity);
+            yield return null;
+
+            var move = player.actions.FindAction("Player/Move", true).controls.OfType<Vector2Control>()
+                .First(control => control.device == gamepad);
+            var sprint = player.actions.FindAction("Player/Sprint", true).controls.OfType<ButtonControl>()
+                .First(control => control.device == gamepad);
+            InputSystem.QueueDeltaStateEvent(move, Vector2.right);
+            float walkDeadline = Time.realtimeSinceStartup + 2f;
+            while (player.GetComponent<AudioSource>() == null && Time.realtimeSinceStartup < walkDeadline)
+                yield return null;
+            Assert.That(player.GetComponent<AudioSource>(), Is.Not.Null, "The walk animation should play a footstep.");
+            Assert.That(nearby.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+            Assert.That(distant.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+
+            using (StateEvent.From(gamepad, out var state))
+            {
+                move.WriteValueIntoEvent(Vector2.right, state);
+                sprint.WriteValueIntoEvent(1f, state);
+                InputSystem.QueueEvent(state);
+            }
+            float sprintDeadline = Time.realtimeSinceStartup + 2f;
+            while (nearby.CurrentState != StealthEnemyAI.State.InvestigatingSound && Time.realtimeSinceStartup < sprintDeadline)
+                yield return null;
+            Assert.That(player.GetComponent<Movement>().IsSprinting, Is.True);
+            Assert.That(nearby.CurrentState, Is.EqualTo(StealthEnemyAI.State.InvestigatingSound));
+            Assert.That(distant.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+        }
+        finally
+        {
+            if (player != null) Object.Destroy(player.gameObject);
+            if (nearby != null) Object.Destroy(nearby.gameObject);
+            if (distant != null) Object.Destroy(distant.gameObject);
+            InputSystem.RemoveDevice(gamepad);
         }
     }
 

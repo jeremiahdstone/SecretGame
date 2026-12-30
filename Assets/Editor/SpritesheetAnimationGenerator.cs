@@ -192,6 +192,25 @@ public sealed class SpritesheetAnimationGenerator : EditorWindow
             settings.stopTime = (float)keys.Length / frameRate;
             settings.loopTime = spec.Loop;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
+            if (spec.Loop && spec.Name.Contains("Walk", StringComparison.Ordinal))
+            {
+                AnimationUtility.SetAnimationEvents(clip, new[]
+                {
+                    new AnimationEvent { functionName = "OnFootstep", time = keys[2].time, intParameter = 0 },
+                    new AnimationEvent { functionName = "OnFootstep", time = keys[5].time, intParameter = 1 }
+                });
+            }
+            else if (spec.Name.StartsWith("Attack", StringComparison.Ordinal))
+            {
+                AnimationUtility.SetAnimationEvents(clip, new[]
+                {
+                    new AnimationEvent
+                    {
+                        functionName = "OnAttackAnimationLastFrame",
+                        time = keys[keys.Length - 1].time
+                    }
+                });
+            }
         }
     }
 

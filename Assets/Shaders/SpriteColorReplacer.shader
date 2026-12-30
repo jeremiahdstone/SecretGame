@@ -10,6 +10,12 @@ Shader "SecretGame/2D/Sprite Color Replacer"
         _WhiteReplacement("White Replacement (255, 255, 255)", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement (0, 0, 0)", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement (255, 0, 255)", Color) = (1, 0, 1, 1)
+        [Toggle(_MATCH_BAKED_COLORS)] _MatchBakedColors("Match Baked Source Colors", Float) = 0
+        _BakedRed("Baked Red Source", Color) = (1, 0, 0, 1)
+        _BakedGreen("Baked Green Source", Color) = (0, 1, 0, 1)
+        _BakedBlue("Baked Blue Source", Color) = (0, 0, 1, 1)
+        _BakedYellow("Baked Yellow Source", Color) = (1, 1, 0, 1)
+        _BakedPurple("Baked Purple Source", Color) = (1, 0, 1, 1)
         [Toggle] _ReceivePaletteShadows("Receive Forest Palette Shadows", Float) = 0
         [HideInInspector] _MaskTex("Mask", 2D) = "white" {}
         [HideInInspector] _NormalMap("Normal Map", 2D) = "bump" {}
@@ -45,6 +51,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             #pragma vertex LitVertex
             #pragma target 3.5
             #pragma fragment LitFragment
+            #pragma shader_feature_local_fragment _MATCH_BAKED_COLORS
             #pragma multi_compile_instancing
             #pragma multi_compile _ DEBUG_DISPLAY
             #pragma multi_compile _ SKINNED_SPRITE
@@ -80,6 +87,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
             #pragma vertex ForwardVertex
             #pragma target 3.5
             #pragma fragment ForwardFragment
+            #pragma shader_feature_local_fragment _MATCH_BAKED_COLORS
             #pragma multi_compile_instancing
             #pragma multi_compile _ DEBUG_DISPLAY
             #pragma multi_compile _ SKINNED_SPRITE

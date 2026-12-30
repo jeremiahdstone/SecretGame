@@ -20,6 +20,14 @@ public class Movement : MonoBehaviour
     [SerializeField] private Transform runParticleFeet;
     private CharacterRunParticles runParticles;
 
+    [Header("Footsteps")]
+    [SerializeField] private FootstepSounds footstepSounds;
+    private CharacterFootsteps footsteps;
+
+    [Header("Attack sounds")]
+    [SerializeField] private GameplaySounds gameplaySounds;
+    private NearbyAudio attackAudio;
+
     [Header("Rear takedown")]
     [SerializeField, Min(0.1f)] private float attackRange = 1f;
     [SerializeField, Range(1f, 180f)] private float takedownRearAngle = 180f;
@@ -57,6 +65,9 @@ public class Movement : MonoBehaviour
     private float attackRemaining;
     private float nextAttackTime;
     private bool attackHitApplied;
+    private bool attackSucceeded;
+    private bool attackAnimationLastFrameReached;
+    private bool attackHitSoundPlayed;
     private readonly Dictionary<StealthEnemyAI, float> takedownLastInRange = new Dictionary<StealthEnemyAI, float>();
     private static readonly int Attacking = Animator.StringToHash("IsAttacking");
     private static readonly int AttackState = Animator.StringToHash("Base Layer.Attack");
@@ -90,6 +101,8 @@ public class Movement : MonoBehaviour
         animator = GetComponent<Animator>();
         playerSprite = GetComponent<SpriteRenderer>();
         runParticles = new CharacterRunParticles(transform, playerSprite, runParticlePrefab, runParticleFeet);
+        footsteps = new CharacterFootsteps(transform, runParticleFeet, footstepSounds);
+        attackAudio = new NearbyAudio(transform, gameplaySounds != null ? gameplaySounds.Output : null);
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
         frogCarry = GetComponent<PlayerFrogCarry>();
@@ -154,6 +167,10 @@ public class Movement : MonoBehaviour
             attackRemaining = attackDuration;
             nextAttackTime = Time.time + Mathf.Max(attackDuration, attackCooldown);
             attackHitApplied = false;
+            attackSucceeded = false;
+            attackAnimationLastFrameReached = false;
+            attackHitSoundPlayed = false;
+            attackAudio.Play(gameplaySounds?.AttackWhoosh, 0.05f, Random.Range(0.8f, 1.3f));
             UpdateAnimator();
             if (animator.runtimeAnimatorController != null && animator.HasState(0, AttackState))
             {
@@ -199,8 +216,32 @@ public class Movement : MonoBehaviour
     private void ApplyTakedown()
     {
         var nearest = FindTakedownTarget();
-        if (nearest != null)
-            nearest.Incapacitate();
+        if (nearest == null || !nearest.isActiveAndEnabled ||
+            nearest.CurrentState == StealthEnemyAI.State.Incapacitated)
+            return;
+
+        nearest.Incapacitate();
+        attackSucceeded = nearest.isActiveAndEnabled &&
+            nearest.CurrentState == StealthEnemyAI.State.Incapacitated;
+        TryPlayAttackHitSound();
+    }
+
+    private void OnAttackAnimationLastFrame()
+    {
+        if (!isActiveAndEnabled || attackRemaining <= 0f)
+            return;
+
+        attackAnimationLastFrameReached = true;
+        TryPlayAttackHitSound();
+    }
+
+    private void TryPlayAttackHitSound()
+    {
+        if (!attackSucceeded || !attackAnimationLastFrameReached || attackHitSoundPlayed)
+            return;
+
+        attackHitSoundPlayed = true;
+        attackAudio.Play(gameplaySounds?.AttackHit, 0.1f);
     }
 
     /// <summary>The same eligible target used by attacks and their button prompt.</summary>
@@ -289,6 +330,17 @@ public class Movement : MonoBehaviour
         runParticles?.Update(IsSprinting && !IsHitReacting);
         if (hitShakeTween != null)
             SyncShakeSprite();
+    }
+
+    private void OnFootstep(AnimationEvent step)
+    {
+        if (!isActiveAndEnabled || IsHitReacting || IsAttacking || MoveInput == Vector2.zero ||
+            body.linearVelocity.sqrMagnitude <= 0.0001f || !footsteps.ShouldPlay(step))
+            return;
+
+        footsteps.Play(IsSprinting ? 0.65f : 0.45f);
+        if (IsSprinting)
+            StealthEnemyAI.NotifyNearbySound(gameObject.scene, footsteps.Position);
     }
 
     private void SyncShakeSprite()

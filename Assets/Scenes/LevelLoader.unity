@@ -630,6 +630,9 @@ MonoBehaviour:
   moneyText: {fileID: 776778579}
   timeBonusText: {fileID: 2000000002}
   timeBonusGroup: {fileID: 2000000005}
+  sellSound: {fileID: 8300000, guid: a5559f11e6c25464a823645e3988b849, type: 3}
+  sellOutput: {fileID: 24300003, guid: fbf960d70c414f089899d791624f6829, type: 2}
+  sellVolume: 0.12
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -1670,7 +1673,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInputManager
   m_NotificationBehavior: 3
-  m_MaxPlayerCount: 2
+  m_MaxPlayerCount: 4
   m_AllowJoining: 1
   m_JoinBehavior: 1
   m_PlayerJoinedEvent:
@@ -1751,6 +1754,7 @@ GameObject:
   - component: {fileID: 1065316329}
   - component: {fileID: 1065316331}
   - component: {fileID: 1065316330}
+  - component: {fileID: 7900000190}
   m_Layer: 0
   m_Name: Ground
   m_TagString: Untagged
@@ -2163,6 +2167,7 @@ MonoBehaviour:
   initialRunDuration: 300
   secondsPerFrog: 5
   tackleTimePenalty: 10
+  musicSettings: {fileID: 11400000, guid: 5b539f0acd224a2a8391b786fca46e8b, type: 2}
   forestMaterial: {fileID: 2100000, guid: f3dd08d3a88ac6f44bba7a23fc4e930b, type: 2}
   darkForestMaterial: {fileID: 2100000, guid: acb7c564ddb62bd45b3e6973ac606485, type: 2}
 --- !u!4 &1530591451
@@ -3115,6 +3120,20 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 370227065, guid: ff44c89f5c36425598cd52efba39e950, type: 3}
   m_PrefabInstance: {fileID: 7900000300}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7900000190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1065316328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be2fd057792446bd9aeecea74780caa9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  bridges: {fileID: 7900000103}
+  path: {fileID: 11400000, guid: a38fe15a9e771714493d6c70d183e09d, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

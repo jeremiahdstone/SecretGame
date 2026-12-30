@@ -23,7 +23,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
     [SerializeField, Min(0)] private int iconSpacing = 1;
 
     private LevelCameraRig cameras;
-    private readonly View[] views = { new View(), new View() };
+    private readonly View[] views = { new View(), new View(), new View(), new View() };
     private readonly List<Target> targets = new List<Target>();
     private readonly HashSet<FrogWanderArea> occupiedAreas = new HashSet<FrogWanderArea>();
 
@@ -34,11 +34,13 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         internal Vector3 Position;
         internal Bounds Bounds;
         internal Sprite OutfitIcon;
+        internal Material OutfitIconMaterial;
     }
 
     private struct Indicator
     {
         internal Sprite Sprite;
+        internal Material Material;
         internal Vector2 Position;
         internal int Edge;
         internal int TargetId;
@@ -152,9 +154,13 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         if (renderer == null) renderer = source.GetComponentInChildren<SpriteRenderer>();
         var bounds = renderer != null && renderer.sprite != null
             ? renderer.bounds : new Bounds(source.transform.position, Vector3.zero);
-        Sprite outfitIcon = kind == WaypointKind.OtherPlayer && source.TryGetComponent<PlayerCharacter>(out var character)
-            ? character.MapIcon : null;
-        targets.Add(new Target { Source = source, Kind = kind, Position = bounds.center, Bounds = bounds, OutfitIcon = outfitIcon });
+        var character = kind == WaypointKind.OtherPlayer ? source.GetComponent<PlayerCharacter>() : null;
+        var outfitIcon = character != null ? character.MapIcon : null;
+        targets.Add(new Target
+        {
+            Source = source, Kind = kind, Position = bounds.center, Bounds = bounds,
+            OutfitIcon = outfitIcon, OutfitIconMaterial = outfitIcon != null ? character.MapIconMaterial : null
+        });
     }
 
     private void DrawView(View view, Camera camera, PlayerInput owner, float canvasScale, float pixelScale, Vector2 iconSize)
@@ -188,7 +194,8 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
             float distance = Vector2.Distance(owner.transform.position, target.Source.transform.position);
             view.Indicators.Add(new Indicator
             {
-                Sprite = sprite, Position = point, Edge = edge, TargetId = target.Source.GetInstanceID(),
+                Sprite = sprite, Material = target.OutfitIconMaterial, Position = point, Edge = edge,
+                TargetId = target.Source.GetInstanceID(),
                 Scale = ScaleForDistance(distance)
             });
         }
@@ -211,6 +218,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
             var graphic = view.Images[i];
             graphic.gameObject.SetActive(true);
             graphic.sprite = indicator.Sprite;
+            graphic.material = indicator.Material;
             graphic.rectTransform.sizeDelta = indicator.Sprite.rect.size * (pixelScale * indicator.Scale / canvasScale);
             Vector2 screenPoint = new Vector2(Mathf.Round(indicator.Position.x), Mathf.Round(indicator.Position.y));
             graphic.rectTransform.anchoredPosition = (screenPoint - viewport.center) / canvasScale;

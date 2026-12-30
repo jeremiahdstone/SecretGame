@@ -51,6 +51,7 @@ public class HubTransitionTests
             var loadHub = SceneManager.LoadSceneAsync("Hub");
             while (!loadHub.isDone)
                 yield return null;
+            yield return null;
             Assert.That(GameSession.instance, Is.Not.Null);
             Assert.That(GameSession.instance.CurrentRun, Is.Null);
             var hubSession = GameSession.instance;
@@ -76,6 +77,28 @@ public class HubTransitionTests
             Assert.That(AssetDatabase.GetAssetPath(jeremiahOutfit), Does.Contain("Assets/Player/Jeremiah/"));
             var ninaSprite = first.GetComponent<SpriteRenderer>().sprite;
             var jeremiahSprite = second.GetComponent<SpriteRenderer>().sprite;
+            var ninaPalette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Player/Nina/NinaPalette.mat");
+            var jeremiahPalette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Player/Jeremiah/JeremiahPalette.mat");
+            Assert.That(ninaPalette.shader.name, Is.EqualTo("SecretGame/2D/Sprite Color Replacer"));
+            Assert.That(jeremiahPalette.shader, Is.SameAs(ninaPalette.shader));
+            Assert.That(first.GetComponent<SpriteRenderer>().sharedMaterial, Is.SameAs(ninaPalette));
+            Assert.That(second.GetComponent<SpriteRenderer>().sharedMaterial, Is.SameAs(jeremiahPalette));
+            var picker = Object.FindFirstObjectByType<CharacterPicker>();
+            Assert.That(picker, Is.Not.Null);
+            var choices = picker.GetComponentsInChildren<Button>(true);
+            foreach (var (name, palette) in new[] { ("Nina", ninaPalette), ("Jeremiah", jeremiahPalette) })
+            {
+                var preview = choices.Single(choice => choice.name == name).image.material;
+                Assert.That(preview.shader.name, Is.EqualTo("SecretGame/UI/Sprite Color Replacer"));
+                Assert.That(preview.IsKeywordEnabled("_MATCH_BAKED_COLORS"),
+                    Is.EqualTo(palette.IsKeywordEnabled("_MATCH_BAKED_COLORS")));
+                foreach (var color in new[] { "Red", "Green", "Blue", "Yellow", "Purple" })
+                {
+                    Assert.That(preview.GetColor("_" + color + "Replacement"),
+                        Is.EqualTo(palette.GetColor("_" + color + "Replacement")));
+                    Assert.That(preview.GetColor("_Baked" + color), Is.EqualTo(palette.GetColor("_Baked" + color)));
+                }
+            }
             Assert.That(ninaSprite.pivot, Is.EqualTo(new Vector2(8f, 2f)));
             Assert.That(jeremiahSprite.pivot, Is.EqualTo(new Vector2(8f, 2f)));
             float ninaAnchorY = first.transform.Find("anchorPoint").localPosition.y;
@@ -129,7 +152,7 @@ public class HubTransitionTests
             menu.Adjust(GameMenuOption.TacklePenalty, 1);
             menu.Adjust(GameMenuOption.TacklePenalty, 1);
             var start = menu.GetComponentsInChildren<Button>(true).Single(button => button.name == "Start Game");
-            EventSystem.current.SetSelectedGameObject(start.gameObject);
+            Assert.That(EventSystem.current.currentSelectedGameObject, Is.SameAs(start.gameObject));
             var submit = first.actions.FindAction("UI/Submit").controls.OfType<ButtonControl>()
                 .First(control => control.device == keyboard);
             SendButton(keyboard, submit, 1f);
@@ -189,6 +212,10 @@ public class HubTransitionTests
                 Is.EqualTo(ninaOutfit));
             Assert.That(PlayerInput.GetPlayerByIndex(secondIndex).GetComponent<Animator>().runtimeAnimatorController,
                 Is.EqualTo(jeremiahOutfit));
+            Assert.That(PlayerInput.GetPlayerByIndex(firstIndex).GetComponent<SpriteRenderer>().sharedMaterial,
+                Is.SameAs(ninaPalette));
+            Assert.That(PlayerInput.GetPlayerByIndex(secondIndex).GetComponent<SpriteRenderer>().sharedMaterial,
+                Is.SameAs(jeremiahPalette));
         }
         finally
         {
@@ -196,6 +223,115 @@ public class HubTransitionTests
             InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(secondPad);
         }
+    }
+
+    [UnityTest]
+    public IEnumerator CustomizeMenuUsesOwnerActionsAndSavesTheEquippedLook()
+    {
+        string[] keys = { "characters.nina.outfit", "characters.nina.outfit.hairPreset", "characters.nina.outfit.skinPreset",
+            "outfits.unlocked.nina-greg", "outfits.unlocked.nina-concert", "outfits.unlocked.nina-hogwarts",
+            "outfits.unlocked.nina-piggy" };
+        var saved = keys.Select(key => (Exists: PlayerPrefs.HasKey(key), Outfit: PlayerPrefs.GetString(key),
+            Color: PlayerPrefs.GetInt(key))).ToArray();
+        var pad = InputSystem.AddDevice<Gamepad>();
+        var secondPad = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            foreach (var key in keys) PlayerPrefs.DeleteKey(key);
+            yield return SceneManager.LoadSceneAsync("Hub");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<CustomizeMenu>();
+            Assert.That(menu, Is.Not.Null);
+            var backButton = menu.GetComponentsInChildren<Button>(true).Single(button => button.name == "Back");
+            Assert.That(backButton.gameObject.activeSelf, Is.False);
+            var player = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pad);
+            PlayerInputManager.instance.JoinPlayer(pairWithDevice: secondPad);
+            var character = player.GetComponent<PlayerCharacter>();
+            var settings = new SerializedObject(menu);
+            var wardrobe = (Collider2D)settings.FindProperty("wardrobe").objectReferenceValue;
+            Assert.That(wardrobe.name, Is.EqualTo("Wardrobe"));
+            var preview = (Image)settings.FindProperty("preview").objectReferenceValue;
+            var group = ((UITween)settings.FindProperty("panel").objectReferenceValue).GetComponent<CanvasGroup>();
+            var bounds = wardrobe.bounds;
+            var position = new Vector2(bounds.center.x, bounds.min.y - 0.25f);
+            player.GetComponent<Rigidbody2D>().position = position;
+            player.transform.position = position;
+            Physics2D.SyncTransforms();
+            yield return null;
+
+            yield return PressCustomizationAction(player, pad, "Player/Interact");
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (!group.interactable && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(group.interactable, Is.True);
+            yield return null;
+            Assert.That(player.currentActionMap.name, Is.EqualTo("UI"));
+            var viewport = Camera.main.pixelRect;
+            Assert.That(viewport.width, Is.LessThan(Screen.width));
+            var corners = new Vector3[4];
+            ((RectTransform)group.transform).GetWorldCorners(corners);
+            foreach (var corner in corners)
+            {
+                var pixel = RectTransformUtility.WorldToScreenPoint(null, corner);
+                Assert.That(pixel.x, Is.InRange(viewport.xMin, viewport.xMax));
+                Assert.That(pixel.y, Is.InRange(viewport.yMin, viewport.yMax));
+            }
+            var views = new System.Collections.Generic.HashSet<Sprite> { preview.sprite };
+            for (int i = 0; i < 3; i++)
+            {
+                yield return PressCustomizationAction(player, pad, "UI/CustomizeRotateRight");
+                views.Add(preview.sprite);
+            }
+            Assert.That(views.Count, Is.EqualTo(4));
+
+            Assert.That(menu.GetComponentsInChildren<Button>().Count(button => button.name.StartsWith("Item ")), Is.EqualTo(1));
+            Assert.That(character.UnlockOutfit("nina-greg"), Is.True);
+            menu.GetComponentsInChildren<Button>().Single(button => button.name == "Outfits").onClick.Invoke();
+            menu.GetComponentsInChildren<Button>().Single(button => button.name == "Item 2").onClick.Invoke();
+            Assert.That(character.Data.equippedOutfitId, Is.EqualTo("nina-greg"));
+            Assert.That(AssetDatabase.GetAssetPath(preview.sprite), Is.EqualTo("Assets/Player/Nina/Nina-Greg.png"));
+            Assert.That(AssetDatabase.GetAssetPath(player.GetComponent<Animator>().runtimeAnimatorController),
+                Does.Contain("Nina-Greg Outfit.overrideController"));
+            yield return PressCustomizationAction(player, pad, "UI/CustomizeNextTab");
+            menu.GetComponentsInChildren<Button>().Single(button => button.name == "Item 3").onClick.Invoke();
+            menu.GetComponentsInChildren<Button>().Single(button => button.name == "Skin").onClick.Invoke();
+            menu.GetComponentsInChildren<Button>().Single(button => button.name == "Item 4").onClick.Invoke();
+            var palette = player.GetComponent<SpriteRenderer>().sharedMaterial;
+            Assert.That((Color32)palette.GetColor("_GreenReplacement"), Is.EqualTo(new Color32(205, 104, 61, 255)));
+            Assert.That((Color32)palette.GetColor("_YellowReplacement"), Is.EqualTo(new Color32(204, 130, 80, 255)));
+            Assert.That((Color32)preview.material.GetColor("_GreenReplacement"), Is.EqualTo((Color32)palette.GetColor("_GreenReplacement")));
+            var reopened = CharacterData.Load(CharacterId.Nina);
+            Assert.That(reopened.equippedOutfitId, Is.EqualTo(character.Data.equippedOutfitId));
+            Assert.That(reopened.hairColor, Is.EqualTo(character.Data.hairColor));
+            Assert.That(reopened.skinColor, Is.EqualTo(character.Data.skinColor));
+
+            yield return PressCustomizationAction(player, pad, "UI/CustomizePreviousTab");
+            Assert.That(menu.GetComponentsInChildren<Button>().Count(button => button.name.StartsWith("Item ")), Is.EqualTo(16));
+            yield return PressCustomizationAction(player, pad, "UI/Cancel");
+            Assert.That(player.currentActionMap.name, Is.EqualTo("Player"));
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(secondPad);
+            InputSystem.RemoveDevice(pad);
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (!saved[i].Exists) PlayerPrefs.DeleteKey(keys[i]);
+                else if (i == 0) PlayerPrefs.SetString(keys[i], saved[i].Outfit);
+                else PlayerPrefs.SetInt(keys[i], saved[i].Color);
+            }
+            PlayerPrefs.Save();
+        }
+    }
+
+    private static IEnumerator PressCustomizationAction(PlayerInput player, InputDevice device, string action)
+    {
+        var button = player.actions.FindAction(action, true).controls.OfType<ButtonControl>()
+            .First(control => control.device == device);
+        SendButton(device, button, 1f);
+        yield return null;
+        yield return null;
+        SendButton(device, button, 0f);
+        yield return null;
     }
 
     [UnityTest]
@@ -791,6 +927,15 @@ public class HubTransitionTests
             run.remainingTime = 0.01f;
 
             float deadline = Time.realtimeSinceStartup + 8f;
+            var hud = Object.FindFirstObjectByType<RunUIManager>();
+            Assert.That(hud, Is.Not.Null);
+            while (!FadeHandler.IsTransitioning && Time.realtimeSinceStartup < deadline &&
+                !hud.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "TIMES UP!"))
+                yield return null;
+            Assert.That(FadeHandler.IsTransitioning, Is.False);
+            Assert.That(hud.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "TIMES UP!"), Is.True);
+            Assert.That(hud.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "0:00"), Is.True);
+
             while ((SceneManager.GetActiveScene().name != "Hub" || FadeHandler.IsTransitioning) &&
                 Time.realtimeSinceStartup < deadline)
                 yield return null;
@@ -896,6 +1041,36 @@ public class PathFenceShapeTests
                     Assert.That(habitats.Any(h => h.rarity == FrogRarity.Legendary), Is.EqualTo(expected),
                         $"{preset}, {size}, seed {seed}");
                 }
+    }
+
+    [Test]
+    public void ProceduralMailboxesAndManholesKeepTheirDistance()
+    {
+        var planner = typeof(ProceduralLevel).Assembly.GetType("RiverLevelPlan");
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        foreach (LevelSize size in System.Enum.GetValues(typeof(LevelSize)))
+            foreach (LevelPreset preset in System.Enum.GetValues(typeof(LevelPreset)))
+                foreach (int count in new[] { 2, 4 })
+                    for (int seed = 0; seed < 8; seed++)
+                    {
+                        var settings = new RiverSettings { mailboxes = count, manholes = count };
+                        var plan = System.Activator.CreateInstance(planner, flags, null,
+                            new object[] { settings, seed, size, preset }, null);
+                        int minimum = count == 4 ? 12 : size switch { LevelSize.Small => 18, LevelSize.Large => 23, _ => 21 };
+                        foreach (string kind in new[] { "Mailboxes", "Manholes" })
+                        {
+                            var points = (System.Collections.Generic.List<(int x, int y)>)planner.GetField(kind, flags).GetValue(plan);
+                            string scenario = $"{kind}, {size} {preset}, seed {seed}, requested {count}";
+                            Assert.That(points.Count, Is.EqualTo(count), scenario);
+                            for (int i = 0; i < points.Count; i++)
+                                for (int j = 0; j < i; j++)
+                                {
+                                    int dx = points[i].x - points[j].x;
+                                    int dy = points[i].y - points[j].y;
+                                    Assert.That(dx * dx + dy * dy, Is.GreaterThanOrEqualTo(minimum * minimum), scenario);
+                                }
+                        }
+                    }
     }
 
     [Test]

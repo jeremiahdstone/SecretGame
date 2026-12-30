@@ -3,6 +3,17 @@ using UnityEngine;
 
 public partial class StealthEnemyAI
 {
+    [Header("Footsteps")]
+    [SerializeField] private FootstepSounds footstepSounds;
+    private CharacterFootsteps footsteps;
+
+    [Header("Reaction and tackle sounds")]
+    [SerializeField] private GameplaySounds gameplaySounds;
+    private NearbyAudio reactionAudio;
+    private AudioSource suspicionSource;
+    private SuspicionPlayback suspicionPlayback;
+    private float suspicionGainRate;
+
     [Header("Detection bar")]
     [SerializeField] private bool showDetectionBar = true;
     [SerializeField] private Vector3 detectionBarOffset = new Vector3(0f, 1.1f, -0.1f);
@@ -26,6 +37,7 @@ public partial class StealthEnemyAI
     {
         runParticles?.Update(IsRunning);
         UpdateDetectionBar();
+        UpdateSuspicionAudio();
         if (activeReaction != null)
             PositionReaction();
         if (impactTween != null && bodySprite != null)
@@ -36,6 +48,100 @@ public partial class StealthEnemyAI
             impactSprite.flipY = bodySprite.flipY;
             impactSprite.enabled = bodySprite.enabled;
         }
+    }
+
+    private void OnFootstep(AnimationEvent step)
+    {
+        if (!isActiveAndEnabled || IsDiving || CurrentState == State.Incapacitated ||
+            body.linearVelocity.sqrMagnitude <= 0.0001f || !footsteps.ShouldPlay(step))
+            return;
+
+        footsteps.PlayNearby(0.45f, footsteps.Position);
+    }
+
+    private void ShowPlayerDetected()
+    {
+        suspicionGainRate = 0f;
+        ShowReaction(shockedReaction);
+        reactionAudio.PlayNearby(gameplaySounds?.Detected, 0.2f, body.position);
+    }
+
+    private void UpdateSuspicionAudio()
+    {
+        const float volume = 0.025f;
+        const float fadeInTime = 0.1f;
+        const float fadeOutTime = 0.1f;
+        float targetVolume = 0f;
+        if (suspicionGainRate > 0f && Suspicion < 1f && !IsPursuing &&
+            CurrentState != State.Incapacitated && NearbyAudio.CanPlay && gameplaySounds?.SuspicionBuildup != null)
+        {
+            // This cue warns a player already in the guard's sight, including at the edge of vision.
+            targetVolume = volume * Mathf.Lerp(0.65f, 1f, reactionAudio.GainAt(body.position));
+            if (targetVolume > 0f)
+            {
+                if (suspicionSource == null)
+                    suspicionSource = CreateSuspicionSource();
+                bool starting = !suspicionSource.isPlaying;
+                if (starting && suspicionPlayback == null)
+                    PrepareSuspicionFilter();
+                float speed = Mathf.Clamp(suspicionGainRate * farDetectionTime, 1f, 3f);
+                float pitch = Mathf.Lerp(1.2f, 2f, Suspicion);
+                if (suspicionPlayback != null)
+                    suspicionPlayback.SetMotion(speed, pitch);
+                else
+                    suspicionSource.pitch = pitch;
+                if (starting)
+                {
+                    suspicionPlayback?.Restart();
+                    suspicionSource.Play();
+                }
+            }
+        }
+        if (suspicionSource == null)
+            return;
+
+        float fadeTime = targetVolume > 0f ? fadeInTime : fadeOutTime;
+        suspicionSource.volume = Mathf.MoveTowards(suspicionSource.volume, targetVolume, volume * Time.unscaledDeltaTime / fadeTime);
+        if (suspicionSource.volume <= 0f && targetVolume <= 0f)
+            suspicionSource.Stop();
+    }
+
+    private AudioSource CreateSuspicionSource()
+    {
+        var clip = gameplaySounds.SuspicionBuildup;
+        var emitter = new GameObject("Suspicion Audio");
+        emitter.transform.SetParent(transform, false);
+        var source = emitter.AddComponent<AudioSource>();
+        source.clip = clip;
+        source.outputAudioMixerGroup = gameplaySounds.Output;
+        source.playOnAwake = false;
+        source.loop = true;
+        source.volume = 0f;
+        return source;
+    }
+
+    private void PrepareSuspicionFilter()
+    {
+#if !UNITY_WEBGL || UNITY_EDITOR
+        var samples = gameplaySounds.SuspicionSamples;
+        var clip = suspicionSource.clip;
+        int outputFrequency = AudioSettings.outputSampleRate;
+        if (samples != null && clip.channels > 0 && samples.Length >= clip.channels && clip.frequency > 0 && outputFrequency > 0)
+        {
+            suspicionPlayback = new SuspicionPlayback(samples, clip.channels, clip.frequency, outputFrequency);
+            suspicionSource.pitch = 1f;
+            suspicionSource.gameObject.AddComponent<SuspicionAudioFilter>().Playback = suspicionPlayback;
+        }
+#endif
+    }
+
+    private void StopSuspicionAudio()
+    {
+        suspicionGainRate = 0f;
+        if (suspicionSource == null)
+            return;
+        suspicionSource.Stop();
+        suspicionSource.volume = 0f;
     }
 
     private void PlayImpactSquash()

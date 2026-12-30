@@ -3,12 +3,14 @@ using Pathfinding;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
+using UnityEngine.SceneManagement;
 
 public partial class StealthEnemyAI
 {
     public enum FrogRetrievalPhase { None, Shocked, Pursuing, Carrying, ReturningToPickup, CheckingPickup }
 
     [Header("Sound investigation")]
+    [SerializeField, Min(0f)] private float soundHearingRadius = 3f;
     [SerializeField, Min(0.1f)] private float soundLookDuration = 2f;
 
     [Header("Reaction animations")]
@@ -123,7 +125,21 @@ public partial class StealthEnemyAI
     private float FrogPickupSpeed => CurrentState == State.AggroRetrievingFrog ? aggroFrogPickupSpeed : frogChaseSpeed;
     private float FrogReturnSpeed => CurrentState == State.AggroRetrievingFrog ? aggroFrogReturnSpeed : frogCarrySpeed;
 
-    /// <summary>The future sound system calls this after deciding that a sound is audible.</summary>
+    internal static bool NotifyNearbySound(Scene scene, Vector2 position)
+    {
+        bool heard = false;
+        foreach (var enemy in ActiveEnemies)
+        {
+            if (enemy == null || enemy.gameObject.scene != scene || enemy.soundHearingRadius <= 0f)
+                continue;
+            float radius = enemy.soundHearingRadius;
+            if (((Vector2)enemy.transform.position - position).sqrMagnitude <= radius * radius)
+                heard |= enemy.HearSound(position);
+        }
+        return heard;
+    }
+
+    /// <summary>Starts investigating a sound that has already been deemed audible.</summary>
     public bool HearSound(Vector2 position)
     {
         if (!isActiveAndEnabled || !Finite(position.x) || !Finite(position.y))
@@ -135,7 +151,9 @@ public partial class StealthEnemyAI
             return false;
         ReleaseRescueTask();
         ReleaseFrogTask();
-        ClearRoute();
+        // Keep following the current route while consecutive footsteps update the destination.
+        if (CurrentState != State.InvestigatingSound)
+            ClearRoute();
         CurrentState = State.InvestigatingSound;
         soundPosition = position;
         soundReached = false;
@@ -471,7 +489,7 @@ public partial class StealthEnemyAI
         {
             pursuitElapsed = 0f;
             nextChaseAlertTime = 0f;
-            ShowReaction(shockedReaction);
+            ShowPlayerDetected();
         }
     }
 
@@ -856,6 +874,8 @@ public partial class StealthEnemyAI
         reactionGraph.Play();
         reactionGraph.Evaluate(0f);
         reactionRenderer.flipX = facing.x < 0f;
+        if (clip == questionReaction)
+            reactionAudio.PlayNearby(gameplaySounds?.Curious, 0.16f, body.position);
     }
 
     private void UpdateReaction(float deltaTime)

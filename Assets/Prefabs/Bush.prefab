@@ -216,3 +216,4 @@ MonoBehaviour:
   exitDistance: 1.1
   hopDuration: 0.36
   hopHeight: 0.5
+  gameplaySounds: {fileID: 11400000, guid: fda449219db64bc79450bf679a1aff84, type: 2}

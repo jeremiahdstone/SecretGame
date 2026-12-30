@@ -92,6 +92,7 @@ public class ButtonTween : MonoBehaviour,
             return;
 
         pressingPointer = eventData.pointerId;
+        UIAudio.PlayBigPress(0.9f, 1.1f);
         AnimateScale(PressedScale, pressDuration, pressEase);
         Jolt();
     }
@@ -111,6 +112,8 @@ public class ButtonTween : MonoBehaviour,
     public void OnSelect(BaseEventData eventData)
     {
         isSelected = true;
+        if (CanAnimate && eventData is AxisEventData)
+            UIAudio.PlayPress();
         AnimateSelection();
     }
 
@@ -120,13 +123,19 @@ public class ButtonTween : MonoBehaviour,
         UpdateRestScale();
     }
 
-    public void OnSubmit(BaseEventData eventData) => PlayPressFeedback();
+    public void OnSubmit(BaseEventData eventData) => PlayPressFeedback(submit: true);
 
     // Value rows call this when controller navigation changes a setting.
-    public void PlayPressFeedback()
+    public void PlayPressFeedback() => PlayPressFeedback(submit: false);
+
+    private void PlayPressFeedback(bool submit)
     {
         if (!CanAnimate || pressingPointer.HasValue) return;
 
+        if (submit)
+            UIAudio.PlayBigPress(0.9f, 1.1f);
+        else
+            UIAudio.PlayPress();
         scaleTween?.Kill();
         scaleTween = DOTween.Sequence()
             .Append(rectTransform.DOScale(PressedScale, pressDuration).SetEase(pressEase))

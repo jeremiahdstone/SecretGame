@@ -17,6 +17,7 @@ public sealed class ManholeExit : MonoBehaviour
     private static readonly int JumpState = Animator.StringToHash("Base Layer.Jump");
     private static readonly int IdleState = Animator.StringToHash("Base Layer.Idle");
     private static ManholeExit exiting;
+    internal static bool IsExtracting => exiting != null;
     private Tween interactionFeedback;
     private Sequence escape;
     private Vector3 restScale;
@@ -87,6 +88,7 @@ public sealed class ManholeExit : MonoBehaviour
 
     private void PlayInteractionFeedback()
     {
+        UIAudio.PlayBigPress();
         interactionFeedback?.Kill();
         transform.localScale = restScale;
         // The extraction menu pauses gameplay as soon as it opens.
@@ -129,6 +131,7 @@ public sealed class ManholeExit : MonoBehaviour
             }).SetEase(Ease.Linear))
             .AppendCallback(() =>
             {
+                UIAudio.PlayManholeExit();
                 if (playerSprite != null) playerSprite.forceRenderingOff = true;
                 if (playerShadow != null) playerShadow.enabled = false;
             })

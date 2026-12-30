@@ -18,6 +18,40 @@ public sealed class PixelTextOutline : MonoBehaviour
 
     private TextMeshProUGUI text;
     private bool refreshPending;
+    [SerializeField] private bool useScreenPixelGrid;
+    [SerializeField, Tooltip("Measure thickness in bitmap texels when using the screen pixel grid.")]
+    private bool outlineInGlyphPixels;
+    private Matrix4x4 lastTextTransform;
+    private Vector2 glyphStretch = Vector2.one;
+
+    internal void UseScreenPixelGrid(PixelTextOutline reference = null)
+    {
+        if (reference != null)
+        {
+            thickness = reference.thickness;
+            outlineColor = reference.outlineColor;
+            worldPixelsPerUnit = reference.worldPixelsPerUnit;
+            overlayReferenceOrthographicSize = reference.overlayReferenceOrthographicSize;
+        }
+        useScreenPixelGrid = true;
+        snapToPixelGrid = true;
+        preserveTransformScale = false;
+        RefreshText();
+    }
+
+    internal void UseLocalPixelGrid()
+    {
+        thickness = 0;
+        worldPixelsPerUnit = 0;
+        UseScreenPixelGrid();
+    }
+
+    internal void SetGlyphStretch(Vector2 stretch)
+    {
+        if (glyphStretch == stretch) return;
+        glyphStretch = stretch;
+        RefreshText();
+    }
 
     private void OnEnable()
     {
@@ -50,17 +84,27 @@ public sealed class PixelTextOutline : MonoBehaviour
         text.SetVerticesDirty();
     }
 
+    private void LateUpdate()
+    {
+        if (!outlineInGlyphPixels || !useScreenPixelGrid || text == null) return;
+        Matrix4x4 current = text.rectTransform.localToWorldMatrix;
+        if (current == lastTextTransform) return;
+        lastTextTransform = current;
+        RefreshText();
+    }
+
     internal float VerticalPixelStep()
     {
         var canvas = text != null ? text.canvas : null;
         if (canvas == null) return 1f;
         var root = canvas.rootCanvas;
         var camera = GetCanvasCamera(root);
-        return TryGetArtGrid(root, camera, out float step, out _)
-            ? text.rectTransform.parent.InverseTransformVector(camera != null
-                ? camera.transform.up / worldPixelsPerUnit
-                : Vector3.up * step).magnitude
-            : 1f;
+        if (!TryGetArtGrid(root, camera, out float step, out _)) return 1f;
+        if (useScreenPixelGrid && root.renderMode == RenderMode.ScreenSpaceOverlay)
+            step = Mathf.Max(1f, Mathf.Round(step));
+        return text.rectTransform.parent.InverseTransformVector(camera != null
+            ? camera.transform.up / worldPixelsPerUnit
+            : Vector3.up * step).magnitude;
     }
 
     private static Camera GetCanvasCamera(Canvas canvas)
@@ -99,35 +143,53 @@ public sealed class PixelTextOutline : MonoBehaviour
         var rect = text.rectTransform;
         var gridRect = preserveTransformScale && rect.parent is RectTransform parent ? parent : rect;
         Vector3 gridOffset = gridRect == rect ? Vector3.zero : rect.localPosition;
-        float glyphScale = 1f;
+        Vector3 glyphScale = Vector3.one;
         float gridSize = 1f;
         float screenThickness = thickness;
         Vector2 gridOrigin = Vector2.zero;
         bool usesArtGrid = false;
-        if (text.font != null && text.fontSize > 0f &&
-            TryGetArtGrid(canvas, camera, out float step, out gridOrigin))
+        float bitmapScale = text.font != null && text.fontSize > 0f ? text.fontSize / text.font.faceInfo.pointSize : 1f;
+        if (text.font != null && text.fontSize > 0f && TryGetArtGrid(canvas, camera, out float step, out gridOrigin))
         {
             usesArtGrid = true;
-            float bitmapScale = text.fontSize / text.font.faceInfo.pointSize;
             var worldPixel = camera != null ? camera.transform.right / worldPixelsPerUnit : Vector3.right * step;
-            glyphScale = gridRect.InverseTransformVector(worldPixel).magnitude / bitmapScale;
+            float scale = gridRect.InverseTransformVector(worldPixel).magnitude / bitmapScale;
+            glyphScale = new Vector3(scale, scale, 1f);
             gridSize = step;
             screenThickness = thickness * gridSize / bitmapScale;
             if (snapToPixelGrid && thickness > 0)
                 screenThickness = Mathf.Max(1f, Mathf.Round(thickness / bitmapScale)) * gridSize;
         }
 
-        if (snapToPixelGrid || !Mathf.Approximately(glyphScale, 1f))
-            AdjustGlyphPixels(info, gridRect, gridOffset, camera, glyphScale, snapToPixelGrid, gridOrigin, gridSize);
+        bool usesScreenGrid = useScreenPixelGrid && canvas.renderMode == RenderMode.ScreenSpaceOverlay;
+        if (usesScreenGrid)
+        {
+            float pixelsPerUnit = gridRect.TransformVector(Vector3.right).magnitude;
+            float baseSize = Mathf.Max(1f, Mathf.Round(usesArtGrid ? gridSize : bitmapScale * pixelsPerUnit));
+            // Animate integer texel dimensions while keeping the outline radius fixed.
+            float width = Mathf.Max(1f, Mathf.Round(baseSize * glyphStretch.x));
+            float height = Mathf.Max(1f, Mathf.Round(baseSize * glyphStretch.y));
+            glyphScale = new Vector3(gridRect.InverseTransformVector(Vector3.right * width).magnitude / bitmapScale,
+                gridRect.InverseTransformVector(Vector3.up * height).magnitude / bitmapScale, 1f);
+            if (outlineInGlyphPixels)
+                screenThickness = thickness * baseSize;
+            else
+                screenThickness = Mathf.Max(1f, Mathf.Round(usesArtGrid ? screenThickness : thickness * pixelsPerUnit));
+            gridOrigin = Vector2.zero;
+            gridSize = 1f;
+        }
+
+        if (snapToPixelGrid || glyphScale != Vector3.one)
+            AdjustGlyphPixels(info, gridRect, gridOffset, camera, glyphScale, snapToPixelGrid, gridOrigin, gridSize,
+                usesScreenGrid);
 
         if (thickness <= 0 || outlineColor.a == 0)
             return;
 
-        // UI outlines share the lettering's local coordinates so squash/stretch moves
-        // the border and fill together, even when a value change rebuilds the text mid-tween.
+        // Build the outline in the same local coordinates as the glyphs.
         Vector3 right = Vector3.right * thickness;
         Vector3 up = Vector3.up * thickness;
-        if (usesArtGrid)
+        if (usesArtGrid || usesScreenGrid)
         {
             Vector2 screen = RectTransformUtility.WorldToScreenPoint(camera, gridRect.position);
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(gridRect, screen + Vector2.right * screenThickness, camera, out var localRight) ||
@@ -169,7 +231,14 @@ public sealed class PixelTextOutline : MonoBehaviour
             for (int x = -steps; x <= steps; x++)
             {
                 if (x == 0 && y == 0) continue;
-                Vector3 offset = right * ((float)x / steps) + up * ((float)y / steps);
+                float horizontal = (float)x / steps;
+                float vertical = (float)y / steps;
+                if (usesScreenGrid)
+                {
+                    horizontal = Mathf.Round(horizontal * screenThickness) / screenThickness;
+                    vertical = Mathf.Round(vertical * screenThickness) / screenThickness;
+                }
+                Vector3 offset = right * horizontal + up * vertical;
                 for (int vertex = 0; vertex < count; vertex++)
                 {
                     int source = fillStart + vertex;
@@ -192,7 +261,7 @@ public sealed class PixelTextOutline : MonoBehaviour
     }
 
     private static void AdjustGlyphPixels(TMP_TextInfo info, RectTransform rect, Vector3 gridOffset, Camera camera,
-        float glyphScale, bool snap, Vector2 gridOrigin, float gridSize)
+        Vector3 glyphScale, bool snap, Vector2 gridOrigin, float gridSize, bool snapVertices)
     {
         if (info.characterCount == 0) return;
 
@@ -201,7 +270,7 @@ public sealed class PixelTextOutline : MonoBehaviour
         {
             // Centered text can start on a half pixel even when its RectTransform is aligned.
             var first = info.characterInfo[0];
-            var origin = gridOffset + new Vector3(first.origin, first.baseLine, 0f) * glyphScale;
+            var origin = gridOffset + new Vector3(first.origin * glyphScale.x, first.baseLine * glyphScale.y, 0f);
             var cell = (RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(origin)) - gridOrigin) / gridSize;
             var pixel = gridOrigin + new Vector2(Mathf.Round(cell.x), Mathf.Round(cell.y)) * gridSize;
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, pixel, camera, out var snapped))
@@ -212,7 +281,17 @@ public sealed class PixelTextOutline : MonoBehaviour
         {
             ref var mesh = ref info.meshInfo[i];
             for (int vertex = 0; vertex < mesh.vertexCount; vertex++)
-                mesh.vertices[vertex] = mesh.vertices[vertex] * glyphScale + offset;
+            {
+                Vector3 position = Vector3.Scale(mesh.vertices[vertex], glyphScale) + offset;
+                if (snapVertices)
+                {
+                    Vector3 pixel = rect.TransformPoint(position);
+                    pixel.x = Mathf.Round(pixel.x);
+                    pixel.y = Mathf.Round(pixel.y);
+                    position = rect.InverseTransformPoint(pixel);
+                }
+                mesh.vertices[vertex] = position;
+            }
         }
     }
 }

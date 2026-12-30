@@ -198,6 +198,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SecretGame.Runtime::StealthEnemyAI
   runParticlePrefab: {fileID: 8003079224749712759, guid: dd5517436b1ddc74c8fdda7fb48451a8, type: 3}
   runParticleFeet: {fileID: 4381225169435190152}
+  footstepSounds: {fileID: 11400000, guid: 8bb410a2659c4f2e8d1778695862731f, type: 2}
+  gameplaySounds: {fileID: 11400000, guid: fda449219db64bc79450bf679a1aff84, type: 2}
   routine: 0
   guardDirection: 0
   patrolPoints: []
@@ -272,6 +274,7 @@ MonoBehaviour:
   diveSlideDuration: 0.3
   diveRecoveryDuration: 0.8
   diveCooldown: 1.5
+  soundHearingRadius: 3
   soundLookDuration: 2
   shockedReaction: {fileID: 7400000, guid: c12bf109e0422664aae5f1ac4e130e4e, type: 2}
   questionReaction: {fileID: 7400000, guid: bc17a2871c5130147a670793d90f3dbd, type: 2}

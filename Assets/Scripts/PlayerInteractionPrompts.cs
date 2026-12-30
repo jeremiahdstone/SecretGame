@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.DualShock;
 using UnityEngine.InputSystem.Utilities;
-using UnityEngine.InputSystem.XInput;
 
 /// <summary>Per-player, world-space hints for currently available interactions.</summary>
 [DisallowMultipleComponent]
@@ -73,13 +72,15 @@ public class PlayerInteractionPrompts : MonoBehaviour
         var playSign = canInteract ? carry.FindHubPlayTarget() : null;
         var exit = canInteract && playSign == null ? carry.FindManholeTarget() : null;
         var bush = canInteract && playSign == null && exit == null ? carry.FindBushTarget() : null;
-        var podium = canInteract && playSign == null && exit == null && bush == null ? carry.FindOutfitPodiumTarget() : null;
-        bool canUseScenery = canInteract && playSign == null && exit == null && bush == null && podium == null;
+        var customize = canInteract && playSign == null && exit == null && bush == null ? carry.FindCustomizeTarget() : null;
+        var podium = canInteract && playSign == null && exit == null && bush == null && customize == null ? carry.FindOutfitPodiumTarget() : null;
+        bool canUseScenery = canInteract && playSign == null && exit == null && bush == null && customize == null && podium == null;
         Mailbox mailbox = canUseScenery ? carry.FindMailboxTarget() : null;
         PickupTarget = canUseScenery && mailbox == null ? carry.FindPickupTarget() : null;
         TakedownTarget = attackControl != null ? movement.FindTakedownTarget() : null;
         Transform interactTarget = playSign != null ? playSign.transform :
-            exit != null ? exit.transform : bush != null ? bush.transform : podium != null ? podium.transform : mailbox != null ? mailbox.Visual :
+            exit != null ? exit.transform : bush != null ? bush.transform : customize != null ? customize.InteractionTarget :
+            podium != null ? podium.transform : mailbox != null ? mailbox.Visual :
             PickupTarget != null ? PickupTarget.transform : null;
         UpdateHint(ref pickup, interactTarget, interactControl, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
@@ -103,6 +104,15 @@ public class PlayerInteractionPrompts : MonoBehaviour
         return null;
     }
 
+    internal Sprite IconFor(InputAction action)
+    {
+        if (action != null)
+            foreach (var control in action.controls)
+                if (input.devices.ContainsReference(control.device))
+                    return GetControlIcon(control);
+        return null;
+    }
+
     private Sprite GetControlIcon(InputControl control)
     {
         if (control.device is Keyboard || control.device is Mouse)
@@ -110,7 +120,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
                 if (InputControlPath.Matches(icon.controlPath, control))
                     return icon.sprite;
         bool playStation = control.device is DualShockGamepad;
-        if (playStation || control.device is XInputController || control.device.GetType() == typeof(Gamepad))
+        if (control.device is Gamepad)
             foreach (var icon in gamepadIcons)
                 if (icon.controlName == control.name)
                     return playStation ? icon.playStation : icon.xbox;

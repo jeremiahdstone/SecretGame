@@ -74,7 +74,7 @@ public class GameMenuTests
         Assert.That(GameMenu.IsOpen, Is.True);
         Assert.That(GameSession.instance.CurrentRun, Is.Null);
         Assert.That(FadeHandler.IsTransitioning, Is.False);
-        AssertSelected(GameMenuOption.Time);
+        Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Start Game"));
     }
 
     [UnityTest]
@@ -89,6 +89,8 @@ public class GameMenuTests
         Assert.That(ui.actionsAsset, Is.SameAs(player.actions));
         Assert.That(player.currentActionMap.name, Is.EqualTo("UI"));
 
+        yield return Navigate(Vector2.down);
+        AssertSelected(GameMenuOption.Time);
         yield return Navigate(Vector2.right);
         Assert.That(menu.Settings.durationSeconds, Is.EqualTo(330));
         yield return Navigate(Vector2.left);
@@ -141,6 +143,17 @@ public class GameMenuTests
         Assert.That(menu.Settings.durationSeconds, Is.EqualTo(GameSettings.MaximumDuration));
 
         yield return Navigate(Vector2.down);
+        AssertSelected(GameMenuOption.Music);
+        var musicLabel = EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_Text>();
+        Assert.That(musicLabel.text, Is.EqualTo("Music: < Random >"));
+        yield return Navigate(Vector2.left);
+        Assert.That(musicLabel.text, Is.EqualTo("Music: < Track 5 >"));
+        yield return Navigate(Vector2.right, useStick: true);
+        Assert.That(musicLabel.text, Is.EqualTo("Music: < Random >"));
+        yield return Navigate(Vector2.right);
+        Assert.That(musicLabel.text, Is.EqualTo("Music: < Track 1 >"));
+
+        yield return Navigate(Vector2.down);
         Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Reset to Default"));
         yield return Press("UI/Submit");
         Assert.That(menu.Settings.durationSeconds, Is.EqualTo(300));
@@ -149,7 +162,12 @@ public class GameMenuTests
         Assert.That(menu.Settings.secondsPerFrog, Is.EqualTo(5));
         Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(10));
         Assert.That(menu.Settings.quotaPercent, Is.EqualTo(75));
+        Assert.That(menu.Settings.musicTrack, Is.Zero);
 
+        yield return Navigate(Vector2.up);
+        AssertSelected(GameMenuOption.Music);
+        yield return Navigate(Vector2.left);
+        Assert.That(menu.Settings.musicTrack, Is.EqualTo(5));
         yield return Navigate(Vector2.up);
         AssertSelected(GameMenuOption.Quota);
         yield return Navigate(Vector2.right);
@@ -171,7 +189,8 @@ public class GameMenuTests
         yield return OpenFromSign();
         Assert.That(menu.Settings.tackleTimePenalty, Is.EqualTo(11), "Reopening keeps the latest options.");
         Assert.That(menu.Settings.quotaPercent, Is.EqualTo(80), "Reopening keeps the latest quota.");
-        // Back is reachable by wrapping upward from the first row.
+        Assert.That(menu.Settings.musicTrack, Is.EqualTo(5), "Reopening keeps the selected track.");
+        // Back is reachable by wrapping upward from Start.
         yield return Navigate(Vector2.up);
         Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Back"));
         yield return Press("UI/Submit");
@@ -185,6 +204,7 @@ public class GameMenuTests
     public IEnumerator HeldBoundDpadKeepsRepeatingAfterOtherNavigationSourcesReturnToNeutral()
     {
         yield return OpenFromSign();
+        yield return Navigate(Vector2.down);
         var navigate = player.actions.FindAction("UI/Navigate");
         var dpad = navigate.controls.OfType<DpadControl>().First(control => control.device == pad);
         var stick = navigate.controls.Select(control => control.parent).OfType<StickControl>()

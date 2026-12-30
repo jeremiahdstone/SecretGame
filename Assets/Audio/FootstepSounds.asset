@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84337ae62be54411972cd8ccb305aec3, type: 3}
+  m_Name: FootstepSounds
+  m_EditorClassIdentifier:
+  output: {fileID: 24300003, guid: fbf960d70c414f089899d791624f6829, type: 2}
+  grass:
+  - {fileID: 8300000, guid: 8b57dd6208d8d4d49a07c292a62a521e, type: 3}
+  - {fileID: 8300000, guid: 1bd891d61bf7e3448b26b7d863a0f547, type: 3}
+  - {fileID: 8300000, guid: 8850d86dd032bd6418b5ac183c0ec1af, type: 3}
+  - {fileID: 8300000, guid: ff94276f3a3046049864acc1e4623621, type: 3}
+  - {fileID: 8300000, guid: f97603661968b8d4aafa3e8840472bc9, type: 3}
+  - {fileID: 8300000, guid: 8183d46cbab981a46be6dcb14d26e439, type: 3}
+  - {fileID: 8300000, guid: 2bc627821f1ba964982a7505d606eb6f, type: 3}
+  softSurface:
+  - {fileID: 8300000, guid: c01a00f097deafc409d9cfdc52c1a919, type: 3}
+  - {fileID: 8300000, guid: 73c683c886f7d5f49aeb9563586ed5dd, type: 3}
+  - {fileID: 8300000, guid: b1dd1fb99f314624280a88fb51587667, type: 3}
+  - {fileID: 8300000, guid: f866cbbd3b770774ba408a01f53ad145, type: 3}
+  - {fileID: 8300000, guid: 5b04a656ff25cda40bbd54845d9ba176, type: 3}
+  - {fileID: 8300000, guid: 7304ba8a1b7d086468d068a7c61ae83d, type: 3}
+  wood:
+  - {fileID: 8300000, guid: 756171eab0b5ca540bcabf11f17d0c08, type: 3}
+  - {fileID: 8300000, guid: 47bc126d2c7ef0a4a8f7b2502af3db81, type: 3}
+  - {fileID: 8300000, guid: cfcdee23331460b4d8490aeff50f677d, type: 3}
+  - {fileID: 8300000, guid: 56d4910892c307f458d71648645a8299, type: 3}

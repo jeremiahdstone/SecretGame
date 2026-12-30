@@ -113,6 +113,13 @@ public static class FrogSetup
             settings.FindProperty("hopDuration").vector2Value = large ? new Vector2(0.4f, 0.6f) : new Vector2(0.25f, 0.4f);
             settings.FindProperty("idleDuration").vector2Value = large ? new Vector2(1.2f, 2.5f) : new Vector2(0.5f, 1.5f);
             settings.FindProperty("hopHeight").floatValue = large ? 0.3f : 0.2f;
+            settings.FindProperty("footstepSounds").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<FootstepSounds>("Assets/Audio/FootstepSounds.asset");
+            settings.FindProperty("ribbitSound").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Art/SFX/Frog Sound Effect Ribbit.wav");
+            settings.FindProperty("ribbitReaction").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/RibbitReaction.anim");
+            settings.FindProperty("ribbitPitch").vector2Value = large ? new Vector2(0.9f, 1.1f) : new Vector2(1.3f, 1.5f);
             settings.ApplyModifiedPropertiesWithoutUndo();
 
             var appearance = new SerializedObject(frog.AddComponent<Frog>());

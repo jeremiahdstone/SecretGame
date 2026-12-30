@@ -5,8 +5,13 @@ using UnityEngine;
 /// <summary>Random ground-plane hops with a separate visual arc and pauses between hops.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
-public class FrogWander : MonoBehaviour
+public partial class FrogWander : MonoBehaviour
 {
+    private const float HopSoundVolume = 0.25f;
+    private const float CarrySoundVolume = 0.33f;
+    private const float TakeoffPitch = 1.5f;
+    private const float LandingPitch = 1f;
+
     [SerializeField] private FrogWanderArea wanderArea;
     [SerializeField] private Transform visual;
     [SerializeField] private Transform anchorPoint;
@@ -16,6 +21,7 @@ public class FrogWander : MonoBehaviour
     [SerializeField, Min(0f)] private float hopHeight = 0.2f;
     [SerializeField] private LayerMask obstacleLayers = ~0;
     [SerializeField, Min(0.001f)] private float obstaclePadding = 0.03f;
+    [SerializeField] private FootstepSounds footstepSounds;
 
     [Header("Carry animation")]
     [SerializeField, Min(0.05f)] private float pickupTweenDuration = 0.3f;
@@ -29,6 +35,7 @@ public class FrogWander : MonoBehaviour
     private Rigidbody2D body;
     private Collider2D groundCollider;
     private Animator animator;
+    private CharacterFootsteps footsteps;
     private SpriteRenderer sprite;
     private Vector3 visualRestPosition;
     private Vector2 hopStart;
@@ -145,6 +152,9 @@ public class FrogWander : MonoBehaviour
             carriedSprites[i].sortingOrder = 3;
         }
         BeginCarryMotion(CarryMotion.Pickup, pickupTweenDuration);
+        footsteps.PlayNearby(CarrySoundVolume, body.position, TakeoffPitch);
+        if (owner is PlayerFrogCarry)
+            UIAudio.PlayPress(0.8f, 1f);
         return true;
     }
 
@@ -161,7 +171,7 @@ public class FrogWander : MonoBehaviour
             BeginCarryMotion(CarryMotion.Drop, dropTweenDuration);
         }
         else
-            RestoreFromCarry(position);
+            LandFromCarry(position);
         return true;
     }
 
@@ -249,7 +259,7 @@ public class FrogWander : MonoBehaviour
         carryMotion = CarryMotion.None;
         RestoreCarryIdleFrame();
         if (completed == CarryMotion.Drop)
-            RestoreFromCarry(dropTarget);
+            LandFromCarry(dropTarget);
         else if (carried && carryAnchor != null)
             transform.position = AlignToSupport(carryAnchor.position);
     }
@@ -285,6 +295,12 @@ public class FrogWander : MonoBehaviour
         carryMotion = CarryMotion.None;
     }
 
+    private void LandFromCarry(Vector2 position)
+    {
+        RestoreFromCarry(position);
+        PlayLanding(position, CarrySoundVolume);
+    }
+
     private void RestoreFromCarry(Vector2 position)
     {
         KillCarryTween();
@@ -312,6 +328,7 @@ public class FrogWander : MonoBehaviour
     private void LateUpdate()
     {
         UpdateCarryPosition();
+        UpdateRibbit();
     }
 
     public void UpdateCarryPosition()
@@ -362,6 +379,7 @@ public class FrogWander : MonoBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         groundCollider = GetComponent<Collider2D>();
+        footsteps = new CharacterFootsteps(transform, null, footstepSounds);
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
         if (visual == null)
@@ -389,11 +407,13 @@ public class FrogWander : MonoBehaviour
             activeFrogs.Add(this);
         FrogCollisionRules.RegisterFrog(this);
         idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
+        if (ribbitSound != null && ribbitReaction != null)
+            ScheduleRibbit(staggerStart: true);
     }
 
     private void FixedUpdate()
     {
-        if (carried)
+        if (carried || GameSession.BlocksRoundGameplay)
             return;
         if (!IsHopping)
         {
@@ -412,15 +432,16 @@ public class FrogWander : MonoBehaviour
         // Trigger volumes do not block frogs. The Visual child never moves the collider upward.
         if (Blocked(delta, out float clearDistance))
         {
-            body.MovePosition(body.position + delta.normalized * clearDistance);
-            FinishHop();
+            Vector2 landing = body.position + delta.normalized * clearDistance;
+            body.MovePosition(landing);
+            LandHop(landing);
             return;
         }
 
         body.MovePosition(desiredPosition);
         visual.localPosition = visualRestPosition + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * hopHeight);
         if (progress >= 1f)
-            FinishHop();
+            LandHop(desiredPosition);
     }
 
     private void TryStartHop()
@@ -463,6 +484,7 @@ public class FrogWander : MonoBehaviour
                 animator.SetFloat(HopSpeed, jumpClipLength / duration);
                 animator.SetBool(Hopping, true);
             }
+            footsteps.PlayNearby(HopSoundVolume, hopStart, TakeoffPitch);
             return;
         }
         idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
@@ -490,6 +512,15 @@ public class FrogWander : MonoBehaviour
         return blocked;
     }
 
+    private void LandHop(Vector2 position)
+    {
+        FinishHop();
+        PlayLanding(position, HopSoundVolume);
+    }
+
+    private void PlayLanding(Vector2 position, float volume) =>
+        footsteps.PlayNearby(volume, position, LandingPitch);
+
     private void FinishHop()
     {
         IsHopping = false;
@@ -501,6 +532,7 @@ public class FrogWander : MonoBehaviour
 
     private void OnDisable()
     {
+        StopRibbit();
         activeFrogs.Remove(this);
         if (carried)
             RestoreFromCarry(carryMotion == CarryMotion.Drop ? (Vector2)dropTarget : lastCarrierPosition);
@@ -518,6 +550,8 @@ public class FrogWander : MonoBehaviour
         hopDistance = ValidateRange(hopDistance, 0.05f);
         hopDuration = ValidateRange(hopDuration, 0.05f);
         idleDuration = ValidateRange(idleDuration, 0.02f);
+        ribbitInterval = ValidateRange(ribbitInterval, 1f);
+        ribbitPitch = ValidateRange(ribbitPitch, 0.1f);
     }
 
     private static Vector2 ValidateRange(Vector2 range, float minimum)

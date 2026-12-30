@@ -69,6 +69,7 @@ public partial class StealthEnemyAI
         CurrentState = State.Diving;
         UpdateAnimator(Vector2.zero);
         SampleDiveAnimation(0f);
+        footsteps.PlayNearby(2f, footsteps.Position, Random.Range(1.22f, 1.42f));
         return true;
     }
 
@@ -109,6 +110,9 @@ public partial class StealthEnemyAI
         if (!wasBlocked && diveElapsed < slideEnd)
             displacement = diveDirection * HitPlayersDuringDive(displacement.magnitude);
         body.linearVelocity = displacement / deltaTime;
+
+        if (diveElapsed < diveFlightDuration && nextTime >= diveFlightDuration && diveSlideDuration > 0f)
+            reactionAudio.PlayNearby(gameplaySounds?.SlideLand, 0.17f, body.position + displacement);
 
         diveElapsed = nextTime;
         SampleDiveAnimation(Mathf.Min(diveElapsed, diveFlightDuration));
@@ -153,6 +157,9 @@ public partial class StealthEnemyAI
         // The landing/recovery animation still finishes while the enemy stays at the impact.
         diveBlocked = true;
         diveVictims.Add(victim);
+        Vector2 hitPosition = body.position + diveDirection * contactDistance;
+        reactionAudio.PlayNearby(gameplaySounds?.PlayerHit, 0.2f, hitPosition);
+        reactionAudio.PlayNearby(gameplaySounds?.AttackHit, 0.1f, hitPosition);
         var movement = victim.GetComponent<Movement>();
         if (movement != null)
             movement.ApplyHitJolt(diveDirection);

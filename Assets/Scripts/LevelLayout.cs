@@ -23,18 +23,31 @@ public sealed class LevelLayout : MonoBehaviour
         playerSpawns = spawns;
     }
 
-    internal bool Prepare(GameObject playerPrefab, int playerLimit)
+    internal bool Prepare(GameObject playerPrefab, int playerLimit, Transform[] spawnOverrides = null)
     {
         if (prepared) return true;
         var navigation = GetComponent<AstarPath>();
         var grid = Array.Find(navigation.data.graphs,
             graph => graph is GridGraph && graph.name == StealthNavigationClearance.GraphName) as GridGraph;
-        if (grid == null || size.x <= 0f || size.y <= 0f || playerLimit <= 0 ||
-            playerSpawns.Length < playerLimit || playerPrefab == null ||
+        if (grid == null || size.x <= 0f || size.y <= 0f || playerLimit <= 0 || playerPrefab == null ||
             !playerPrefab.TryGetComponent<CapsuleCollider2D>(out var capsule))
         {
             Debug.LogError("Level layout needs positive bounds, a stealth grid, a player capsule, and a spawn for each player.", this);
             return false;
+        }
+
+        var positions = new Vector2[playerLimit];
+        for (int i = 0; i < positions.Length; i++)
+        {
+            if (spawnOverrides != null && i < spawnOverrides.Length && spawnOverrides[i] != null)
+                positions[i] = spawnOverrides[i].position;
+            else if (i < playerSpawns.Length)
+                positions[i] = playerSpawns[i];
+            else
+            {
+                Debug.LogError($"Missing player spawn {i + 1}.", this);
+                return false;
+            }
         }
 
         foreach (var root in gameObject.scene.GetRootGameObjects())
@@ -49,7 +62,7 @@ public sealed class LevelLayout : MonoBehaviour
                     composite.GenerateGeometry();
         }
         Physics2D.SyncTransforms();
-        if (!ValidateSpawns(capsule, playerLimit)) return false;
+        if (!ValidateSpawns(capsule, positions)) return false;
 
         float nodeSize = StealthNavigationClearance.NodeSize;
         grid.center = WorldBounds.center;
@@ -58,12 +71,12 @@ public sealed class LevelLayout : MonoBehaviour
         navigation.Scan();
         var constraint = NNConstraint.Default;
         constraint.graphMask = GraphMask.FromGraph(grid);
-        var firstSpawn = navigation.GetNearest(playerSpawns[0], constraint);
+        var firstSpawn = navigation.GetNearest(positions[0], constraint);
         for (int i = 0; i < playerLimit; i++)
         {
-            var nearest = navigation.GetNearest(playerSpawns[i], constraint);
+            var nearest = navigation.GetNearest(positions[i], constraint);
             if (nearest.node != null && firstSpawn.node != null &&
-                Vector2.Distance(nearest.position, playerSpawns[i]) <= nodeSize * 1.5f &&
+                Vector2.Distance(nearest.position, positions[i]) <= nodeSize * 1.5f &&
                 PathUtilities.IsPathPossible(firstSpawn.node, nearest.node))
                 continue;
 
@@ -89,7 +102,7 @@ public sealed class LevelLayout : MonoBehaviour
         return true;
     }
 
-    private bool ValidateSpawns(CapsuleCollider2D capsule, int playerLimit)
+    private bool ValidateSpawns(CapsuleCollider2D capsule, Vector2[] positions)
     {
         Vector3 prefabScale = capsule.transform.localScale;
         Vector2 footprint = Vector2.Scale(capsule.size, new Vector2(Mathf.Abs(prefabScale.x), Mathf.Abs(prefabScale.y)));
@@ -98,9 +111,9 @@ public sealed class LevelLayout : MonoBehaviour
         filter.SetLayerMask(Physics2D.DefaultRaycastLayers);
         var colliders = new List<Collider2D>();
         Bounds bounds = WorldBounds;
-        for (int i = 0; i < playerLimit; i++)
+        for (int i = 0; i < positions.Length; i++)
         {
-            Vector2 position = playerSpawns[i] + offset;
+            Vector2 position = positions[i] + offset;
             Physics2D.OverlapCapsule(position, footprint, capsule.direction, 0f, filter, colliders);
             if (!bounds.Contains(position - footprint * 0.5f) || !bounds.Contains(position + footprint * 0.5f) ||
                 colliders.Exists(hit => !FrogCollisionRules.IsCharacter(hit) && !FrogCollisionRules.IsFrog(hit)))
@@ -110,7 +123,7 @@ public sealed class LevelLayout : MonoBehaviour
             }
             for (int j = 0; j < i; j++)
             {
-                Vector2 delta = playerSpawns[i] - playerSpawns[j];
+                Vector2 delta = positions[i] - positions[j];
                 if (Mathf.Abs(delta.x) >= footprint.x || Mathf.Abs(delta.y) >= footprint.y) continue;
                 Debug.LogError($"Player spawns {j + 1} and {i + 1} overlap.", this);
                 return false;

@@ -98,6 +98,14 @@ public static class TopDownPlayerSetup
                 prefabContents.AddComponent<PlayerFrogCarry>();
             input.defaultActionMap = "Player";
             input.defaultControlScheme = "Keyboard&Mouse";
+            var movement = prefabContents.GetComponent<Movement>();
+            if (movement != null)
+            {
+                var movementSettings = new SerializedObject(movement);
+                movementSettings.FindProperty("gameplaySounds").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<GameplaySounds>("Assets/Audio/GameplaySounds.asset");
+                movementSettings.ApplyModifiedPropertiesWithoutUndo();
+            }
             // Unity automatically restricts switching when multiplayer joining is enabled.
             input.neverAutoSwitchControlSchemes = false;
             prefab = PrefabUtility.SaveAsPrefabAsset(prefabContents, prefabPath);

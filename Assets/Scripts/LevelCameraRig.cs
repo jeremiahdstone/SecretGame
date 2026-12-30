@@ -33,20 +33,23 @@ public sealed class LevelCameraRig : MonoBehaviour
     private static readonly Rect FullScreen = new Rect(0f, 0f, 1f, 1f);
     private readonly Dictionary<PlayerInput, float> zoomScalesByPlayer = new Dictionary<PlayerInput, float>();
     private View primary;
-    private View secondary;
+    internal const int ViewCount = 4;
+    private readonly View[] views = new View[ViewCount];
+    private readonly List<PlayerInput> activePlayers = new(ViewCount);
+    private RectTransform horizontalDivider;
+    private static readonly string[] PromptLayers =
+        { "Primary Player Prompts", "Secondary Player Prompts", "Third Player Prompts", "Fourth Player Prompts" };
     private Vector3 overviewPosition;
     private Quaternion overviewRotation;
     private float overviewSize;
     private bool refreshRequested;
     private RectTransform divider;
-    private int primaryPromptLayer;
-    private int secondaryPromptLayer;
 
     internal Canvas SharedHud => sharedHud;
 
     internal bool TryGetPlayerView(int index, out Camera output, out PlayerInput owner)
     {
-        var view = index == 0 ? primary : index == 1 ? secondary : null;
+        var view = index >= 0 && index < views.Length ? views[index] : null;
         output = view?.Output;
         owner = view?.Owner;
         return isActiveAndEnabled && output != null && output.isActiveAndEnabled &&
@@ -72,7 +75,7 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     internal bool FocusOn(PlayerInput player, Transform target, float size)
     {
-        var view = primary?.Owner == player ? primary : secondary?.Owner == player ? secondary : null;
+        var view = System.Array.Find(views, view => view?.Owner == player);
         if (!isActiveAndEnabled || player == null || target == null || view == null) return false;
         view.FocusTarget = target;
         view.FocusSize = Mathf.Min(size, view.DefaultSize * GetZoomScale(player));
@@ -87,7 +90,7 @@ public sealed class LevelCameraRig : MonoBehaviour
 
     internal void RestorePlayerFocus(PlayerInput player)
     {
-        var view = primary?.Owner == player ? primary : secondary?.Owner == player ? secondary : null;
+        var view = System.Array.Find(views, view => view?.Owner == player);
         if (player == null || view == null || view.Tracking == null) return;
         view.FocusTarget = null;
         view.RestoringZoom = true;
@@ -110,24 +113,37 @@ public sealed class LevelCameraRig : MonoBehaviour
         overviewPosition = primaryCamera.transform.position;
         overviewRotation = primaryCamera.transform.rotation;
         overviewSize = primaryCamera.orthographicSize;
-        primaryPromptLayer = LayerMask.NameToLayer("Primary Player Prompts");
-        secondaryPromptLayer = LayerMask.NameToLayer("Secondary Player Prompts");
-        primaryCamera.cullingMask = (primaryCamera.cullingMask | (1 << primaryPromptLayer)) & ~(1 << secondaryPromptLayer);
-        secondaryCamera.cullingMask = (secondaryCamera.cullingMask | (1 << secondaryPromptLayer)) & ~(1 << primaryPromptLayer);
-        primary = CreateView(primaryCamera, OutputChannels.Channel01);
-        secondary = CreateView(secondaryCamera, OutputChannels.Channel02);
+        views[0] = primary = CreateView(primaryCamera, OutputChannels.Channel01);
+        views[1] = CreateView(secondaryCamera, OutputChannels.Channel02);
+        for (int i = 2; i < ViewCount; i++)
+        {
+            var output = Instantiate(secondaryCamera, transform);
+            output.name = $"Player {i + 1} Camera";
+            views[i] = CreateView(output, i == 2 ? OutputChannels.Channel03 : OutputChannels.Channel04);
+        }
+
+        int promptMask = LayerMask.GetMask(PromptLayers);
+        for (int i = 0; i < views.Length; i++)
+            views[i].Output.cullingMask = (views[i].Output.cullingMask & ~promptMask) | LayerMask.GetMask(PromptLayers[i]);
         if (sharedHud != null)
         {
-            var dividerObject = new GameObject("Split Screen Divider", typeof(RectTransform), typeof(Image));
-            dividerObject.layer = sharedHud.gameObject.layer;
-            divider = (RectTransform)dividerObject.transform;
-            divider.SetParent(sharedHud.transform, false);
-            divider.SetAsFirstSibling();
-            var image = dividerObject.GetComponent<Image>();
-            image.raycastTarget = false;
-            image.color = dividerColor;
-            dividerObject.SetActive(false);
+            divider = CreateDivider("Split Screen Divider");
+            horizontalDivider = CreateDivider("Horizontal Split Screen Divider");
         }
+    }
+
+    private RectTransform CreateDivider(string name)
+    {
+        var line = new GameObject(name, typeof(RectTransform), typeof(Image));
+        line.layer = sharedHud.gameObject.layer;
+        var rect = (RectTransform)line.transform;
+        rect.SetParent(sharedHud.transform, false);
+        rect.SetAsFirstSibling();
+        var image = line.GetComponent<Image>();
+        image.raycastTarget = false;
+        image.color = dividerColor;
+        line.SetActive(false);
+        return rect;
     }
 
     private void OnEnable()
@@ -144,12 +160,13 @@ public sealed class LevelCameraRig : MonoBehaviour
             players.onPlayerJoined -= OnPlayerJoined;
             players.onPlayerLeft -= OnPlayerLeft;
         }
-        if (secondaryCamera != null && secondary?.Tracking != null)
-            ApplyView(secondary, null, FullScreen, splitOrthographicSize);
+        for (int i = 1; i < views.Length; i++)
+            if (views[i]?.Output != null && views[i].Tracking != null)
+                ApplyView(views[i], null, FullScreen, splitOrthographicSize);
         if (primaryCamera != null && primary?.Tracking != null)
             ShowOverview();
-        if (divider != null)
-            divider.gameObject.SetActive(false);
+        if (divider != null) divider.gameObject.SetActive(false);
+        if (horizontalDivider != null) horizontalDivider.gameObject.SetActive(false);
     }
 
     private void OnPlayerJoined(PlayerInput player) => RefreshViews();
@@ -164,8 +181,7 @@ public sealed class LevelCameraRig : MonoBehaviour
     private void Update()
     {
         if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay) return;
-        UpdateZoom(primary);
-        UpdateZoom(secondary);
+        foreach (var view in views) UpdateZoom(view);
     }
 
     private void UpdateZoom(View view)
@@ -233,73 +249,53 @@ public sealed class LevelCameraRig : MonoBehaviour
             RefreshViews();
         }
 
-        if (divider != null && divider.gameObject.activeSelf && sharedHud != null)
+        if (divider != null)
         {
             float width = dividerPixels / Mathf.Max(0.01f, sharedHud.scaleFactor);
-            var size = layout == SplitLayout.SideBySide ? new Vector2(width, 0f) : new Vector2(0f, width);
-            if (divider.sizeDelta != size) divider.sizeDelta = size;
+            divider.sizeDelta = divider.anchorMin.x == divider.anchorMax.x ? new Vector2(width, 0f) : new Vector2(0f, width);
+            horizontalDivider.sizeDelta = new Vector2(0f, width);
         }
     }
 
     private void RefreshViews(PlayerInput leaving = null)
     {
-        // The scene may destroy a camera before PlayerInputManager sends its final leave event.
-        if (primaryCamera == null || secondaryCamera == null || primary?.Tracking == null || secondary?.Tracking == null)
-            return;
+        foreach (var view in views)
+            if (view?.Output == null || view.Tracking == null) return;
 
-        PlayerInput first = null;
-        PlayerInput second = null;
+        activePlayers.Clear();
         foreach (var player in PlayerInput.all)
+            if (player != leaving && player.gameObject.scene == gameObject.scene) activePlayers.Add(player);
+        activePlayers.Sort((a, b) => a.playerIndex.CompareTo(b.playerIndex));
+        int count = Mathf.Min(activePlayers.Count, splitScreen ? ViewCount : 1);
+        bool grid = count >= 3;
+        for (int i = 0; i < views.Length; i++)
         {
-            if (player == leaving || player.gameObject.scene != gameObject.scene) continue;
-            if (first == null || player.playerIndex < first.playerIndex)
-            {
-                second = first;
-                first = player;
-            }
-            else if (second == null || player.playerIndex < second.playerIndex)
-                second = player;
+            var player = i < count ? activePlayers[i] : null;
+            if (player != null && player.TryGetComponent<PlayerInteractionPrompts>(out var prompts))
+                prompts.SetViewLayer(LayerMask.NameToLayer(PromptLayers[i]));
+            Rect viewport = FullScreen;
+            if (player != null && count == 3 && i == 2)
+                viewport = new Rect(0f, 0f, 1f, .5f);
+            else if (player != null && grid)
+                viewport = new Rect(i % 2 * .5f, i < 2 ? .5f : 0f, .5f, .5f);
+            else if (player != null && count == 2)
+                viewport = layout == SplitLayout.SideBySide ? new Rect(i * .5f, 0f, .5f, 1f) :
+                    new Rect(0f, (1 - i) * .5f, 1f, .5f);
+            ApplyView(views[i], player, viewport, count > 1 ? splitOrthographicSize : soloOrthographicSize);
         }
-
-        if (first != null && first.TryGetComponent<PlayerInteractionPrompts>(out var firstPrompts))
-            firstPrompts.SetViewLayer(primaryPromptLayer);
-        if (second != null && second.TryGetComponent<PlayerInteractionPrompts>(out var secondPrompts))
-            secondPrompts.SetViewLayer(secondaryPromptLayer);
-
-        bool split = splitScreen && second != null;
-        Rect firstRect = FullScreen;
-        Rect secondRect = FullScreen;
-        if (split)
-        {
-            if (layout == SplitLayout.SideBySide)
-            {
-                firstRect = new Rect(0f, 0f, 0.5f, 1f);
-                secondRect = new Rect(0.5f, 0f, 0.5f, 1f);
-            }
-            else
-            {
-                firstRect = new Rect(0f, 0.5f, 1f, 0.5f);
-                secondRect = new Rect(0f, 0f, 1f, 0.5f);
-            }
-        }
-
-        ApplyView(secondary, split ? second : null, secondRect, splitOrthographicSize);
-        UpdateDivider(split);
-        if (first != null)
-            ApplyView(primary, first, firstRect, split ? splitOrthographicSize : soloOrthographicSize);
-        else
-            ShowOverview();
+        if (count == 0) ShowOverview();
+        SetDivider(divider, count > 1, grid || layout == SplitLayout.SideBySide);
+        if (count == 3 && divider != null) divider.anchorMin = new Vector2(.5f, .5f);
+        SetDivider(horizontalDivider, grid, false);
     }
 
-    private void UpdateDivider(bool split)
+    private void SetDivider(RectTransform line, bool visible, bool vertical)
     {
-        if (divider == null) return;
-        divider.gameObject.SetActive(split && dividerPixels > 0f);
-        bool vertical = layout == SplitLayout.SideBySide;
-        divider.anchorMin = vertical ? new Vector2(0.5f, 0f) : new Vector2(0f, 0.5f);
-        divider.anchorMax = vertical ? new Vector2(0.5f, 1f) : new Vector2(1f, 0.5f);
-        divider.anchoredPosition = Vector2.zero;
-        divider.GetComponent<Image>().color = dividerColor;
+        if (line == null) return;
+        line.gameObject.SetActive(visible && dividerPixels > 0f);
+        line.anchorMin = vertical ? new Vector2(.5f, 0f) : new Vector2(0f, .5f);
+        line.anchorMax = vertical ? new Vector2(.5f, 1f) : new Vector2(1f, .5f);
+        line.anchoredPosition = Vector2.zero;
     }
 
     private void ShowOverview()

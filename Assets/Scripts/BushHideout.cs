@@ -14,6 +14,7 @@ public sealed class BushHideout : MonoBehaviour
     [SerializeField, Min(0.1f)] private float exitDistance = 1.1f;
     [SerializeField, Min(0.05f)] private float hopDuration = 0.36f;
     [SerializeField, Min(0f)] private float hopHeight = 0.5f;
+    [SerializeField] private GameplaySounds gameplaySounds;
 
     private static readonly List<BushHideout> Active = new();
     private static readonly Dictionary<PlayerInput, Occupant> Occupants = new();
@@ -25,6 +26,7 @@ public sealed class BushHideout : MonoBehaviour
     private Collider2D bushCollider;
     private Vector3 restScale;
     private Tween squash;
+    private NearbyAudio rustleAudio;
 
     private sealed class Occupant
     {
@@ -58,6 +60,7 @@ public sealed class BushHideout : MonoBehaviour
         if (visual == null) visual = transform.Find("Visual");
         if (visual == null) visual = transform;
         restScale = visual.localScale;
+        rustleAudio = new NearbyAudio(transform, gameplaySounds != null ? gameplaySounds.Output : null);
     }
 
     private void OnEnable() => Active.Add(this);
@@ -177,6 +180,7 @@ public sealed class BushHideout : MonoBehaviour
                 PlayState(occupant, IdleState);
                 SetVisible(occupant, false);
                 Pulse();
+                rustleAudio.PlayNearby(gameplaySounds?.BushEnter, 0.15f, InvestigationPosition);
                 NotifyHidden(occupant);
             });
     }
@@ -210,6 +214,7 @@ public sealed class BushHideout : MonoBehaviour
     {
         Pulse();
         if (!TryFindExit(occupant, preferredDirection, out Vector2 destination)) return false;
+        rustleAudio.PlayNearby(gameplaySounds?.BushExit, 0.15f, InvestigationPosition);
         occupant.ExitPosition = destination;
         occupant.Exiting = occupant.Transitioning = true;
         Vector3 start = occupant.Player.transform.position;

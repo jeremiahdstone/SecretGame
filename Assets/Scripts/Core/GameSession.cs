@@ -9,6 +9,9 @@ public class GameSession : MonoBehaviour
     private const string BankedMoneyKey = "BankedMoney";
     private const string CollectedFrogKeyPrefix = "CollectedFrog.";
     private const string DefaultHubScene = "Assets/Scenes/Hub.unity";
+    private const int RoundCountdownBeats = 3;
+    private const float GoDisplayDuration = 0.55f;
+    private const float TimeoutDisplayDuration = 1f;
     [SerializeField, Tooltip("Leave the run inactive on the hub; the play sign starts it before players enter a level.")]
     private bool hubMode;
     [SerializeField, Min(0f), Tooltip("Starting run duration in seconds.")]
@@ -17,6 +20,16 @@ public class GameSession : MonoBehaviour
     private int secondsPerFrog = 5;
     [SerializeField, Min(0), Tooltip("Seconds removed on each enemy tackle. Set to zero to disable the time penalty.")]
     private int tackleTimePenalty = 10;
+
+    [Header("Music")]
+    [SerializeField] private MusicSettings musicSettings;
+    private RunMusic music;
+    private int? levelMusicTrack;
+    private bool roundStarting;
+    private double nextCountdownChange;
+    internal int? RoundStartBeat { get; private set; }
+    internal bool HasTimedOut => timeoutRequested;
+    internal static bool BlocksRoundGameplay => instance != null && (instance.roundStarting || instance.HasTimedOut);
 
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
@@ -57,6 +70,7 @@ public class GameSession : MonoBehaviour
         PlayerPrefs.Save();
     }
     private bool timeoutRequested;
+    private double returnToHubAt;
     private bool timedRun;
     private int activeTackleTimePenalty;
     private Scene runScene;
@@ -98,8 +112,14 @@ public class GameSession : MonoBehaviour
         instance = this;
         var startingScene = gameObject.scene;
         DontDestroyOnLoad(gameObject);
-        if (hubMode) ForestMaterialsChanged?.Invoke();
-        else BeginRun(initialRunDuration, secondsPerFrog, tackleTimePenalty, 75, startingScene);
+        if (musicSettings != null)
+            music = new RunMusic(gameObject, musicSettings);
+        if (hubMode)
+        {
+            music?.EnterHub();
+            ForestMaterialsChanged?.Invoke();
+        }
+        else BeginRun(initialRunDuration, secondsPerFrog, tackleTimePenalty, 75, startingScene, countdown: true);
     }
 
     private void Update()
@@ -107,15 +127,69 @@ public class GameSession : MonoBehaviour
         // All habitat Start methods run before Update, so species and sell values
         // are final here. Freeze the total before players can deposit any frogs.
         InitializeRunQuota();
-        if (CurrentRun == null || FadeHandler.IsTransitioning || timeoutRequested)
+        if (CurrentRun == null || FadeHandler.IsTransitioning)
+            return;
+        if (timeoutRequested)
+        {
+            if (Time.unscaledTimeAsDouble >= returnToHubAt) TryReturnToHub(DefaultHubScene);
+            return;
+        }
+        if (UpdateRoundCountdown() || ManholeExit.IsExtracting)
             return;
 
         CurrentRun.remainingTime = Mathf.Max(0f, CurrentRun.remainingTime - Time.deltaTime);
+        if (music?.HasLevelMusic == true)
+        {
+            bool pursuing = false;
+            foreach (var enemy in StealthEnemyAI.ActiveEnemies)
+                if (enemy != null && enemy.gameObject.scene == runScene && enemy.IsPursuing)
+                {
+                    pursuing = true;
+                    break;
+                }
+            music.UpdateLevelSpeed(CurrentRun.remainingTime, pursuing);
+        }
+
         if (CurrentRun.remainingTime == 0f && timedRun)
         {
             timeoutRequested = true;
-            if (!TryReturnToHub(DefaultHubScene)) timeoutRequested = false;
+            returnToHubAt = Time.unscaledTimeAsDouble + TimeoutDisplayDuration;
+            PlayRoundEnding(timedOut: true, quotaMet: CurrentRun.QuotaMet);
         }
+    }
+
+    private void LateUpdate() => music?.UpdatePlaybackSpeed(PauseMenu.IsOpen);
+
+    private bool UpdateRoundCountdown()
+    {
+        double now = Time.unscaledTimeAsDouble;
+        if (!roundStarting)
+        {
+            if (RoundStartBeat == 0 && now >= nextCountdownChange)
+                ClearRoundCountdown();
+            return false;
+        }
+
+        if (now < nextCountdownChange) return true;
+        int beat = RoundStartBeat.HasValue ? RoundStartBeat.Value - 1 : RoundCountdownBeats;
+        RoundStartBeat = beat;
+        nextCountdownChange = now + (beat > 0 ? 1f : GoDisplayDuration);
+        if (beat > 0)
+            UIAudio.PlayClockTick();
+        else
+        {
+            roundStarting = false;
+            UIAudio.PlayRoundWhistle(1f);
+            music?.BeginLevel(CurrentRun.remainingTime, levelMusicTrack);
+        }
+        return true;
+    }
+
+    private void ClearRoundCountdown()
+    {
+        roundStarting = false;
+        nextCountdownChange = 0d;
+        RoundStartBeat = null;
     }
 
     internal bool TryReturnToHub(string hubScene)
@@ -133,22 +207,33 @@ public class GameSession : MonoBehaviour
         // landing tween hadn't finished. Copy the list because completion removes frogs.
         foreach (var frog in new List<FrogWander>(FrogWander.ActiveFrogs))
             if (frog != null) frog.CompletePendingDeposit(run);
+        if (!timeoutRequested) PlayRoundEnding(timedOut, run.QuotaMet);
         return true;
     }
 
     internal bool TryAbandonRun()
     {
         var run = CurrentRun;
-        if (run == null) return false;
-        return LocalMultiplayer.TryLoadWithPlayers(DefaultHubScene, SceneManager.GetActiveScene(), () =>
+        if (run == null || timeoutRequested) return false;
+        bool leaving = LocalMultiplayer.TryLoadWithPlayers(DefaultHubScene, SceneManager.GetActiveScene(), () =>
         {
             if (CurrentRun != run) return;
             CurrentRun = null;
+            ClearRoundCountdown();
             LastRunResult = null;
             timeoutRequested = false;
             timedRun = false;
+            music?.EnterHub();
             ForestMaterialsChanged?.Invoke();
         });
+        if (leaving) PlayRoundEnding(timedOut: false, quotaMet: false);
+        return leaving;
+    }
+
+    private void PlayRoundEnding(bool timedOut, bool quotaMet)
+    {
+        UIAudio.PlayRoundWhistle(0.9f);
+        music?.EndLevel(timedOut, quotaMet);
     }
 
     private void BankRun(RunData run, bool timedOut)
@@ -165,30 +250,40 @@ public class GameSession : MonoBehaviour
         BankRun(run, timedOut);
         if (CurrentRun != run) return;
         CurrentRun = null;
+        ClearRoundCountdown();
         timeoutRequested = false;
         timedRun = false;
+        music?.EnterHub();
         ForestMaterialsChanged?.Invoke();
     }
 
     internal void RememberMenuSettings(GameSettings settings) => MenuSettings = settings.Copy();
 
+    internal void FadeHubMusicForRoundStart() => music?.FadeHubForRoundStart();
+    internal void SetHubMusicArea(HubMusicArea area) => music?.SetHubArea(area);
+
     internal void BeginLevelRun(GameSettings settings)
     {
         if (CurrentRun == null)
             BeginRun(settings.durationSeconds, settings.secondsPerFrog, settings.tackleTimePenalty,
-                settings.quotaPercent, SceneManager.GetActiveScene());
+                settings.quotaPercent, SceneManager.GetActiveScene(), countdown: true, musicTrack: settings.musicTrack);
     }
 
     public void BeginRun(float duration) =>
         BeginRun(duration, secondsPerFrog, tackleTimePenalty, 75, SceneManager.GetActiveScene());
 
-    private void BeginRun(float duration, int frogBonus, int tacklePenalty, int quotaPercent, Scene scene)
+    private void BeginRun(float duration, int frogBonus, int tacklePenalty, int quotaPercent, Scene scene,
+        bool countdown = false, int? musicTrack = null)
     {
         timeoutRequested = false;
         timedRun = duration > 0f;
         activeTackleTimePenalty = Mathf.Max(0, tacklePenalty);
         runScene = scene;
+        levelMusicTrack = musicTrack;
         CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, frogBonus, quotaPercent);
+        ClearRoundCountdown();
+        roundStarting = countdown;
+        if (!countdown) music?.BeginLevel(CurrentRun.remainingTime, levelMusicTrack);
         ForestMaterialsChanged?.Invoke();
     }
 
@@ -225,6 +320,7 @@ public class GameSession : MonoBehaviour
 
     private void OnDestroy()
     {
+        music?.Dispose();
         if (instance != this) return;
         instance = null;
         ForestMaterialsChanged?.Invoke();

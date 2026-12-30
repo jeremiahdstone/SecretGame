@@ -4,6 +4,8 @@ using UnityEngine.Audio;
 /// <summary>Shared, saved volume levels for the Music and Sound mixer groups.</summary>
 public sealed class GameAudioSettings : MonoBehaviour
 {
+    private const float MaxMusicGain = 0.5f;
+
     [SerializeField] private AudioMixer mixer;
     public int MusicPercent { get; private set; }
     public int SoundPercent { get; private set; }
@@ -33,9 +35,9 @@ public sealed class GameAudioSettings : MonoBehaviour
     private void Apply()
     {
         if (mixer == null) return;
-        mixer.SetFloat("MusicVolume", Decibels(MusicPercent));
+        mixer.SetFloat("MusicVolume", Decibels(MusicPercent * MaxMusicGain));
         mixer.SetFloat("SoundVolume", Decibels(SoundPercent));
     }
 
-    private static float Decibels(int percent) => percent == 0 ? -80f : 20f * Mathf.Log10(percent / 100f);
+    private static float Decibels(float percent) => percent == 0f ? -80f : 20f * Mathf.Log10(percent / 100f);
 }

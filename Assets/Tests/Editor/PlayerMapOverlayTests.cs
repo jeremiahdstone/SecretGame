@@ -11,6 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.Tilemaps;
+using UnityEngine.UI;
 
 public class LevelMapRasterTests
 {
@@ -171,6 +172,10 @@ public class PlayerMapOverlayTests
         Vector2 center = Field<Vector2>(firstView, "Center");
         float mapZoom = Field<float>(firstView, "Zoom");
         float cameraZoom = firstCamera.orthographicSize;
+        Write(pan, Vector2.right);
+        yield return null;
+        yield return null;
+        Assert.That(first.GetComponent<Movement>().MoveInput.x, Is.GreaterThan(0f));
         WriteTogether(pan, Vector2.right, zoom, 1f);
         Write(otherMove, Vector2.up);
         for (int i = 0; i < 8; i++) yield return null;
@@ -194,6 +199,37 @@ public class PlayerMapOverlayTests
     }
 
     [UnityTest]
+    public IEnumerator MapIconsAndOffscreenWaypointsShareTheirPlayersPalette()
+    {
+        var position = (Vector2)first.transform.position + Vector2.right * 100f;
+        second.GetComponent<Rigidbody2D>().position = position;
+        second.transform.position = position;
+        Physics2D.SyncTransforms();
+        yield return null;
+        yield return null;
+
+        var hud = Field<Canvas>(map.GetComponent<LevelCameraRig>(), "sharedHud");
+        var waypoints = hud.transform.Find("Player 1 Waypoints");
+        Assert.That(waypoints, Is.Not.Null);
+        var secondCharacter = second.GetComponent<PlayerCharacter>();
+        var waypoint = waypoints.GetComponentsInChildren<Image>().Single(image => image.sprite == secondCharacter.MapIcon);
+        Assert.That(waypoint.material.shader.name, Is.EqualTo("SecretGame/UI/Sprite Color Replacer"));
+
+        yield return Press(first, "Player/Map", firstPad);
+        Assert.That(PlayerMapOverlay.IsOpen(first), Is.True);
+        var markers = Field<RectTransform>(View(0), "Clip").GetComponentsInChildren<Image>();
+        foreach (var player in new[] { first, second })
+        {
+            var character = player.GetComponent<PlayerCharacter>();
+            var icon = markers.Single(image => image.sprite == character.MapIcon);
+            Assert.That(icon.material.shader, Is.SameAs(waypoint.material.shader));
+            Assert.That(icon.material.GetColor("_GreenReplacement"),
+                Is.EqualTo(player.GetComponent<SpriteRenderer>().sharedMaterial.GetColor("_GreenReplacement")));
+        }
+        Assert.That(markers.Single(image => image.sprite == secondCharacter.MapIcon).material, Is.SameAs(waypoint.material));
+    }
+
+    [UnityTest]
     public IEnumerator ClosingRestoresActionsAndCancelDoesNotTriggerBoundGameplayAction()
     {
         var frogObject = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"),
@@ -204,6 +240,12 @@ public class PlayerMapOverlayTests
         Assert.That(carry.Frogs, Does.Contain(frog));
         var enabledBefore = first.actions.Where(action => action.enabled).ToArray();
         yield return Press(first, "Player/Map", firstPad);
+        var zoom = BoundButton(first, "Player/ZoomIn", firstPad);
+        Write(zoom, 1f);
+        yield return null;
+        yield return null;
+        Write(zoom, 0f);
+        Assert.That(PlayerMapOverlay.BlocksGameplay(first), Is.True);
         var cancel = BoundButton(first, "UI/Cancel", firstPad);
         Write(cancel, 1f);
         yield return null;
@@ -215,6 +257,9 @@ public class PlayerMapOverlayTests
         yield return null;
         CollectionAssert.AreEquivalent(enabledBefore, first.actions.Where(action => action.enabled).ToArray());
         yield return Press(first, "Player/Map", firstPad);
+        yield return Press(first, "Player/Drop", firstPad);
+        Assert.That(PlayerMapOverlay.IsOpen(first), Is.True);
+        Assert.That(carry.Frogs.Contains(frog), Is.False);
         InputSystem.RemoveDevice(firstPad);
         yield return null;
         yield return null;

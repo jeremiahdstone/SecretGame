@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -46,9 +47,9 @@ public sealed class PlayerMapOverlay : MonoBehaviour
     [SerializeField, Min(0f)] private float showDuration = 0.18f;
     [SerializeField, Min(0f)] private float hideDuration = 0.12f;
 
-    private static readonly HashSet<PlayerInput> openPlayers = new HashSet<PlayerInput>();
+    private static readonly Dictionary<PlayerInput, View> openPlayers = new();
     private static readonly Dictionary<PlayerInput, int> closedFrames = new Dictionary<PlayerInput, int>();
-    private readonly View[] views = { new View(), new View() };
+    private readonly View[] views = { new View(), new View(), new View(), new View() };
     private readonly List<Marker> markers = new List<Marker>();
     private readonly HashSet<FrogWanderArea> occupiedAreas = new HashSet<FrogWanderArea>();
     private LevelCameraRig cameras;
@@ -59,11 +60,16 @@ public sealed class PlayerMapOverlay : MonoBehaviour
 
     private sealed class View
     {
+        internal bool WasPanning, WasZooming;
+        internal bool WasMoving;
+        internal float Opacity = 1f;
+        internal Tween OpacityTween;
         internal PlayerInput Owner;
         internal InputAction Toggle, Pan, ZoomIn, ZoomOut, Scroll, Cancel;
         internal bool ScrollWasEnabled, CancelWasEnabled, Open;
         internal Vector2 Center;
         internal float Zoom = 1f;
+        internal bool IsZoomedIn => Zoom > 1f;
         internal RectTransform Root, Panel, Clip;
         internal Image Border, Background;
         internal RawImage Terrain;
@@ -75,15 +81,17 @@ public sealed class PlayerMapOverlay : MonoBehaviour
     {
         internal Vector2 Position;
         internal Sprite Sprite;
+        internal Material Material;
         internal Color Color;
         internal PlayerInput Player;
     }
 
-    public static bool IsOpen(PlayerInput player) => player != null && openPlayers.Contains(player);
+    public static bool IsOpen(PlayerInput player) => player != null && openPlayers.ContainsKey(player);
 
     // Consume the closing frame too: UI Cancel can share a binding with a gameplay action.
-    public static bool BlocksGameplay(PlayerInput player) => IsOpen(player) ||
-        (player != null && closedFrames.TryGetValue(player, out int frame) && frame == Time.frameCount);
+    public static bool BlocksGameplay(PlayerInput player) => player != null &&
+        ((openPlayers.TryGetValue(player, out var view) && view.IsZoomedIn) ||
+         (closedFrames.TryGetValue(player, out int frame) && frame == Time.frameCount));
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetMaps()
@@ -128,7 +136,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
             bool available = ground != null && cameras.SharedHud != null && owner.inputIsActive &&
                 !owner.hasMissingRequiredDevices && !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay &&
                 !LocalMultiplayer.IsChoosingCharacter && !BushHideout.IsTransitioning(owner) && !OutfitPodium.BlocksGameplay(owner) &&
-                (movement == null || (!movement.IsHitReacting && !movement.IsAttacking));
+                ((view.Open && !view.IsZoomedIn) || movement == null || (!movement.IsHitReacting && !movement.IsAttacking));
             if (!available)
             {
                 Close(view, true);
@@ -143,14 +151,21 @@ public sealed class PlayerMapOverlay : MonoBehaviour
                     continue;
                 }
             }
-            else if (view.Open && view.Cancel?.WasPerformedThisFrame() == true) Close(view);
+            // At full map view the map toggle handles closing, so shared Cancel controls can reach gameplay.
+            else if (view.Open && view.IsZoomedIn && view.Cancel?.WasPerformedThisFrame() == true) Close(view);
             if (!view.Open) continue;
-            Vector2 pan = view.Pan != null ? view.Pan.ReadValue<Vector2>() : Vector2.zero;
-            view.Center += Vector2.ClampMagnitude(pan, 1f) * (panSpeed * Time.unscaledDeltaTime / view.Zoom);
             float zoom = (view.ZoomIn?.ReadValue<float>() ?? 0f) - (view.ZoomOut?.ReadValue<float>() ?? 0f);
             float scroll = view.Scroll != null ? view.Scroll.ReadValue<Vector2>().y : 0f;
             view.Zoom = Mathf.Clamp(view.Zoom * Mathf.Exp(zoom * zoomSpeed * Time.unscaledDeltaTime +
                 Mathf.Clamp(scroll, -1f, 1f) * wheelZoomStep), 1f, Mathf.Max(1f, maximumZoom));
+            Vector2 pan = view.IsZoomedIn && view.Pan != null ? view.Pan.ReadValue<Vector2>() : Vector2.zero;
+            view.Center += Vector2.ClampMagnitude(pan, 1f) * (panSpeed * Time.unscaledDeltaTime / view.Zoom);
+            bool panning = pan.sqrMagnitude >= 0.01f;
+            bool zooming = Mathf.Abs(zoom) >= 0.1f;
+            if ((panning && !view.WasPanning) || (zooming && !view.WasZooming) || scroll != 0f)
+                UIAudio.PlayPress();
+            view.WasPanning = panning;
+            view.WasZooming = zooming;
         }
     }
 
@@ -171,14 +186,17 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         RefreshTerrain();
         if (terrain == null) return;
         view.Open = true;
+        view.WasPanning = view.WasZooming = false;
         view.Center = mapBounds.center;
         view.Zoom = 1f;
         view.ScrollWasEnabled = view.Scroll?.enabled == true;
         view.CancelWasEnabled = view.Cancel?.enabled == true;
         view.Scroll?.Enable();
         view.Cancel?.Enable();
-        openPlayers.Add(view.Owner);
+        openPlayers.Add(view.Owner, view);
         if (view.Root == null) CreateView(view, cameras.SharedHud, index);
+        view.WasMoving = false;
+        view.Opacity = 1f;
         if (cameras.TryGetPlayerView(index, out var camera, out var owner)) FitViewport(view, camera);
         AnimateVisibility(view, true);
     }
@@ -188,6 +206,8 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         bool wasOpen = view.Open;
         if (view.Open)
         {
+            view.OpacityTween?.Kill();
+            view.OpacityTween = null;
             openPlayers.Remove(view.Owner);
             if (view.Owner != null) closedFrames[view.Owner] = Time.frameCount;
             if (!view.ScrollWasEnabled) view.Scroll?.Disable();
@@ -197,6 +217,8 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         if (view.Root == null) return;
         if (immediate)
         {
+            if (wasOpen && isActiveAndEnabled && !FadeHandler.IsTransitioning)
+                UIAudio.PlayMenu(false);
             view.Slide.HideImmediately();
             view.Root.gameObject.SetActive(false);
         }
@@ -232,8 +254,24 @@ public sealed class PlayerMapOverlay : MonoBehaviour
             if (view.Panel == null || !view.Panel.gameObject.activeInHierarchy ||
                 !cameras.TryGetPlayerView(i, out var camera, out var owner)) continue;
             FitViewport(view, camera);
+            if (view.Open)
+                UpdateOpacity(view, owner);
             Draw(view);
         }
+    }
+
+    private static void UpdateOpacity(View view, PlayerInput owner)
+    {
+        bool moving = !view.IsZoomedIn && owner.TryGetComponent<Rigidbody2D>(out var body) &&
+            body.simulated && body.linearVelocity.sqrMagnitude > 0.0001f;
+        if (moving == view.WasMoving) return;
+        view.WasMoving = moving;
+        view.OpacityTween?.Kill();
+        view.OpacityTween = DOTween.To(() => view.Opacity, alpha => view.Opacity = alpha,
+                moving ? 0.5f : 1f, 0.15f)
+            .SetEase(Ease.OutQuad)
+            .SetUpdate(true)
+            .SetRecyclable(false);
     }
 
     private static void FitViewport(View view, Camera camera)
@@ -291,10 +329,12 @@ public sealed class PlayerMapOverlay : MonoBehaviour
             if (InScene(player))
             {
                 var character = player.GetComponent<PlayerCharacter>();
+                var icon = character != null ? character.MapIcon : null;
                 markers.Add(new Marker
                 {
                     Position = player.transform.position,
-                    Sprite = character != null && character.MapIcon != null ? character.MapIcon : playerIcon,
+                    Sprite = icon != null ? icon : playerIcon,
+                    Material = icon != null ? character.MapIconMaterial : null,
                     Player = player
                 });
             }
@@ -315,8 +355,13 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         view.Terrain.texture = terrain;
         view.Terrain.rectTransform.sizeDelta = (Vector2)mapBounds.size * scale;
         view.Terrain.rectTransform.anchoredPosition = ((Vector2)mapBounds.center - view.Center) * scale;
-        view.Border.color = borderColor;
-        view.Background.color = backgroundColor;
+        view.Terrain.color = new Color(1f, 1f, 1f, view.Opacity);
+        var fadedBorder = borderColor;
+        fadedBorder.a *= view.Opacity;
+        view.Border.color = fadedBorder;
+        var fadedBackground = backgroundColor;
+        fadedBackground.a *= view.Opacity;
+        view.Background.color = fadedBackground;
         int used = 0;
         foreach (var marker in markers)
         {
@@ -331,6 +376,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
             var image = view.Icons[used++];
             image.gameObject.SetActive(true);
             image.sprite = marker.Sprite;
+            image.material = marker.Material;
             image.color = marker.Player != null
                 ? (marker.Player == view.Owner ? ownPlayerColor : otherPlayerColor) : marker.Color;
             image.rectTransform.sizeDelta = Vector2.one * markerSize;

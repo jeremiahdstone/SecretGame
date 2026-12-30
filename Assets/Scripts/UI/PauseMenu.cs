@@ -63,6 +63,7 @@ public sealed class PauseMenu : MonoBehaviour
     {
         if (uiInput == null) uiInput = FindFirstObjectByType<InputSystemUIInputModule>();
         panelGroup = panel.GetComponent<CanvasGroup>();
+        panel.UsePauseSounds = !extractionOnly;
         eventSystem = uiInput.GetComponent<EventSystem>();
         Refresh();
         panel.HideImmediately();
@@ -161,7 +162,7 @@ public sealed class PauseMenu : MonoBehaviour
         if (confirmation != null) return;
         if (cancel.WasPressedThisFrame())
         {
-            if (IsConfirmingEndRun) { IsConfirmingEndRun = false; Refresh(); eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.EndRun)); }
+            if (IsConfirmingEndRun) CloseEndRunConfirmation();
             else Close();
         }
         else if (owner.actions.FindAction("Player/Pause", true).WasPressedThisFrame()) Close();
@@ -250,6 +251,7 @@ public sealed class PauseMenu : MonoBehaviour
         {
             if (GameSession.instance?.CurrentRun == null) return;
             IsConfirmingEndRun = true;
+            UIAudio.PlayMenu(true);
             Refresh();
             eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.Resume));
             acceptingInput = false;
@@ -258,13 +260,19 @@ public sealed class PauseMenu : MonoBehaviour
         }
         if (option == PauseMenuOption.Resume && IsConfirmingEndRun)
         {
-            IsConfirmingEndRun = false;
-            Refresh();
-            eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.EndRun));
+            CloseEndRunConfirmation();
             return;
         }
         if (option == PauseMenuOption.DropOut && ScenePlayerCount() < 2) return;
         confirmation = StartCoroutine(ConfirmButton(option));
+    }
+
+    private void CloseEndRunConfirmation()
+    {
+        IsConfirmingEndRun = false;
+        UIAudio.PlayMenu(false);
+        Refresh();
+        eventSystem.SetSelectedGameObject(RowObject(PauseMenuOption.EndRun));
     }
 
     private IEnumerator ConfirmButton(PauseMenuOption option)

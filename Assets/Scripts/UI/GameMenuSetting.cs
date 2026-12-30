@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public enum GameMenuOption { Time, MapSize, Preset, FrogBonus, TacklePenalty, Quota }
+public enum GameMenuOption { Time, MapSize, Preset, FrogBonus, TacklePenalty, Quota, Music }
 
 /// <summary>A selectable value row: vertical navigation, horizontal adjustment.</summary>
 [DisallowMultipleComponent]
@@ -57,6 +57,7 @@ public sealed class GameMenuSetting : Selectable, ISubmitHandler, IPointerClickH
             GameMenuOption.FrogBonus => $"Frog Time Bonus: < {settings.secondsPerFrog}s >",
             GameMenuOption.TacklePenalty => $"Tackle Penalty: < {settings.tackleTimePenalty}s >",
             GameMenuOption.Quota => settings.quotaPercent == 0 ? "Quota: < Off >" : $"Quota: < {settings.quotaPercent}% >",
+            GameMenuOption.Music => settings.musicTrack == 0 ? "Music: < Random >" : $"Music: < Track {settings.musicTrack} >",
             _ => string.Empty
         };
         label.text = value;

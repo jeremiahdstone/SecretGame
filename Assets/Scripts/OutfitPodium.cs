@@ -7,6 +7,8 @@ using UnityEngine.InputSystem;
 public sealed class OutfitPodium : MonoBehaviour
 {
     [SerializeField] private SpriteRenderer outfit;
+    [SerializeField] private bool showLockedOutfit;
+    [SerializeField] private CharacterId displayCharacter;
     [SerializeField, Min(0.1f)] private float interactionRange = 0.9f;
     [SerializeField, Min(0.1f)] private float inspectionOrthographicSize = 1.35f;
     [SerializeField, Min(0f)] private float maximumStepBack = 1.5f;
@@ -63,6 +65,16 @@ public sealed class OutfitPodium : MonoBehaviour
         focusPoint.position = center;
     }
 
+    private void Start()
+    {
+        if (!showLockedOutfit || outfit == null) return;
+        var manager = PlayerInputManager.instance;
+        if (manager == null || !manager.playerPrefab.TryGetComponent<PlayerCharacter>(out var catalog)) return;
+        outfit.sprite = catalog.PickLockedOutfit(displayCharacter);
+        outfit.sharedMaterial = catalog.PaletteFor(displayCharacter);
+        UpdateFocusPoint();
+    }
+
     private void OnEnable() => Active.Add(this);
 
     internal static OutfitPodium FindTarget(PlayerInput player, Vector2 origin)
@@ -74,7 +86,8 @@ public sealed class OutfitPodium : MonoBehaviour
         float nearestDistance = float.PositiveInfinity;
         foreach (var podium in Active)
         {
-            if (podium.gameObject.scene != player.gameObject.scene || !podium.podiumCollider.enabled) continue;
+            if (podium.gameObject.scene != player.gameObject.scene || !podium.podiumCollider.enabled ||
+                (podium.showLockedOutfit && (podium.outfit == null || podium.outfit.sprite == null))) continue;
             Vector2 point = podium.podiumCollider.ClosestPoint(origin);
             float distance = (point - origin).sqrMagnitude;
             if (distance >= nearestDistance || distance > podium.interactionRange * podium.interactionRange ||

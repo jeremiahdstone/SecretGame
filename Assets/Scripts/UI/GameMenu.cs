@@ -23,7 +23,8 @@ public sealed class GameMenu : MonoBehaviour
     private static GameMenu activeMenu;
     private static int closedFrame = -1;
     public static bool IsOpen => activeMenu != null;
-    internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount || PauseMenu.BlocksGameplay;
+    internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount || PauseMenu.BlocksGameplay ||
+        GameSession.BlocksRoundGameplay || CustomizeMenu.BlocksGameplay;
     public GameSettings Settings { get; private set; }
     internal bool AcceptingInput => activeMenu == this && acceptingInput && confirmation == null && !FadeHandler.IsTransitioning;
 
@@ -63,9 +64,9 @@ public sealed class GameMenu : MonoBehaviour
         panelGroup = panel.GetComponent<CanvasGroup>();
         eventSystem = uiInput.GetComponent<EventSystem>();
         navigation = new Selectable[settingsRows.Length + 3];
-        for (int i = 0; i < settingsRows.Length; i++) navigation[i] = settingsRows[i];
-        navigation[settingsRows.Length] = resetButton;
-        navigation[settingsRows.Length + 1] = startButton;
+        navigation[0] = startButton;
+        for (int i = 0; i < settingsRows.Length; i++) navigation[i + 1] = settingsRows[i];
+        navigation[settingsRows.Length + 1] = resetButton;
         navigation[settingsRows.Length + 2] = backButton;
         for (int i = 0; i < navigation.Length; i++)
         {
@@ -224,6 +225,10 @@ public sealed class GameMenu : MonoBehaviour
             case GameMenuOption.FrogBonus: Settings.secondsPerFrog += direction; break;
             case GameMenuOption.TacklePenalty: Settings.tackleTimePenalty += direction; break;
             case GameMenuOption.Quota: Settings.quotaPercent += direction * GameSettings.QuotaPercentStep; break;
+            case GameMenuOption.Music:
+                int choices = GameSettings.MusicTrackCount + 1;
+                Settings.musicTrack = (Settings.musicTrack + direction + choices) % choices;
+                break;
         }
         Settings.Validate();
         RememberSettings();

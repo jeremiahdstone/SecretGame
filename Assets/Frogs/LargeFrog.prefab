@@ -265,6 +265,7 @@ MonoBehaviour:
   hopDuration: {x: 0.4, y: 0.6}
   idleDuration: {x: 1.2, y: 2.5}
   hopHeight: 0.3
+  footstepSounds: {fileID: 11400000, guid: 8bb410a2659c4f2e8d1778695862731f, type: 2}
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -273,6 +274,11 @@ MonoBehaviour:
   dropTweenDuration: 0.3
   settleTweenDuration: 0.22
   carryHopHeight: 0.3
+  ribbitSound: {fileID: 8300000, guid: 909cb2081eb6e32429742886684196ed, type: 3}
+  ribbitReaction: {fileID: 7400000, guid: bc19545b93527dd4ba78be70bf2087b1, type: 2}
+  ribbitInterval: {x: 10, y: 20}
+  ribbitPitch: {x: 0.9, y: 1.1}
+  ribbitVolume: 0.18
 --- !u!114 &2019652813425879031
 MonoBehaviour:
   m_ObjectHideFlags: 0

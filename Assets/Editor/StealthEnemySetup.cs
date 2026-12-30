@@ -60,6 +60,10 @@ public static class StealthEnemySetup
             renderer.color = new Color(1f, 0.55f, 0.55f);
             var ai = enemy.AddComponent<StealthEnemyAI>();
             var reactionSettings = new SerializedObject(ai);
+            reactionSettings.FindProperty("footstepSounds").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<FootstepSounds>("Assets/Audio/FootstepSounds.asset");
+            reactionSettings.FindProperty("gameplaySounds").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameplaySounds>("Assets/Audio/GameplaySounds.asset");
             reactionSettings.FindProperty("shockedReaction").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/ShockedReaction.anim");
             reactionSettings.FindProperty("questionReaction").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Art/QuestionReaction.anim");
             reactionSettings.ApplyModifiedPropertiesWithoutUndo();

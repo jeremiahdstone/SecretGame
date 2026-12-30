@@ -16,15 +16,24 @@ public class LocalMultiplayer : MonoBehaviour
     private bool joiningAllowed;
     private bool levelReady;
     private bool started;
-    private CharacterId? joiningCharacter;
+    private CharacterData joiningCharacter;
 
     internal static bool IsChoosingCharacter => PlayerInputManager.instance != null &&
         PlayerInputManager.instance.TryGetComponent<LocalMultiplayer>(out var local) &&
         local.characterPicker != null && local.characterPicker.IsChoosing;
 
+    internal static float NearestPlayerDistance(Scene scene, Vector2 position, float maxDistance)
+    {
+        float distance = maxDistance;
+        foreach (var player in PlayerInput.all)
+            if (player.gameObject.scene == scene)
+                distance = Mathf.Min(distance, Vector2.Distance(player.transform.position, position));
+        return distance;
+    }
+
     internal static bool TryLoadWithPlayers(string scenePath, Scene source, Action onLoaded = null)
     {
-        var players = new List<(int Index, string Scheme, InputDevice[] Devices, CharacterId? Character)>();
+        var players = new List<(int Index, string Scheme, InputDevice[] Devices, CharacterData Character)>();
         foreach (var player in PlayerInput.all)
         {
             if (player.gameObject.scene != source || player.devices.Count == 0)
@@ -34,7 +43,7 @@ public class LocalMultiplayer : MonoBehaviour
             for (int i = 0; i < devices.Length; i++)
                 devices[i] = player.devices[i];
             var character = player.GetComponent<PlayerCharacter>();
-            players.Add((player.playerIndex, player.currentControlScheme, devices, character?.Data?.characterId));
+            players.Add((player.playerIndex, player.currentControlScheme, devices, character?.Data));
         }
 
         return FadeHandler.Instance.TryLoadScene(scenePath, scene =>
@@ -47,8 +56,8 @@ public class LocalMultiplayer : MonoBehaviour
 
             foreach (var player in players)
             {
-                if (multiplayer != null && player.Character.HasValue)
-                    multiplayer.JoinAs(player.Character.Value, player.Scheme, player.Devices, player.Index);
+                if (multiplayer != null && player.Character != null)
+                    multiplayer.JoinProfile(player.Character, player.Scheme, player.Devices, player.Index);
                 else
                     destination.JoinPlayer(player.Index, controlScheme: player.Scheme, pairWithDevices: player.Devices);
             }
@@ -79,7 +88,7 @@ public class LocalMultiplayer : MonoBehaviour
     private bool PrepareLevel()
     {
         if (levelReady) return true;
-        if (levelLayout != null && !levelLayout.Prepare(manager.playerPrefab, manager.maxPlayerCount)) return false;
+        if (levelLayout != null && !levelLayout.Prepare(manager.playerPrefab, manager.maxPlayerCount, spawnPoints)) return false;
         levelReady = true;
         if (joiningAllowed)
         {
@@ -96,18 +105,22 @@ public class LocalMultiplayer : MonoBehaviour
         levelReady = false;
     }
 
-    internal bool IsTaken(CharacterId id)
+    internal bool IsTaken(CharacterId id, int profileNumber = 0)
     {
         foreach (var player in PlayerInput.all)
-            if (player.gameObject.scene == gameObject.scene && player.GetComponent<PlayerCharacter>()?.Data?.characterId == id)
+            if (player.gameObject.scene == gameObject.scene && player.GetComponent<PlayerCharacter>()?.Data is CharacterData data &&
+                data.characterId == id && data.profileNumber == profileNumber)
                 return true;
         return false;
     }
 
-    internal PlayerInput JoinAs(CharacterId id, string scheme, InputDevice[] devices, int index = -1)
+    internal PlayerInput JoinAs(CharacterId id, string scheme, InputDevice[] devices, int index = -1) =>
+        JoinProfile(CharacterData.Load(id), scheme, devices, index);
+
+    internal PlayerInput JoinProfile(CharacterData data, string scheme, InputDevice[] devices, int index = -1)
     {
-        if (IsTaken(id)) return null;
-        joiningCharacter = id;
+        if (IsTaken(data.characterId, data.profileNumber)) return null;
+        joiningCharacter = data;
         try
         {
             return manager.JoinPlayer(index, controlScheme: scheme, pairWithDevices: devices);
@@ -137,8 +150,7 @@ public class LocalMultiplayer : MonoBehaviour
             body.position = position;
         if (player.TryGetComponent<PlayerCharacter>(out var character))
         {
-            var id = joiningCharacter ?? (IsTaken(CharacterId.Nina) ? CharacterId.Jeremiah : CharacterId.Nina);
-            character.Assign(id);
+            character.Assign(joiningCharacter ?? CharacterData.Load(IsTaken(CharacterId.Nina) ? CharacterId.Jeremiah : CharacterId.Nina));
         }
         else
             player.gameObject.name = $"Player {index + 1}";

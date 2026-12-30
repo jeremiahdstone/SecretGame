@@ -889,6 +889,76 @@ public class PlayerFrogCarryTests
     }
 
     [UnityTest]
+    public IEnumerator DropButtonAndFrogTouchdownPlaySeparateSounds()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var carry = player.GetComponent<PlayerFrogCarry>();
+        var frog = MakeFrog(origin + Vector2.down * 0.7f);
+        var settings = new SerializedObject(frog);
+        settings.FindProperty("ribbitPitch").vector2Value = Vector2.one * 1.4f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        var timer = typeof(FrogWander).GetField("ribbitRemaining", BindingFlags.Instance | BindingFlags.NonPublic);
+        timer.SetValue(frog, 100f);
+        yield return null;
+        var dropKey = player.actions.FindAction("Player/Drop", true).controls.OfType<KeyControl>()
+            .First(control => control.device == keyboard);
+
+        var press = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Art/SFX/UI/Press.wav");
+        Assert.That(press, Is.Not.Null);
+        System.Collections.Generic.IEnumerable<AudioSource> PressSources() =>
+            GameObject.Find("UI Audio")?.GetComponents<AudioSource>().Where(source => source.clip == press)
+            ?? Enumerable.Empty<AudioSource>();
+
+        foreach (bool tackled in new[] { false, true })
+        {
+            // Place the second pickup back in reach after the normal drop.
+            frog.transform.position = origin + Vector2.down * 0.7f;
+            frog.GetComponent<Rigidbody2D>().position = frog.transform.position;
+            Physics2D.SyncTransforms();
+            foreach (var source in PressSources())
+                source.pitch = 1.2f;
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+            Assert.That(PressSources().Any(source => source.pitch >= 0.8f && source.pitch <= 1f), Is.True);
+            Assert.That(frog.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 1.5f)), Is.True);
+            yield return Ticks(20);
+
+            timer.SetValue(frog, 0f);
+            yield return null;
+            Assert.That(frog.IsCarried, Is.True);
+            var reaction = frog.transform.Find("Ribbit Reaction");
+            Assert.That(reaction, Is.Not.Null);
+            Assert.That(reaction.gameObject.activeSelf, Is.True);
+            Assert.That(frog.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 1.4f)), Is.True);
+            timer.SetValue(frog, 100f);
+
+            foreach (var source in frog.GetComponents<AudioSource>().Where(source => Mathf.Approximately(source.pitch, 1f)))
+                source.pitch = 1.2f;
+            if (tackled)
+                Assert.That(carry.DropHalfFromHit(Vector2.right), Is.EqualTo(1));
+            else
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(dropKey.keyCode));
+            yield return Ticks(5);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.That(frog.IsDropping, Is.True);
+            Assert.That(PressSources().Any(source => source.pitch >= 0.5f && source.pitch <= 0.7f), Is.EqualTo(!tackled));
+            Assert.That(frog.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 1f)), Is.False,
+                "The landing sound should wait for ground contact.");
+            yield return Ticks(20);
+            Assert.That(frog.IsCarried, Is.False);
+            Assert.That(frog.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 1f)), Is.True,
+                "The landing sound should play after either kind of drop.");
+        }
+
+        Assert.That(carry.Count, Is.Zero);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(dropKey.keyCode));
+        yield return Ticks(5);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        Assert.That(PressSources().Any(source => source.pitch >= 0.5f && source.pitch <= 0.7f), Is.False,
+            "An empty stack should not play the drop cue.");
+    }
+
+    [UnityTest]
     public IEnumerator MixedSizeStackFollowsAuthoredAnchorPointsAndSettlesAfterBottomDrop()
     {
         Vector2 origin = new Vector2(1000f, 1000f);

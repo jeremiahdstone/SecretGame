@@ -13,6 +13,8 @@ public sealed class CharacterPicker : MonoBehaviour
     [SerializeField] private UITween panel;
     [SerializeField] private Button nina;
     [SerializeField] private Button jeremiah;
+    [SerializeField] private Button addPlayer;
+    [SerializeField] private ScrollRect roster;
     [SerializeField] private TMP_Text playerLabel;
     [SerializeField] private InputSystemUIInputModule uiInput;
 
@@ -30,6 +32,13 @@ public sealed class CharacterPicker : MonoBehaviour
     private InputDevice[] devices;
     private string scheme;
     private Coroutine confirmation;
+    private Material ninaPreviewMaterial;
+    private Material jeremiahPreviewMaterial;
+    private CharacterData first, second;
+    private GameObject lastSelection;
+    private readonly List<(Button button, Material palette)> profiles = new();
+    private bool choosingBase;
+    private readonly List<Button> navigation = new();
 
     internal bool IsChoosing => devices != null;
 
@@ -39,11 +48,7 @@ public sealed class CharacterPicker : MonoBehaviour
         multiplayer = local;
         manager = playerManager;
         playerActions = manager.playerPrefab.GetComponent<PlayerInput>().actions;
-        if (manager.playerPrefab.TryGetComponent<PlayerCharacter>(out var character))
-        {
-            SetPreview(nina, character.DefaultOutfitPreview(CharacterId.Nina));
-            SetPreview(jeremiah, character.DefaultOutfitPreview(CharacterId.Jeremiah));
-        }
+        RefreshRoster();
         eventSystem = uiInput.GetComponent<EventSystem>();
         deselectOnBackgroundClick = uiInput.deselectOnBackgroundClick;
         originalUIActions = uiInput.actionsAsset;
@@ -56,6 +61,7 @@ public sealed class CharacterPicker : MonoBehaviour
         join.Enable();
         nina.onClick.AddListener(ChooseNina);
         jeremiah.onClick.AddListener(ChooseJeremiah);
+        addPlayer.onClick.AddListener(BeginCreation);
         panel.HideImmediately();
     }
 
@@ -69,6 +75,7 @@ public sealed class CharacterPicker : MonoBehaviour
         cancel.performed -= OnCancel;
         if (nina != null) nina.onClick.RemoveListener(ChooseNina);
         if (jeremiah != null) jeremiah.onClick.RemoveListener(ChooseJeremiah);
+        addPlayer.onClick.RemoveListener(BeginCreation);
         if (uiInput != null) uiInput.actionsAsset = originalUIActions;
         if (uiInput != null) uiInput.deselectOnBackgroundClick = deselectOnBackgroundClick;
         if (panel != null) panel.HideImmediately();
@@ -91,6 +98,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void OpenNext()
     {
+        if (GameMenu.BlocksGameplay || FadeHandler.IsTransitioning) return;
         while (!IsChoosing && manager.playerCount < manager.maxPlayerCount && waiting.Count > 0)
         {
             var initiator = waiting.Dequeue();
@@ -111,11 +119,8 @@ public sealed class CharacterPicker : MonoBehaviour
             scheme = match.name;
             pickerActions.devices = devices;
             uiInput.deselectOnBackgroundClick = false;
-            nina.interactable = !multiplayer.IsTaken(CharacterId.Nina);
-            jeremiah.interactable = !multiplayer.IsTaken(CharacterId.Jeremiah);
-            SetNavigation(nina, null, jeremiah.interactable ? jeremiah : null);
-            SetNavigation(jeremiah, nina.interactable ? nina : null, null);
-            playerLabel.text = $"PLAYER {manager.playerCount + 1}";
+            choosingBase = false;
+            RefreshRoster();
             panel.Show();
         }
         if (manager.playerCount >= manager.maxPlayerCount) waiting.Clear();
@@ -130,28 +135,129 @@ public sealed class CharacterPicker : MonoBehaviour
         button.navigation = navigation;
     }
 
-    private static void SetPreview(Button button, Sprite sprite)
+    private void BeginCreation()
     {
-        if (sprite != null && button.image != null)
-            button.image.sprite = sprite;
+        if (!IsChoosing || confirmation != null) return;
+        choosingBase = true;
+        RefreshRoster();
+        eventSystem.SetSelectedGameObject(nina.gameObject);
+    }
+
+    private void BackToRoster()
+    {
+        choosingBase = false;
+        RefreshRoster();
+        eventSystem.SetSelectedGameObject(addPlayer.gameObject);
+    }
+
+    private void RefreshRoster()
+    {
+        if (!manager.playerPrefab.TryGetComponent<PlayerCharacter>(out var character)) return;
+        foreach (var entry in profiles)
+        {
+            entry.button.gameObject.SetActive(false);
+            Destroy(entry.button.gameObject);
+            Destroy(entry.palette);
+        }
+        profiles.Clear();
+        first = choosingBase ? CharacterData.NewProfile(CharacterId.Nina) : CharacterData.Load(CharacterId.Nina);
+        second = choosingBase ? CharacterData.NewProfile(CharacterId.Jeremiah) : CharacterData.Load(CharacterId.Jeremiah);
+        SetPreview(nina, character, first, ref ninaPreviewMaterial);
+        SetPreview(jeremiah, character, second, ref jeremiahPreviewMaterial);
+        addPlayer.gameObject.SetActive(!choosingBase);
+        playerLabel.text = choosingBase ? "Choose a starting look" : $"PLAYER {manager.playerCount + 1}";
+
+        navigation.Clear();
+        AddNavigation(nina);
+        AddNavigation(jeremiah);
+        if (!choosingBase)
+        {
+            for (int number = 1; number <= CharacterData.CustomCount; number++)
+            {
+                var data = CharacterData.LoadCustom(number);
+                var button = Instantiate(nina, roster.content);
+                Material palette = null;
+                SetPreview(button, character, data, ref palette);
+                button.onClick.AddListener(() => Choose(data));
+                profiles.Add((button, palette));
+                AddNavigation(button);
+            }
+            addPlayer.transform.SetAsLastSibling();
+            AddNavigation(addPlayer);
+        }
+
+        for (int i = 0; i < navigation.Count; i++)
+            SetNavigation(navigation[i], i > 0 ? navigation[i - 1] : null,
+                i + 1 < navigation.Count ? navigation[i + 1] : null);
+        roster.StopMovement();
+        roster.content.anchoredPosition = Vector2.zero;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(roster.content);
+        if (roster.content.rect.width > roster.viewport.rect.width)
+            roster.horizontalNormalizedPosition = 0f;
+        lastSelection = null;
+    }
+
+    private void AddNavigation(Button button)
+    {
+        if (button.interactable) navigation.Add(button);
+    }
+
+    private void SetPreview(Button button, PlayerCharacter character, CharacterData data, ref Material previewMaterial)
+    {
+        button.gameObject.SetActive(data != null);
+        if (data == null) return;
+        var id = data.characterId;
+        button.interactable = choosingBase || !multiplayer.IsTaken(id, data.profileNumber);
+        var image = button.image;
+        var sprite = character.ProfilePreview(data);
+        if (image == null || sprite == null) return;
+        image.sprite = sprite;
+
+        var palette = character.CreateUiPalette(id, data.hairColor, data.skinColor);
+        if (palette == null) return;
+        Destroy(previewMaterial);
+        previewMaterial = palette;
+        image.material = palette;
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(ninaPreviewMaterial);
+        Destroy(jeremiahPreviewMaterial);
+        foreach (var entry in profiles) Destroy(entry.palette);
     }
 
     private void LateUpdate()
     {
         if (!IsChoosing || confirmation != null) return;
         var selected = eventSystem.currentSelectedGameObject;
-        if ((selected == nina.gameObject && nina.IsInteractable()) ||
-            (selected == jeremiah.gameObject && jeremiah.IsInteractable()))
-            return;
-
-        // UITween opens the CanvasGroup to input once it reaches its visible position.
-        if (nina.IsInteractable()) eventSystem.SetSelectedGameObject(nina.gameObject);
-        else if (jeremiah.IsInteractable()) eventSystem.SetSelectedGameObject(jeremiah.gameObject);
+        foreach (var button in navigation)
+            if (selected == button.gameObject)
+            {
+                if (lastSelection != selected)
+                {
+                    lastSelection = selected;
+                    Canvas.ForceUpdateCanvases();
+                    var limits = roster.viewport.rect;
+                    var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(roster.viewport, button.transform);
+                    float offset = bounds.min.x < limits.xMin ? limits.xMin - bounds.min.x :
+                        bounds.max.x > limits.xMax ? limits.xMax - bounds.max.x : 0f;
+                    roster.StopMovement();
+                    roster.content.anchoredPosition += Vector2.right * offset;
+                }
+                return;
+            }
+        if (navigation.Count > 0 && navigation[0].IsInteractable())
+            eventSystem.SetSelectedGameObject(navigation[0].gameObject);
     }
 
     private void Update()
     {
-        if (!IsChoosing) return;
+        if (!IsChoosing)
+        {
+            if (waiting.Count > 0) OpenNext();
+            return;
+        }
         foreach (var device in devices)
         {
             if (device.added) continue;
@@ -162,27 +268,33 @@ public sealed class CharacterPicker : MonoBehaviour
         }
     }
 
-    private void ChooseNina() => Choose(CharacterId.Nina);
-    private void ChooseJeremiah() => Choose(CharacterId.Jeremiah);
+    private void ChooseNina() => Choose(first);
+    private void ChooseJeremiah() => Choose(second);
 
-    private void Choose(CharacterId id)
+    private void Choose(CharacterData data)
     {
-        if (IsChoosing && confirmation == null && !multiplayer.IsTaken(id))
-            confirmation = StartCoroutine(Confirm(id));
+        if (IsChoosing && confirmation == null && data != null && !multiplayer.IsTaken(data.characterId, data.profileNumber))
+            confirmation = StartCoroutine(Confirm(data));
     }
 
-    private IEnumerator Confirm(CharacterId id)
+    private IEnumerator Confirm(CharacterData data)
     {
         yield return new WaitForSecondsRealtime(0.13f);
         confirmation = null;
-        multiplayer.JoinAs(id, scheme, devices);
+        var player = multiplayer.JoinProfile(data, scheme, devices);
+        bool customize = choosingBase && player != null;
+        if (customize) data.RegisterProfile();
         Close();
+        if (customize) CustomizeMenu.OpenForNewPlayer(player);
     }
 
     private void OnCancel(InputAction.CallbackContext context)
     {
         if (IsChoosing && confirmation == null)
-            Close();
+        {
+            if (!choosingBase) Close();
+            else BackToRoster();
+        }
     }
 
     private void Close()
@@ -192,6 +304,5 @@ public sealed class CharacterPicker : MonoBehaviour
         uiInput.deselectOnBackgroundClick = deselectOnBackgroundClick;
         eventSystem.SetSelectedGameObject(null);
         panel.Hide();
-        OpenNext();
     }
 }

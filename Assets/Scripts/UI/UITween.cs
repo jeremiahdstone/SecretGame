@@ -44,6 +44,8 @@ public class UITween : MonoBehaviour
     private Visibility visibility;
     private bool hasEnabled;
 
+    internal bool UsePauseSounds { get; set; }
+
     public bool IsHiding() => visibility == Visibility.Hiding;
 
     // Runtime panels can size their travel to their own viewport before showing.
@@ -140,6 +142,7 @@ public class UITween : MonoBehaviour
     private void Animate(bool show)
     {
         activeTween?.Kill();
+        UIAudio.PlayMenu(show, UsePauseSounds);
         float duration = show ? showDuration : hideDuration;
         if (duration <= 0f)
         {

@@ -81,6 +81,30 @@ public class PixelTextOutlineTests
             "Refreshing a setting must preserve its base mesh size so the transform can animate it.");
     }
 
+    [TestCase("3")]
+    [TestCase("GO!")]
+    [TestCase("TIMES UP!")]
+    [TestCase("0:09")]
+    public void ScreenSnappedCountdownsKeepWholePixelGlyphsAndOutlineDuringSquash(string message)
+    {
+        UseArtGrid(false);
+        label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Art/Fonts/Roundberly.asset");
+        label.fontSize = 80f;
+        label.text = message;
+        label.alignment = TextAlignmentOptions.Center;
+        label.rectTransform.anchoredPosition = new Vector2(0.25f, 0.75f);
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        typeof(PixelTextOutline).GetMethod("UseScreenPixelGrid", flags).Invoke(outline, new object[] { null });
+
+        var (restSize, restOutline) = MeasureScreenGlyph();
+        typeof(PixelTextOutline).GetMethod("SetGlyphStretch", flags).Invoke(outline, new object[] { new Vector2(1.4f, 0.6f) });
+        var (squashedSize, squashedOutline) = MeasureScreenGlyph();
+
+        Assert.That(squashedSize.x, Is.GreaterThan(restSize.x));
+        Assert.That(squashedSize.y, Is.LessThan(restSize.y));
+        Assert.That(Vector2.Distance(squashedOutline, restOutline), Is.LessThan(0.001f));
+    }
+
     [Test]
     public void LongTextWithLargeOutlineStaysWithinTheMeshVertexLimit()
     {
@@ -116,5 +140,33 @@ public class PixelTextOutlineTests
         var character = label.textInfo.characterInfo[0];
         var vertices = label.textInfo.meshInfo[character.materialReferenceIndex].vertices;
         return vertices[character.vertexIndex + 2] - vertices[character.vertexIndex];
+    }
+
+    private (Vector2 size, Vector2 outlineRadius) MeasureScreenGlyph()
+    {
+        label.ForceMeshUpdate();
+        var info = label.textInfo;
+        for (int i = 0; i < info.characterCount; i++)
+        {
+            var glyph = info.characterInfo[i];
+            if (!glyph.isVisible) continue;
+            var vertices = info.meshInfo[glyph.materialReferenceIndex].vertices;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                Vector2 pixel = label.rectTransform.TransformPoint(vertices[glyph.vertexIndex + corner]);
+                Assert.That(pixel.x, Is.EqualTo(Mathf.Round(pixel.x)).Within(0.001f));
+                Assert.That(pixel.y, Is.EqualTo(Mathf.Round(pixel.y)).Within(0.001f));
+            }
+        }
+
+        var first = info.characterInfo[0];
+        var mesh = info.meshInfo[first.materialReferenceIndex];
+        Vector2 fill = label.rectTransform.TransformPoint(mesh.vertices[first.vertexIndex]);
+        Vector2 topRight = label.rectTransform.TransformPoint(mesh.vertices[first.vertexIndex + 2]);
+        Vector2 outlineCorner = label.rectTransform.TransformPoint(mesh.vertices[0]);
+        Vector2 radius = fill - outlineCorner;
+        Assert.That(radius.x, Is.GreaterThan(0f));
+        Assert.That(radius.y, Is.EqualTo(Mathf.Round(radius.x)).Within(0.001f));
+        return (topRight - fill, radius);
     }
 }

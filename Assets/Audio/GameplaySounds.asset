@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4550edf57a324a31b4d6d3ae18a7bcab, type: 3}
+  m_Name: GameplaySounds
+  m_EditorClassIdentifier:
+  output: {fileID: 24300003, guid: fbf960d70c414f089899d791624f6829, type: 2}
+  curious:
+  - {fileID: 8300000, guid: b6def09ed6ec1d94cafd4fc0e58553de, type: 3}
+  - {fileID: 8300000, guid: 78f6f948ab13ca541967cf54b3175870, type: 3}
+  - {fileID: 8300000, guid: 23ba3e09c7e0b724083735f32b3f147b, type: 3}
+  - {fileID: 8300000, guid: 61f573d9094ac5245ae8256745af7d1d, type: 3}
+  - {fileID: 8300000, guid: d58c37335a24d424aa0ac5521b838af5, type: 3}
+  detected:
+  - {fileID: 8300000, guid: 409f9ff3f42ef944f9971dd8140163a8, type: 3}
+  - {fileID: 8300000, guid: d203f065138c3764fa230deb5bff8081, type: 3}
+  - {fileID: 8300000, guid: 3d72985a5fb55594d9924d6d88506a07, type: 3}
+  - {fileID: 8300000, guid: 7863315285d2e45428f0cbee2911d38a, type: 3}
+  - {fileID: 8300000, guid: eb03ff88a592d0e499c20d063f93d649, type: 3}
+  suspicionBuildup: {fileID: 8300000, guid: 148fb59aaf5207e42b1e1e54f04ccb9f, type: 3}
+  playerHit: {fileID: 8300000, guid: d68635a27db36674f98701e0b6f14831, type: 3}
+  attackWhoosh: {fileID: 8300000, guid: 3d4026edfc2266342b53d1790e02c8a6, type: 3}
+  attackHit: {fileID: 8300000, guid: 5a5fd2041cd6dfc41aae3395e6a91bd7, type: 3}
+  slideLand: {fileID: 8300000, guid: cb259ba46e5d7bc4bb6540550acd2ab5, type: 3}
+  bushEnter: {fileID: 8300000, guid: c63e8f8ceab84af7a31823b0ec398de5, type: 3}
+  bushExit: {fileID: 8300000, guid: c24c135410d64e9d8ad9b83936af56a4, type: 3}

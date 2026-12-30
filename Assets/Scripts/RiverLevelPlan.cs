@@ -464,33 +464,97 @@ internal sealed class RiverLevelPlan
 
     private void PlaceServices()
     {
-        var candidates = new List<Cell>(Paths);
-        Shuffle(candidates);
-        foreach (var p in candidates)
+        var paths = new List<Cell>(Paths);
+        Shuffle(paths);
+        var manholeSites = new List<(Cell point, Cell approach)>();
+        foreach (var p in paths)
         {
             if (Math.Abs(p.Item1) >= HalfWidth - 3 || Math.Abs(p.Item2) >= HalfLength - 3 ||
                 gardens.Contains(p) || Blocked(p)) continue;
-            bool near = false;
-            foreach (var other in Manholes) if (Math.Abs(other.Item1 - p.Item1) + Math.Abs(other.Item2 - p.Item2) < 10) near = true;
-            if (near) continue;
-            if (Manholes.Count < settings.manholes)
-            {
-                Manholes.Add(p); Checkpoints.Add(p); Reserve(p, 2); continue;
-            }
+            manholeSites.Add((p, p));
+        }
+
+        foreach (var site in SpreadServiceSites(manholeSites, settings.manholes))
+        {
+            Manholes.Add(site.point);
+            Checkpoints.Add(site.approach);
+            Reserve(site.point, 2);
+        }
+
+        var mailboxSites = new List<(Cell point, Cell approach)>();
+        var mailboxCells = new HashSet<Cell>();
+        foreach (var (p, _) in manholeSites)
+        {
             foreach (var (dx, dy) in Directions)
             {
-                Cell post = (p.Item1 + dx * 2, p.Item2 + dy * 2);
-                if (Blocked(post) || Paths.Contains(post) || gardens.Contains(post) || Mailboxes.Contains(post)) continue;
-                bool close = false;
-                foreach (var other in Mailboxes) if (Math.Abs(other.Item1 - post.Item1) + Math.Abs(other.Item2 - post.Item2) < 8) close = true;
-                if (close) continue;
-                Mailboxes.Add(post); Checkpoints.Add(p); Reserve(post, 1); ClearCanopy(post);
-                break;
+                for (int offset = 1; offset <= 4; offset++)
+                {
+                    Cell post = (p.Item1 + dx * offset, p.Item2 + dy * offset);
+                    if (Math.Abs(post.Item1) >= HalfWidth - 1 || Math.Abs(post.Item2) >= HalfLength - 1 ||
+                        Blocked(post) || gardens.Contains(post))
+                        break;
+                    if (Paths.Contains(post) || Manholes.Exists(other => DistanceSquared(other, post) < 36))
+                        continue;
+                    if (mailboxCells.Add(post))
+                        mailboxSites.Add((post, p));
+                }
             }
-            if (Mailboxes.Count == settings.mailboxes) break;
         }
-        if (Mailboxes.Count != settings.mailboxes || Manholes.Count != settings.manholes)
-            throw new InvalidOperationException("Not enough accessible service sites.");
+
+        foreach (var site in SpreadServiceSites(mailboxSites, settings.mailboxes))
+        {
+            Mailboxes.Add(site.point);
+            Checkpoints.Add(site.approach);
+            Reserve(site.approach, 1);
+            Reserve(((site.point.Item1 + site.approach.Item1) / 2, (site.point.Item2 + site.approach.Item2) / 2), 1);
+            Reserve(site.point, 1);
+            ClearCanopy(site.point);
+        }
+    }
+
+    private List<(Cell point, Cell approach)> SpreadServiceSites(
+        List<(Cell point, Cell approach)> candidates, int count)
+    {
+        var selected = new List<(Cell point, Cell approach)>(count);
+        // Higher instance counts still need room on compact and split maps.
+        int minimumSpacing = Math.Max(12, HalfWidth * 3 / (2 * Math.Max(2, count)));
+        int minimumSquared = minimumSpacing * minimumSpacing;
+        // Prefer sites far from the spawn and each other. Try other starting sites if a group runs out of room.
+        for (int first = -1; first < candidates.Count; first++)
+        {
+            selected.Clear();
+            if (first >= 0)
+                selected.Add(candidates[first]);
+            while (selected.Count < count)
+            {
+                int best = -1;
+                int bestDistance = selected.Count == 0 ? -1 : minimumSquared - 1;
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    Cell point = candidates[i].point;
+                    int distance = selected.Count == 0 ? DistanceSquared(Spawn, point) : int.MaxValue;
+                    foreach (var site in selected)
+                        distance = Math.Min(distance, DistanceSquared(site.point, point));
+                    if (distance <= bestDistance)
+                        continue;
+                    best = i;
+                    bestDistance = distance;
+                }
+                if (best < 0)
+                    break;
+                selected.Add(candidates[best]);
+            }
+            if (selected.Count == count)
+                return selected;
+        }
+        throw new InvalidOperationException($"Could not place {count} accessible service sites at least {minimumSpacing} cells apart.");
+    }
+
+    private static int DistanceSquared(Cell a, Cell b)
+    {
+        int dx = a.Item1 - b.Item1;
+        int dy = a.Item2 - b.Item2;
+        return dx * dx + dy * dy;
     }
     private void PathsideFences(int seed)
     {

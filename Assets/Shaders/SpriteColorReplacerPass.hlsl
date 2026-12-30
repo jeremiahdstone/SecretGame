@@ -9,6 +9,13 @@ CBUFFER_START(UnityPerMaterial)
     half4 _BlackReplacement;
     half4 _PurpleReplacement;
     half _ReceivePaletteShadows;
+#ifndef POND_WATER
+    half4 _BakedRed;
+    half4 _BakedGreen;
+    half4 _BakedBlue;
+    half4 _BakedYellow;
+    half4 _BakedPurple;
+#endif
 #ifdef POND_WATER
     float _WaterPixelsPerUnit;
     float _WaterSpeed;
@@ -37,6 +44,10 @@ float4 _ForestShadowBounds;
 half _ForestShadowEnabled;
 half4 _ForestShadowRed, _ForestShadowGreen, _ForestShadowBlue, _ForestShadowYellow;
 half4 _ForestShadowWhite, _ForestShadowBlack, _ForestShadowPurple;
+
+#define SPRITE_PALETTE_SHADOWS
+#include "SpritePalette.hlsl"
+#undef SPRITE_PALETTE_SHADOWS
 
 half ForestShadowAt(float2 worldPosition)
 {
@@ -148,25 +159,7 @@ half4 ReplaceSpriteColors(half4 source, float2 worldPosition, bool topEdge)
     }
 #endif
     half shadow = source.a > 0 ? ForestShadowAt(worldPosition) : 0;
-    // Test the original texture sample before tinting or lighting. The seven
-    // source colors have identical endpoints in gamma and linear space.
-    // Use exclusive branches so a replacement cannot trigger another swap.
-    if (all(source.rgb == half3(1, 0, 0)))
-        source.rgb = lerp(_RedReplacement.rgb, _ForestShadowRed.rgb, shadow);
-    else if (all(source.rgb == half3(0, 1, 0)))
-        source.rgb = lerp(_GreenReplacement.rgb, _ForestShadowGreen.rgb, shadow);
-    else if (all(source.rgb == half3(0, 0, 1)))
-        source.rgb = lerp(_BlueReplacement.rgb, _ForestShadowBlue.rgb, shadow);
-    else if (all(source.rgb == half3(1, 1, 0)))
-        source.rgb = lerp(_YellowReplacement.rgb, _ForestShadowYellow.rgb, shadow);
-    else if (all(source.rgb == half3(1, 1, 1)))
-        source.rgb = lerp(_WhiteReplacement.rgb, _ForestShadowWhite.rgb, shadow);
-    else if (all(source.rgb == half3(0, 0, 0)))
-        source.rgb = lerp(_BlackReplacement.rgb, _ForestShadowBlack.rgb, shadow);
-    else if (all(source.rgb == half3(1, 0, 1)))
-        source.rgb = lerp(_PurpleReplacement.rgb, _ForestShadowPurple.rgb, shadow);
-
-    // Preserve the texture alpha, including transparent sprite edges.
+    source.rgb = ReplacePaletteColor(source.rgb, shadow);
     return source;
 }
 

@@ -88,7 +88,8 @@ public sealed class ProceduralLevel : MonoBehaviour
         Vector2 size = (Vector3)bounds.size;
         Vector2 start = World(plan.Spawn);
         GetComponent<LevelLayout>().SetGeneratedLayout(center, size,
-            new[] { start - Vector2.right * .5f, start + Vector2.right * .5f });
+            new[] { start - Vector2.right * .5f, start + Vector2.right * .5f,
+                start + new Vector2(-.5f, 1f), start + new Vector2(.5f, 1f) });
         foreach (var point in plan.Checkpoints) checkpoints.Add(World(point));
         AddBorders(center, size);
 

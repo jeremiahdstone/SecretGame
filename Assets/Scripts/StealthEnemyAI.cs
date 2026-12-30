@@ -220,6 +220,8 @@ public partial class StealthEnemyAI : MonoBehaviour
         groundCollider = GetComponent<Collider2D>();
         animator = GetComponent<Animator>();
         runParticles = new CharacterRunParticles(transform, GetComponent<SpriteRenderer>(), runParticlePrefab, runParticleFeet);
+        footsteps = new CharacterFootsteps(transform, runParticleFeet, footstepSounds);
+        reactionAudio = new NearbyAudio(transform, gameplaySounds != null ? gameplaySounds.Output : null);
         // RequireComponent also covers new enemies; this migrates existing scene instances.
         seeker = GetComponent<Seeker>();
         if (seeker == null)
@@ -294,7 +296,13 @@ public partial class StealthEnemyAI : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (GameSession.BlocksRoundGameplay)
+        {
+            body.linearVelocity = Vector2.zero;
+            return;
+        }
         float deltaTime = Time.fixedDeltaTime;
+        suspicionGainRate = 0f;
         // Detection later in this tick cannot immediately count as an established pursuit.
         pursuitElapsed = CurrentState == State.Chasing ? pursuitElapsed + deltaTime : 0f;
         if (CurrentState == State.Incapacitated)
@@ -423,6 +431,7 @@ public partial class StealthEnemyAI : MonoBehaviour
         // Awareness belongs to one player; several players cannot combine their suspicion.
         if (trackedPlayer != visiblePlayer)
             Suspicion = 0f;
+        float previousSuspicion = Suspicion;
         float distance = Vector2.Distance(EyePosition, visiblePlayer.position);
         Suspicion = Mathf.Clamp01(Suspicion + deltaTime / DetectionTimeAtDistance(distance));
         if (HasTeamAlert && teamWasSuspicious && visiblePlayer == teamReportedPlayer)
@@ -439,6 +448,8 @@ public partial class StealthEnemyAI : MonoBehaviour
         }
         else
             teamRecognitionActive = false;
+        if (Suspicion < 1f && deltaTime > 0f)
+            suspicionGainRate = Mathf.Max(0f, (Suspicion - previousSuspicion) / deltaTime);
         ObservePlayer(visiblePlayer);
         if (Suspicion >= 1f)
         {
@@ -448,7 +459,7 @@ public partial class StealthEnemyAI : MonoBehaviour
             CurrentState = State.Chasing;
             nextChaseAlertTime = 0f;
             teamRecognitionActive = false;
-            ShowReaction(shockedReaction);
+            ShowPlayerDetected();
             alertRemaining = alertCooldown;
             unseenTime = 0f;
             waitingAtWaypoint = false;
@@ -1422,6 +1433,7 @@ public partial class StealthEnemyAI : MonoBehaviour
 
     private void OnDisable()
     {
+        StopSuspicionAudio();
         runParticles?.Clear();
         witnessedBushes.Clear();
         pendingBushEntries.Clear();

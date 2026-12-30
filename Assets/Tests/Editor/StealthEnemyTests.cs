@@ -246,6 +246,43 @@ public class StealthEnemyTests
     }
 
     [UnityTest]
+    public IEnumerator RibbitsAlertNearbyGuardsOnlyOutsideAllHabitats()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var assigned = MakeHabitat(origin + Vector2.up * 10f);
+        var covering = MakeHabitat(origin);
+        var frog = MakeFrog(origin, assigned);
+        var nearby = MakeEnemy(origin + Vector2.right * 3f);
+        var distant = MakeEnemy(origin + Vector2.left * 3.25f);
+        foreach (var guard in new[] { nearby, distant })
+        {
+            var guardSettings = new SerializedObject(guard);
+            guardSettings.FindProperty("retrieveEscapedFrogs").boolValue = false;
+            guardSettings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        frog.gameObject.SetActive(false);
+        var frogSettings = new SerializedObject(frog);
+        frogSettings.FindProperty("ribbitInterval").vector2Value = Vector2.one;
+        frogSettings.ApplyModifiedPropertiesWithoutUndo();
+        frog.gameObject.SetActive(true);
+
+        yield return Ticks(70);
+        Assert.That(frog.IsOutsideAssignedHabitat, Is.True);
+        Assert.That(nearby.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding),
+            "A frog in another habitat should not alert a guard.");
+        Assert.That(distant.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+
+        covering.enabled = false;
+        float deadline = Time.time + 3f;
+        while (nearby.CurrentState != StealthEnemyAI.State.InvestigatingSound && Time.time < deadline)
+            yield return null;
+        Assert.That(nearby.CurrentState, Is.EqualTo(StealthEnemyAI.State.InvestigatingSound));
+        Assert.That(nearby.SoundInvestigationPosition, Is.EqualTo(origin));
+        Assert.That(distant.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
+    }
+
+    [UnityTest]
     public IEnumerator BothFrogSizesAreNoticedCarriedOnHeadAndReturnedToTheirOwnArea()
     {
         string[] sizes = { "SmallFrog", "LargeFrog" };

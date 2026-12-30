@@ -69,7 +69,8 @@ public class PlayerFrogCarry : MonoBehaviour
         }
         if (drop != null && drop.WasPressedThisFrame())
         {
-            TryDropBottom();
+            if (TryDropBottom())
+                UIAudio.PlayPress(0.5f, 0.7f);
             return;
         }
         if (interact == null || !interact.WasPressedThisFrame())
@@ -93,6 +94,13 @@ public class PlayerFrogCarry : MonoBehaviour
         if (bush != null)
         {
             bush.Interact(input, this);
+            return;
+        }
+
+        var customize = FindCustomizeTarget();
+        if (customize != null)
+        {
+            customize.Open(input);
             return;
         }
 
@@ -120,10 +128,13 @@ public class PlayerFrogCarry : MonoBehaviour
 
     internal BushHideout FindBushTarget() => BushHideout.FindTarget(input, Position);
 
+    internal CustomizeMenu FindCustomizeTarget() => CustomizeMenu.FindTarget(input, Position);
+
     internal OutfitPodium FindOutfitPodiumTarget() => OutfitPodium.FindTarget(input, Position);
 
     private void DepositFrogs(Mailbox mailbox)
     {
+        UIAudio.PlayBigPress();
         bool launched = false;
         for (int i = stack.Count - 1; i >= 0; i--)
         {
@@ -197,9 +208,9 @@ public class PlayerFrogCarry : MonoBehaviour
         if (stack.Count == 0)
             return false;
         Vector2 facing = movement != null ? movement.FacingDirection : Vector2.down;
-        if (!FrogPlacement.TryFindDropPosition(stack[0], Position, facing, dropDistance, out Vector2 point))
+        if (!FrogPlacement.TryFindDropPosition(stack[0], Position, facing, dropDistance, out Vector2 point) ||
+            !stack[0].PutDown(point, this))
             return false;
-        stack[0].PutDown(point, this);
         RemoveAt(0);
         RefreshStack(true);
         return true;
