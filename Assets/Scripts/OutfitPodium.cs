@@ -18,6 +18,7 @@ public sealed class OutfitPodium : MonoBehaviour
     [SerializeField, Min(0.1f)] private float inspectionOrthographicSize = 1.35f;
     [SerializeField, Min(0f)] private float maximumStepBack = 1.5f;
     [SerializeField, Min(0f)] private float outfitClearance = 0.125f;
+    [SerializeField] private Vector2 cameraOffset;
 
     private static readonly List<OutfitPodium> Active = new();
     private static readonly Dictionary<PlayerInput, Inspection> Inspections = new();
@@ -26,6 +27,7 @@ public sealed class OutfitPodium : MonoBehaviour
     private readonly List<RaycastHit2D> hits = new();
     private Collider2D podiumCollider;
     private Transform focusPoint;
+    private Transform cameraFocusPoint;
     private PlayerCharacter catalog;
     private OutfitData stock;
     private int Price => stock != null ? Mathf.Max(0, stock.price) : 0;
@@ -67,6 +69,8 @@ public sealed class OutfitPodium : MonoBehaviour
         if (outfit == null) outfit = transform.Find("Outfit")?.GetComponent<SpriteRenderer>();
         focusPoint = new GameObject("Outfit Camera Focus").transform;
         focusPoint.SetParent(transform, false);
+        cameraFocusPoint = new GameObject("Outfit Camera Focus Offset").transform;
+        cameraFocusPoint.SetParent(transform, false);
         UpdateFocusPoint();
     }
 
@@ -75,6 +79,7 @@ public sealed class OutfitPodium : MonoBehaviour
         Vector3 center = outfit == null ? transform.position : outfit.sprite == null ? outfit.transform.position : outfit.bounds.center;
         center.z = transform.position.z;
         focusPoint.position = center;
+        cameraFocusPoint.position = center + (Vector3)cameraOffset;
     }
 
     private void Start()
@@ -129,7 +134,7 @@ public sealed class OutfitPodium : MonoBehaviour
         foreach (var rig in FindObjectsByType<LevelCameraRig>(FindObjectsSortMode.None))
             if (rig.gameObject.scene == player.gameObject.scene) { cameras = rig; break; }
         UpdateFocusPoint();
-        if (cameras == null || !cameras.FocusOn(player, focusPoint, inspectionOrthographicSize)) return;
+        if (cameras == null || !cameras.FocusOn(player, cameraFocusPoint, inspectionOrthographicSize)) return;
 
         var inspection = new Inspection
         {

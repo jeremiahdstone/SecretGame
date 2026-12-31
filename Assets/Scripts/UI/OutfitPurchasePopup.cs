@@ -77,17 +77,11 @@ public sealed class OutfitPurchasePopup : MonoBehaviour
         purchaseLabel.text = icon != null || binding == null ? "PURCHASE" : $"{binding}  PURCHASE";
 
         panel.anchoredPosition = hidden;
-        panel.localScale = new Vector3(1.16f, 0.76f, 1f);
-        panel.localRotation = Quaternion.Euler(0f, 0f, -5f);
+        panel.localScale = Vector3.one;
+        panel.localRotation = Quaternion.identity;
         group.alpha = 1f;
         motion = DOTween.Sequence().SetUpdate(true).SetRecyclable(false)
             .Append(MoveTo(rest, 0.37f).SetEase(Ease.OutBack))
-            .Join(panel.DOScale(new Vector3(0.91f, 1.12f, 1f), 0.16f))
-            .Join(panel.DOLocalRotate(Vector3.forward * 4f, 0.16f))
-            .Insert(0.16f, panel.DOScale(new Vector3(1.06f, 0.95f, 1f), 0.12f))
-            .Insert(0.16f, panel.DOLocalRotate(Vector3.back * 2f, 0.12f))
-            .Insert(0.28f, panel.DOScale(Vector3.one, 0.14f))
-            .Insert(0.28f, panel.DOLocalRotate(Vector3.zero, 0.14f))
             .OnComplete(() => Ready = true);
     }
 
