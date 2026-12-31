@@ -499,6 +499,7 @@ public class HubTransitionTests
             }
             var frog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab").GetComponent<Frog>();
             run.RecordDetection(players[0].playerIndex);
+            run.RecordTackle(0, players[1].playerIndex);
             run.RecordDeposit(frog, players[3].playerIndex);
             run.RecordDeposit(frog, players[1].playerIndex);
             run.remainingTime = 0f;
@@ -509,12 +510,14 @@ public class HubTransitionTests
             var panel = Object.FindFirstObjectByType<RunResultsPanel>();
             Assert.That(panel, Is.Not.Null);
             var card = panel.transform.Find("ResultsPanel");
-            var breakdown = card.Find("BreakdownPanel");
+            var breakdown = card.Find("BreakdownViewport/BreakdownPanel");
+            Assert.That(card.Find("CurrentPlayersRow").gameObject.activeSelf, Is.True);
             var totals = card.Find("TeamTotalsRow");
             var button = card.Find("ContinueButton").GetComponent<Button>();
             foreach (Transform row in breakdown)
             {
-                Assert.That(row.gameObject.activeSelf, Is.EqualTo(row.name == "CurrentPlayersRow"));
+                Assert.That(row.gameObject.activeSelf, Is.False);
+                if (row.GetSiblingIndex() >= 7) continue;
                 Assert.That(row.childCount, Is.EqualTo(5));
                 foreach (Transform slot in row) Assert.That(slot.gameObject.activeSelf, Is.True);
             }
@@ -535,9 +538,14 @@ public class HubTransitionTests
                 Does.Contain($"${run.Result.FinalEarnings}</color>"));
             yield return new WaitForSecondsRealtime(0.25f);
             Assert.That(FadeHandler.IsTransitioning, Is.False);
+            Assert.That(breakdown.Find("QuotaMetRow/QuotaStatus").GetComponent<TMP_Text>().text, Is.EqualTo("Missed Quota"));
+            Assert.That(breakdown.Find("OutOfTimeRow").gameObject.activeSelf, Is.True);
+            Assert.That(breakdown.Find("UndetectedRow").gameObject.activeSelf, Is.False);
+            Assert.That(breakdown.Find("NoTacklesRow").gameObject.activeSelf, Is.False);
+            Assert.That(breakdown.GetComponentInParent<ScrollRect>().verticalNormalizedPosition, Is.EqualTo(0f).Within(0.01f));
             for (int i = 0; i < players.Length; i++)
             {
-                var head = breakdown.Find($"CurrentPlayersRow/Player{i + 1}").GetComponent<Image>();
+                var head = card.Find($"CurrentPlayersRow/Player{i + 1}").GetComponent<Image>();
                 Assert.That(head.sprite, Is.SameAs(players[i].GetComponent<PlayerCharacter>().MapIcon));
                 bool won = i == 1 || i == 3;
                 var amount = breakdown.Find($"EarningsRowPerPlayer/TotalEarnings{i + 1}/Value").GetComponent<TMP_Text>();
@@ -546,6 +554,9 @@ public class HubTransitionTests
                 var detected = breakdown.Find($"TimesDetectedRowPerPlayer/TimesDetected{i + 1}/Value").GetComponent<TMP_Text>();
                 Assert.That(detected.text, Is.EqualTo(i == 0 ? "1" : "0"));
                 Assert.That(detected.rectTransform.anchoredPosition.y > 0f, Is.EqualTo(i != 0));
+                var tackled = breakdown.Find("TimesTackledPerPlayer").GetChild(i + 1).GetComponentInChildren<TMP_Text>();
+                Assert.That(tackled.text, Is.EqualTo(i == 1 ? "1" : "0"));
+                Assert.That(tackled.rectTransform.anchoredPosition.y > 0f, Is.EqualTo(i != 1));
                 foreach (FrogRarity rarity in System.Enum.GetValues(typeof(FrogRarity)))
                 {
                     var number = breakdown.Find($"{rarity}FrogsCollectedRowPerPlayer/FrogsCollected{i + 1}/Value").GetComponent<TMP_Text>();
@@ -1021,6 +1032,13 @@ public class HubTransitionTests
             while (run.Result == null && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(run.Result, Is.Not.Null);
             Assert.That(run.Result.Players.Single().Coins, Is.EqualTo(sale));
+            var scroll = Object.FindFirstObjectByType<RunResultsPanel>().GetComponentInChildren<ScrollRect>();
+            deadline = Time.realtimeSinceStartup + 15f;
+            while (!scroll.enabled && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(scroll.content.anchoredPosition.y, Is.GreaterThan(0f));
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(scroll.content.Find("UndetectedRow/StatusText").GetComponent<TMP_Text>().text, Is.EqualTo("Undetected!"));
+            Assert.That(scroll.content.Find("NoTacklesRow").gameObject.activeSelf, Is.True);
             var submit = player.actions.FindAction("UI/Submit").controls.OfType<ButtonControl>().First(c => c.device == pad);
             yield return null;
             SendButton(pad, submit, 1f);
@@ -1042,9 +1060,9 @@ public class HubTransitionTests
             Assert.That(run.Result.TimedOut, Is.True);
             Assert.That(run.Result.QuotaPenaltyPercent, Is.EqualTo(25));
             Assert.That(run.Result.TimePenaltyPercent, Is.EqualTo(25));
-            Assert.That(run.Result.PayoutPercent, Is.EqualTo(50));
-            Assert.That(run.Result.FinalEarnings, Is.EqualTo(sale / 2));
-            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale / 2));
+            Assert.That(run.Result.PayoutPercent, Is.EqualTo(100));
+            Assert.That(run.Result.FinalEarnings, Is.EqualTo(sale));
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale));
             Assert.That(GameSession.instance.LastRunResult, Is.SameAs(run.Result));
             Assert.That(run.MoneyEarned, Is.EqualTo(sale));
             Assert.That(run.frogsCaught, Is.EqualTo(1));
@@ -1052,7 +1070,7 @@ public class HubTransitionTests
             var complete = typeof(GameSession).GetMethod("CompleteRun",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             complete.Invoke(session, new object[] { run, false });
-            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale / 2), "Repeated completion must not pay twice.");
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(20 + sale), "Repeated completion must not pay twice.");
         }
         finally
         {

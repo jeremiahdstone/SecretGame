@@ -33,6 +33,28 @@ public class RunQuotaTests
         Assert.That(result.FinalEarnings, Is.EqualTo(payout));
     }
 
+    [TestCase(false, false, 170)]
+    [TestCase(true, false, 145)]
+    [TestCase(false, true, 145)]
+    [TestCase(true, true, 120)]
+    public void RescueBonusesStackIndependentlyAndAmountsReconcile(bool detected, bool tackled, int percent)
+    {
+        var run = new RunData(60, null, null);
+        var frog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab").GetComponent<Frog>();
+        run.InitializeQuota(frog.SellValue, 1);
+        run.RecordDeposit(frog, 0);
+        if (detected) run.RecordDetection(0);
+        if (tackled) run.RecordTackle(0, 0);
+        var result = run.Complete(false);
+        Assert.That(result.PayoutPercent, Is.EqualTo(percent));
+        Assert.That(result.Adjustments.ContainsKey(RunResult.Modifier.Undetected), Is.EqualTo(!detected));
+        Assert.That(result.Adjustments.ContainsKey(RunResult.Modifier.NoTackles), Is.EqualTo(!tackled));
+        Assert.That(result.Adjustments.ContainsKey(RunResult.Modifier.Timeout), Is.False);
+        int total = result.MoneyEarned;
+        foreach (int delta in result.Adjustments.Values) total += delta;
+        Assert.That(total, Is.EqualTo(result.FinalEarnings));
+    }
+
     [TestCase(false, 100)]
     [TestCase(true, 75)]
     public void DisabledOrEmptyQuotaHasNoQuotaBonusOrPenalty(bool timedOut, int payout)

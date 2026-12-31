@@ -10,7 +10,7 @@ using Random = UnityEngine.Random;
 
 public sealed class RunResultsPanel : MonoBehaviour
 {
-    private enum Category { Detections, Common, Uncommon, Rare, Legendary, Earnings }
+    private enum Category { Detections, Common, Uncommon, Rare, Legendary, Earnings, Tackles }
 
     [Serializable]
     private sealed class Row
@@ -40,6 +40,7 @@ public sealed class RunResultsPanel : MonoBehaviour
                 totals[i] = category switch
                 {
                     Category.Detections => player.Detections,
+                    Category.Tackles => player.Tackles,
                     Category.Common => player.Count(FrogRarity.Common),
                     Category.Uncommon => player.Count(FrogRarity.Uncommon),
                     Category.Rare => player.Count(FrogRarity.Rare),
@@ -70,7 +71,7 @@ public sealed class RunResultsPanel : MonoBehaviour
         public IEnumerable<int> Winners()
         {
             long best = Maximum;
-            if (category == Category.Detections)
+            if (category == Category.Detections || category == Category.Tackles)
             {
                 for (int i = 0; i < count; i++) best = Math.Min(best, totals[i]);
             }
@@ -81,6 +82,41 @@ public sealed class RunResultsPanel : MonoBehaviour
         }
     }
 
+    [Serializable]
+    private sealed class AdjustmentRow
+    {
+        public RunResult.Modifier modifier;
+        public RectTransform root;
+        public TMP_Text status;
+        public TMP_Text amount;
+        public bool Applies { get; private set; }
+        public bool Bonus { get; private set; }
+
+        public void Prepare(RunResult result)
+        {
+            root.gameObject.SetActive(false);
+            Applies = result.Adjustments.TryGetValue(modifier, out int delta);
+            if (!Applies) return;
+
+            Bonus = modifier != RunResult.Modifier.Timeout &&
+                (modifier != RunResult.Modifier.Quota || result.QuotaMet);
+            status.color = Color.white;
+            status.text = modifier switch
+            {
+                RunResult.Modifier.Quota => Bonus ? "Reached Quota!" : "Missed Quota",
+                RunResult.Modifier.Undetected => "Undetected!",
+                RunResult.Modifier.NoTackles => "Zero Tackles!",
+                RunResult.Modifier.AllFrogs => "All Frogs Rescued!",
+                RunResult.Modifier.Timeout => "Out of Time",
+                _ => throw new ArgumentOutOfRangeException()
+            };
+            amount.color = Bonus ? new Color32(251, 185, 84, 255) : new Color32(232, 59, 59, 255);
+            amount.text = (Bonus ? "+$" : "-$") + Math.Abs(delta);
+        }
+    }
+
+    [SerializeField] private ScrollRect scroll;
+    [SerializeField] private AdjustmentRow[] adjustments;
     [SerializeField] private RectTransform panel;
     [SerializeField] private Image[] heads;
     [SerializeField] private Row[] rows;
@@ -149,6 +185,9 @@ public sealed class RunResultsPanel : MonoBehaviour
             head.enabled = head.sprite != null;
         }
 
+        scroll.enabled = false;
+        scroll.content.anchoredPosition = Vector2.zero;
+        foreach (var adjustment in adjustments) adjustment.Prepare(result);
         foreach (var row in rows) row.Prepare(result.Players, count);
         toads.text = result.TotalToads == 1 ? "1 Toad Rescued" : $"{result.TotalToads} Toads Rescued";
         earnings.text = $"<color=#FBB954>${result.FinalEarnings}</color> Earned";
@@ -238,12 +277,29 @@ public sealed class RunResultsPanel : MonoBehaviour
         foreach (var row in rows)
         {
             yield return new WaitForSecondsRealtime(revealDelay);
-            yield return Pop(row.root, Vector3.one);
+            yield return RevealRow(row.root);
             yield return Count(row);
             yield return Celebrate(row);
         }
 
         yield return new WaitForSecondsRealtime(revealDelay);
+        foreach (var adjustment in adjustments)
+        {
+            if (!adjustment.Applies) continue;
+            yield return RevealRow(adjustment.root);
+            if (adjustment.Bonus)
+            {
+                var celebration = DOTween.Sequence();
+                foreach (var head in heads)
+                    if (head.gameObject.activeSelf)
+                        celebration.Join(Pulse(head.transform, Vector3.one, celebrationDuration, squash));
+                UIAudio.PlaySuccess(1.4f);
+                yield return Play(celebration);
+            }
+            yield return new WaitForSecondsRealtime(revealDelay);
+        }
+
+        scroll.enabled = true;
         foreach (Transform child in teamTotals) child.localScale = Vector3.zero;
         yield return Pop(teamTotals, Vector3.one);
         foreach (Transform child in teamTotals)
@@ -255,6 +311,26 @@ public sealed class RunResultsPanel : MonoBehaviour
         yield return new WaitForSecondsRealtime(continueDelay);
         yield return Pop(continueButton.transform, buttonScale);
         ready = true;
+    }
+
+    private float ResizeBreakdown()
+    {
+        var content = scroll.content;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+        float height = LayoutUtility.GetPreferredHeight(content);
+        content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        return Mathf.Max(0f, height - scroll.viewport.rect.height);
+    }
+
+    private YieldInstruction RevealRow(RectTransform row)
+    {
+        row.gameObject.SetActive(true);
+        float bottom = ResizeBreakdown();
+        var content = scroll.content;
+        if (bottom > content.anchoredPosition.y)
+            DOTween.To(() => content.anchoredPosition, p => content.anchoredPosition = p,
+                Vector2.up * bottom, popDuration).SetEase(Ease.OutQuad).SetUpdate(true).SetTarget(this);
+        return Pop(row, Vector3.one);
     }
 
     private IEnumerator Count(Row row)
@@ -352,6 +428,10 @@ public sealed class RunResultsPanel : MonoBehaviour
             row.Display(1f);
             StartWobbles(row);
         }
+        foreach (var adjustment in adjustments)
+            adjustment.root.gameObject.SetActive(adjustment.Applies);
+        scroll.content.anchoredPosition = Vector2.up * ResizeBreakdown();
+        scroll.enabled = true;
         teamTotals.gameObject.SetActive(true);
         continueButton.gameObject.SetActive(true);
         ready = true;
@@ -377,6 +457,9 @@ public sealed class RunResultsPanel : MonoBehaviour
                 value.rectTransform.anchoredPosition = Vector2.zero;
             }
         }
+        foreach (var adjustment in adjustments) adjustment.root.localScale = Vector3.one;
+        scroll.StopMovement();
+        scroll.content.anchoredPosition = Vector2.zero;
         teamTotals.localScale = Vector3.one;
         foreach (Transform child in teamTotals) child.localScale = Vector3.one;
         continueButton.transform.localScale = buttonScale;

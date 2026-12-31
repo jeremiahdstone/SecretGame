@@ -8,6 +8,7 @@ public sealed class PlayerRunStats
     private readonly int[] rarities = new int[4];
     public int PlayerIndex { get; }
     public int Detections { get; private set; }
+    public int Tackles { get; private set; }
     public long Seconds { get; private set; }
     public int Toads { get; private set; }
     public long Coins { get; private set; }
@@ -25,6 +26,7 @@ public sealed class PlayerRunStats
 
     internal PlayerRunStats(int index) => PlayerIndex = index;
     internal void RecordDetection() => Detections++;
+    internal void RecordTackle() => Tackles++;
     public int Count(FrogRarity rarity) => rarities[(int)rarity];
 
     internal void Deposit(FrogRarity rarity, int seconds, int coins)
@@ -39,6 +41,8 @@ public sealed class PlayerRunStats
 /// <summary>The completed outing, in original player-slot order.</summary>
 public sealed class RunResult
 {
+    public enum Modifier { Quota, Undetected, NoTackles, AllFrogs, Timeout }
+    public IReadOnlyDictionary<Modifier, int> Adjustments { get; }
     public const int SuccessBonusPercent = 10;
     public const int FailurePenaltyPercent = 25;
 
@@ -62,7 +66,8 @@ public sealed class RunResult
 
     public RunResult(int moneyEarned, int availableFrogValue, int quotaPercent, int quota, bool timedOut,
         IReadOnlyList<PlayerRunStats> players = null, IReadOnlyList<string> newSpecies = null,
-        int totalToads = 0, long bonusSeconds = 0, int secondsLeft = 0)
+        int totalToads = 0, long bonusSeconds = 0, int secondsLeft = 0,
+        int availableToads = 0, int tackles = 0)
     {
         MoneyEarned = Math.Max(0, moneyEarned);
         AvailableFrogValue = Math.Max(0, availableFrogValue);
@@ -77,10 +82,34 @@ public sealed class RunResult
         QuotaBonusPercent = HasQuota && QuotaMet ? SuccessBonusPercent : 0;
         QuotaPenaltyPercent = HasQuota && !QuotaMet ? FailurePenaltyPercent : 0;
         TimePenaltyPercent = TimedOut ? FailurePenaltyPercent : 0;
-        // All modifiers use the original deposit earnings. Missing both means -50%.
-        // Round down only once, at the final whole-dollar payout.
-        PayoutPercent = 100 + QuotaBonusPercent - QuotaPenaltyPercent - TimePenaltyPercent;
-        FinalEarnings = (int)Math.Min(int.MaxValue, (long)MoneyEarned * PayoutPercent / 100);
+        bool undetected = Players.Count > 0;
+        bool noTackles = Players.Count > 0 && tackles == 0;
+        foreach (var player in Players)
+        {
+            undetected &= player.Detections == 0;
+            noTackles &= player.Tackles == 0;
+        }
+
+        // Difference successive whole-dollar payouts so displayed rows reconcile exactly.
+        var amounts = new Dictionary<Modifier, int>();
+        int percent = 100;
+        int payout = MoneyEarned;
+        void Apply(Modifier modifier, int change)
+        {
+            if (change == 0) return;
+            percent += change;
+            int next = (int)Math.Min(int.MaxValue, (long)MoneyEarned * percent / 100);
+            amounts.Add(modifier, next - payout);
+            payout = next;
+        }
+        Apply(Modifier.Quota, QuotaBonusPercent - QuotaPenaltyPercent);
+        if (undetected) Apply(Modifier.Undetected, 25);
+        if (noTackles) Apply(Modifier.NoTackles, 25);
+        if (availableToads > 0 && totalToads == availableToads) Apply(Modifier.AllFrogs, 10);
+        Apply(Modifier.Timeout, -TimePenaltyPercent);
+        Adjustments = amounts;
+        PayoutPercent = percent;
+        FinalEarnings = payout;
     }
 
     public static int CalculateQuota(int totalFrogValue, int percent)

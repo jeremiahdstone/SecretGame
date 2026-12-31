@@ -64,6 +64,7 @@ public sealed class OutfitPurchasePopup : MonoBehaviour
 
     internal void Show(OutfitData outfit, int price, bool canAfford, PlayerInteractionPrompts prompts, InputAction purchase)
     {
+        UIAudio.PlayMenu(true);
         Ready = false;
         motion?.Kill();
         SetDetails(outfit);
@@ -117,6 +118,7 @@ public sealed class OutfitPurchasePopup : MonoBehaviour
 
     internal void Hide(bool remove = false)
     {
+        UIAudio.PlayMenu(false);
         Ready = false;
         motion?.Kill();
         motion = DOTween.Sequence().SetUpdate(true).SetRecyclable(false)

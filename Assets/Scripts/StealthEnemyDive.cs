@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public partial class StealthEnemyAI
 {
@@ -164,7 +165,7 @@ public partial class StealthEnemyAI
         if (movement != null)
             movement.ApplyHitJolt(diveDirection);
         victim.DropHalfFromHit(diveDirection);
-        GameSession.instance?.RecordTackle();
+        GameSession.instance?.RecordPlayerTackle(victim.GetComponent<PlayerInput>()?.playerIndex ?? -1);
         return Mathf.Max(0f, contactDistance - obstaclePadding);
     }
 

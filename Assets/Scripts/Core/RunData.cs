@@ -8,6 +8,7 @@ public class RunData
 {
     private readonly int secondsPerFrog;
     private bool banked;
+    private int availableToads;
     private readonly SortedDictionary<int, PlayerRunStats> participants = new();
     private readonly List<PlayerRunStats> departed = new();
     private readonly List<string> newSpecies = new();
@@ -71,19 +72,19 @@ public class RunData
     }
 
     /// <summary>Called once after the level's habitats have assigned their frog species.</summary>
-    public void InitializeQuota(int totalFrogValue)
+    public void InitializeQuota(int totalFrogValue, int frogCount = 0)
     {
         if (QuotaInitialized || Result != null) return;
         AvailableFrogValue = Mathf.Max(0, totalFrogValue);
+        availableToads = frogCount;
         Quota = RunResult.CalculateQuota(AvailableFrogValue, QuotaPercent);
         QuotaInitialized = true;
     }
 
     public void RecordDeposit(Frog frog, int playerIndex = -1)
     {
-        if (Result != null) return;
+        if (Result != null || frog == null) return;
         frogsCaught++;
-        if (frog == null) return;
 
         RegisterPlayer(playerIndex);
         if (participants.TryGetValue(playerIndex, out var player))
@@ -103,10 +104,12 @@ public class RunData
         participants[playerIndex].RecordDetection();
     }
 
-    public void RecordTackle(int penaltySeconds)
+    public void RecordTackle(int penaltySeconds, int playerIndex = -1)
     {
         if (Result != null) return;
         timesCaught++;
+        RegisterPlayer(playerIndex);
+        if (participants.TryGetValue(playerIndex, out var player)) player.RecordTackle();
         int penalty = Mathf.Max(0, penaltySeconds);
         remainingTime = Mathf.Max(0f, remainingTime - penalty);
         TackleTimeLost += penalty;
@@ -120,7 +123,7 @@ public class RunData
         players.Sort((a, b) => a.PlayerIndex.CompareTo(b.PlayerIndex));
         Result = new RunResult(MoneyEarned, AvailableFrogValue, QuotaPercent, Quota, timedOut,
             players.AsReadOnly(), newSpecies.AsReadOnly(), frogsCaught, DepositTimeEarned,
-            Mathf.CeilToInt(remainingTime));
+            Mathf.CeilToInt(remainingTime), availableToads, timesCaught);
         return Result;
     }
 

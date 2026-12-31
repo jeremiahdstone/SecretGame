@@ -336,16 +336,22 @@ public class GameSession : MonoBehaviour
     {
         if (CurrentRun == null || CurrentRun.QuotaInitialized || !runScene.IsValid() || !runScene.isLoaded) return;
         long total = 0;
+        int frogCount = 0;
         foreach (var wanderer in FrogWander.ActiveFrogs)
             if (wanderer != null && wanderer.gameObject.scene == runScene && wanderer.TryGetComponent<Frog>(out var frog))
+            {
+                frogCount++;
                 total = Math.Min(int.MaxValue, total + frog.SellValue);
-        CurrentRun.InitializeQuota((int)total);
+            }
+        CurrentRun.InitializeQuota((int)total, frogCount);
     }
 
-    internal void RecordTackle()
+    internal void RecordTackle() => RecordPlayerTackle(-1);
+
+    internal void RecordPlayerTackle(int playerIndex)
     {
         if (CurrentRun == null || FadeHandler.IsTransitioning || timeoutRequested) return;
-        CurrentRun.RecordTackle(timedRun ? activeTackleTimePenalty : 0);
+        CurrentRun.RecordTackle(timedRun ? activeTackleTimePenalty : 0, playerIndex);
     }
 
     public void SetForestMaterials(Material forest, Material darkForest)
