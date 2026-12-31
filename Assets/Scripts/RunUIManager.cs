@@ -89,7 +89,8 @@ public sealed class RunUIManager : MonoBehaviour
         if (runChanged)
             StopFeedback();
         int? beat = session?.RoundStartBeat;
-        UpdateRoundAnnouncement(timedOut ? "TIMES UP!" : beat == 0 ? "GO!" : beat?.ToString());
+        UpdateRoundAnnouncement(run?.Result != null ? null :
+            timedOut ? "TIMES UP!" : beat == 0 ? "GO!" : beat?.ToString());
 
         bool secondsChanged = displayedSeconds != seconds;
         if (!runChanged && run != null && seconds > 0 && seconds < 10 &&

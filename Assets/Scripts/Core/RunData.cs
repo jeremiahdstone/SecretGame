@@ -96,6 +96,13 @@ public class RunData
             depositedFrogs.Add(new DepositedFrog { varietyId = frog.Data.id, size = frog.Size });
     }
 
+    public void RecordDetection(int playerIndex)
+    {
+        if (Result != null || playerIndex < 0) return;
+        RegisterPlayer(playerIndex);
+        participants[playerIndex].RecordDetection();
+    }
+
     public void RecordTackle(int penaltySeconds)
     {
         if (Result != null) return;
@@ -112,7 +119,8 @@ public class RunData
         players.AddRange(participants.Values);
         players.Sort((a, b) => a.PlayerIndex.CompareTo(b.PlayerIndex));
         Result = new RunResult(MoneyEarned, AvailableFrogValue, QuotaPercent, Quota, timedOut,
-            players.AsReadOnly(), newSpecies.AsReadOnly(), frogsCaught, DepositTimeEarned);
+            players.AsReadOnly(), newSpecies.AsReadOnly(), frogsCaught, DepositTimeEarned,
+            Mathf.CeilToInt(remainingTime));
         return Result;
     }
 

@@ -11,8 +11,7 @@ Material:
   m_Shader: {fileID: 4800000, guid: 48d1192bada3b9d43bde01c3660efcd2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _MATCH_BAKED_COLORS
+  m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -38,15 +37,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _MatchBakedColors: 1
     - _ReceivePaletteShadows: 0
     - _ZWrite: 0
     m_Colors:
-    - _BakedBlue: {r: 0.431372549, g: 0.274509804, b: 0.152941176, a: 1}
-    - _BakedGreen: {r: 0.568627451, g: 0.392156863, b: 0.231372549, a: 1}
-    - _BakedPurple: {r: 0.964705882, g: 0.505882353, b: 0.505882353, a: 1}
-    - _BakedRed: {r: 0.988235294, g: 0.654901961, b: 0.564705882, a: 1}
-    - _BakedYellow: {r: 0.992156863, g: 0.796078431, b: 0.690196078, a: 1}
     - _BlueReplacement: {r: 0.431372549, g: 0.274509804, b: 0.152941176, a: 1}
     - _GreenReplacement: {r: 0.568627451, g: 0.392156863, b: 0.231372549, a: 1}
     - _PurpleReplacement: {r: 0.964705882, g: 0.505882353, b: 0.505882353, a: 1}

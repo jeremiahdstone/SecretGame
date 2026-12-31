@@ -7,6 +7,7 @@ public sealed class PlayerRunStats
 {
     private readonly int[] rarities = new int[4];
     public int PlayerIndex { get; }
+    public int Detections { get; private set; }
     public long Seconds { get; private set; }
     public int Toads { get; private set; }
     public long Coins { get; private set; }
@@ -23,6 +24,7 @@ public sealed class PlayerRunStats
     }
 
     internal PlayerRunStats(int index) => PlayerIndex = index;
+    internal void RecordDetection() => Detections++;
     public int Count(FrogRarity rarity) => rarities[(int)rarity];
 
     internal void Deposit(FrogRarity rarity, int seconds, int coins)
@@ -55,11 +57,12 @@ public sealed class RunResult
     public IReadOnlyList<PlayerRunStats> Players { get; }
     public IReadOnlyList<string> NewSpecies { get; }
     public int TotalToads { get; }
+    public int SecondsLeft { get; }
     public long BonusSeconds { get; }
 
     public RunResult(int moneyEarned, int availableFrogValue, int quotaPercent, int quota, bool timedOut,
         IReadOnlyList<PlayerRunStats> players = null, IReadOnlyList<string> newSpecies = null,
-        int totalToads = 0, long bonusSeconds = 0)
+        int totalToads = 0, long bonusSeconds = 0, int secondsLeft = 0)
     {
         MoneyEarned = Math.Max(0, moneyEarned);
         AvailableFrogValue = Math.Max(0, availableFrogValue);
@@ -69,6 +72,7 @@ public sealed class RunResult
         Players = players ?? Array.Empty<PlayerRunStats>();
         NewSpecies = newSpecies ?? Array.Empty<string>();
         TotalToads = totalToads;
+        SecondsLeft = timedOut ? 0 : Math.Max(0, secondsLeft);
         BonusSeconds = bonusSeconds;
         QuotaBonusPercent = HasQuota && QuotaMet ? SuccessBonusPercent : 0;
         QuotaPenaltyPercent = HasQuota && !QuotaMet ? FailurePenaltyPercent : 0;

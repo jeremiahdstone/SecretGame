@@ -299,6 +299,7 @@ public partial class StealthEnemyAI : MonoBehaviour
         if (GameSession.BlocksRoundGameplay)
         {
             body.linearVelocity = Vector2.zero;
+            UpdateAnimator(Vector2.zero);
             return;
         }
         float deltaTime = Time.fixedDeltaTime;

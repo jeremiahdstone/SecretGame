@@ -90,13 +90,10 @@ public class HubTransitionTests
             {
                 var preview = choices.Single(choice => choice.name == name).image.material;
                 Assert.That(preview.shader.name, Is.EqualTo("SecretGame/UI/Sprite Color Replacer"));
-                Assert.That(preview.IsKeywordEnabled("_MATCH_BAKED_COLORS"),
-                    Is.EqualTo(palette.IsKeywordEnabled("_MATCH_BAKED_COLORS")));
-                foreach (var color in new[] { "Red", "Green", "Blue", "Yellow", "Purple" })
+                foreach (var color in new[] { "Red", "Green", "Blue", "Yellow", "White", "Black", "Purple" })
                 {
                     Assert.That(preview.GetColor("_" + color + "Replacement"),
                         Is.EqualTo(palette.GetColor("_" + color + "Replacement")));
-                    Assert.That(preview.GetColor("_Baked" + color), Is.EqualTo(palette.GetColor("_Baked" + color)));
                 }
             }
             Assert.That(ninaSprite.pivot, Is.EqualTo(new Vector2(8f, 2f)));
@@ -501,6 +498,7 @@ public class HubTransitionTests
                 players[i] = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pads[i]);
             }
             var frog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab").GetComponent<Frog>();
+            run.RecordDetection(players[0].playerIndex);
             run.RecordDeposit(frog, players[3].playerIndex);
             run.RecordDeposit(frog, players[1].playerIndex);
             run.remainingTime = 0f;
@@ -510,24 +508,52 @@ public class HubTransitionTests
             Assert.That(run.Result.Players.Select(p => p.Toads), Is.EqualTo(new[] { 0, 1, 0, 1 }));
             var panel = Object.FindFirstObjectByType<RunResultsPanel>();
             Assert.That(panel, Is.Not.Null);
-            var card = panel.transform.Find("Panel");
-            Assert.That(card.Find("Common").gameObject.activeSelf, Is.True);
-            Assert.That(card.Find("Team summary").gameObject.activeSelf, Is.False);
+            var card = panel.transform.Find("ResultsPanel");
+            var breakdown = card.Find("BreakdownPanel");
+            var totals = card.Find("TeamTotalsRow");
+            var button = card.Find("ContinueButton").GetComponent<Button>();
+            foreach (Transform row in breakdown)
+            {
+                Assert.That(row.gameObject.activeSelf, Is.EqualTo(row.name == "CurrentPlayersRow"));
+                Assert.That(row.childCount, Is.EqualTo(5));
+                foreach (Transform slot in row) Assert.That(slot.gameObject.activeSelf, Is.True);
+            }
+            Assert.That(totals.gameObject.activeSelf, Is.False);
+            Assert.That(button.gameObject.activeSelf, Is.False);
+
             var submit = players[3].actions.FindAction("UI/Submit").controls.OfType<ButtonControl>().First(c => c.device == pads[3]);
             yield return null;
             SendButton(pads[3], submit, 1f);
             deadline = Time.realtimeSinceStartup + 1f;
-            while (!card.Find("Team summary").gameObject.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.That(card.Find("Team summary").gameObject.activeSelf, Is.True);
+            while (!totals.gameObject.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(totals.gameObject.activeSelf, Is.True);
+            Assert.That(button.gameObject.activeSelf, Is.True);
+            Assert.That(panel.GetComponentInParent<Canvas>().GetComponentsInChildren<TMP_Text>()
+                .Any(label => label.text == "TIMES UP!"), Is.False);
+            Assert.That(totals.Find("TimeLeft").GetComponent<TMP_Text>().text, Is.EqualTo("0:00 Left"));
+            Assert.That(totals.Find("TotalTeamEarnings").GetComponent<TMP_Text>().text,
+                Does.Contain($"${run.Result.FinalEarnings}</color>"));
+            yield return new WaitForSecondsRealtime(0.25f);
             Assert.That(FadeHandler.IsTransitioning, Is.False);
             for (int i = 0; i < players.Length; i++)
             {
-                string slot = $"P{players[i].playerIndex + 1}";
-                Assert.That(card.Find(slot + " head").GetComponent<Image>().sprite, Is.SameAs(players[i].GetComponent<PlayerCharacter>().MapIcon));
-                Assert.That(card.Find("Total toads/" + slot).GetComponent<TMP_Text>().fontStyle.HasFlag(FontStyles.Bold),
-                    Is.EqualTo(i == 1 || i == 3));
-                var zeroRarity = frog.Data.rarity == FrogRarity.Legendary ? "Rare" : "Legendary";
-                Assert.That(card.Find(zeroRarity + "/" + slot).GetComponent<TMP_Text>().fontStyle.HasFlag(FontStyles.Bold), Is.False);
+                var head = breakdown.Find($"CurrentPlayersRow/Player{i + 1}").GetComponent<Image>();
+                Assert.That(head.sprite, Is.SameAs(players[i].GetComponent<PlayerCharacter>().MapIcon));
+                bool won = i == 1 || i == 3;
+                var amount = breakdown.Find($"EarningsRowPerPlayer/TotalEarnings{i + 1}/Value").GetComponent<TMP_Text>();
+                Assert.That(amount.text, Is.EqualTo(won ? $"${frog.SellValue}" : "$0"));
+                Assert.That(amount.rectTransform.anchoredPosition.y > 0f, Is.EqualTo(won));
+                var detected = breakdown.Find($"TimesDetectedRowPerPlayer/TimesDetected{i + 1}/Value").GetComponent<TMP_Text>();
+                Assert.That(detected.text, Is.EqualTo(i == 0 ? "1" : "0"));
+                Assert.That(detected.rectTransform.anchoredPosition.y > 0f, Is.EqualTo(i != 0));
+                foreach (FrogRarity rarity in System.Enum.GetValues(typeof(FrogRarity)))
+                {
+                    var number = breakdown.Find($"{rarity}FrogsCollectedRowPerPlayer/FrogsCollected{i + 1}/Value").GetComponent<TMP_Text>();
+                    bool deposited = won && rarity == frog.Data.rarity;
+                    Assert.That(number.text, Is.EqualTo(deposited ? "1" : "0"));
+                    Assert.That(number.rectTransform.anchoredPosition.y > 0f, Is.EqualTo(deposited));
+                    Assert.That(number.transform.parent.position.x, Is.EqualTo(head.transform.position.x).Within(0.1f));
+                }
             }
         }
         finally
@@ -953,17 +979,20 @@ public class HubTransitionTests
     [UnityTest]
     public IEnumerator TimeoutBanksMailboxEarningsAndReturnsToHub()
     {
+        var pad = InputSystem.AddDevice<Gamepad>();
         const string key = "BankedMoney";
         bool hadBalance = PlayerPrefs.HasKey(key);
         int balance = PlayerPrefs.GetInt(key);
         try
         {
             PlayerPrefs.SetInt(key, 20);
-            var load = SceneManager.LoadSceneAsync("SampleScene");
+            var load = SceneManager.LoadSceneAsync("LevelLoader");
             while (!load.isDone) yield return null;
             var session = GameSession.instance;
             session.BeginRun(300f);
             yield return null;
+            var player = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pad);
+            var carrier = player.GetComponent<PlayerFrogCarry>();
             var frog = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"));
             var wander = frog.GetComponent<FrogWander>();
             var data = frog.GetComponent<Frog>();
@@ -972,10 +1001,10 @@ public class HubTransitionTests
             Assert.That(run.Quota, Is.GreaterThan(sale));
             var mailbox = Object.FindFirstObjectByType<Mailbox>();
             Assert.That(mailbox, Is.Not.Null);
-            Assert.That(wander.TryCarry(session.transform, session), Is.True);
+            Assert.That(wander.TryCarry(player.transform, carrier), Is.True);
             var tryDeposit = typeof(FrogWander).GetMethod("TryDeposit",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            Assert.That(tryDeposit.Invoke(wander, new object[] { mailbox, session }), Is.True);
+            Assert.That(tryDeposit.Invoke(wander, new object[] { mailbox, carrier }), Is.True);
             Assert.That(run.MoneyEarned, Is.Zero);
             run.remainingTime = 0.01f;
 
@@ -988,6 +1017,21 @@ public class HubTransitionTests
             Assert.That(FadeHandler.IsTransitioning, Is.False);
             Assert.That(hud.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "TIMES UP!"), Is.True);
             Assert.That(hud.GetComponentsInChildren<TMP_Text>().Any(label => label.text == "0:00"), Is.True);
+
+            while (run.Result == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(run.Result, Is.Not.Null);
+            Assert.That(run.Result.Players.Single().Coins, Is.EqualTo(sale));
+            var submit = player.actions.FindAction("UI/Submit").controls.OfType<ButtonControl>().First(c => c.device == pad);
+            yield return null;
+            SendButton(pad, submit, 1f);
+            yield return null;
+            SendButton(pad, submit, 0f);
+            yield return null;
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(20));
+            Assert.That(FadeHandler.IsTransitioning, Is.False);
+            SendButton(pad, submit, 1f);
+            yield return null;
+            SendButton(pad, submit, 0f);
 
             while ((SceneManager.GetActiveScene().name != "Hub" || FadeHandler.IsTransitioning) &&
                 Time.realtimeSinceStartup < deadline)
@@ -1012,6 +1056,7 @@ public class HubTransitionTests
         }
         finally
         {
+            InputSystem.RemoveDevice(pad);
             if (hadBalance) PlayerPrefs.SetInt(key, balance);
             else PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();

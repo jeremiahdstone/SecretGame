@@ -9,13 +9,6 @@ CBUFFER_START(UnityPerMaterial)
     half4 _BlackReplacement;
     half4 _PurpleReplacement;
     half _ReceivePaletteShadows;
-#ifndef POND_WATER
-    half4 _BakedRed;
-    half4 _BakedGreen;
-    half4 _BakedBlue;
-    half4 _BakedYellow;
-    half4 _BakedPurple;
-#endif
 #ifdef POND_WATER
     float _WaterPixelsPerUnit;
     float _WaterSpeed;

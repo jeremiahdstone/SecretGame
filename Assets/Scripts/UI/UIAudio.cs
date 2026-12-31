@@ -14,6 +14,7 @@ public sealed class UIAudio : ScriptableObject
     [SerializeField] private AudioClip clockTick;
     [SerializeField] private AudioClip roundStartWhistle;
     [SerializeField] private AudioClip success;
+    [SerializeField] private AudioClip sell;
     [SerializeField] private AudioClip cancel;
     [SerializeField] private AudioClip purchase;
 
@@ -75,11 +76,18 @@ public sealed class UIAudio : ScriptableObject
             audio.Play(audio.roundStartWhistle, 0.2f, pitch);
     }
 
-    internal static void PlaySuccess()
+    internal static void PlaySuccess(float pitch = 1f)
     {
         var audio = Sounds;
         if (audio != null)
-            audio.Play(audio.success, 0.3f, 1f);
+            audio.Play(audio.success, 0.3f, pitch);
+    }
+
+    internal static void PlaySell(float pitch)
+    {
+        var audio = Sounds;
+        if (audio != null)
+            audio.Play(audio.sell, 0.12f, pitch);
     }
 
     internal static void PlayCancel()

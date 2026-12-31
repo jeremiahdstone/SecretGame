@@ -11,12 +11,6 @@ Shader "SecretGame/UI/Sprite Color Replacer"
         _WhiteReplacement("White Replacement", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement", Color) = (1, 0, 1, 1)
-        [Toggle(_MATCH_BAKED_COLORS)] _MatchBakedColors("Match Baked Source Colors", Float) = 0
-        _BakedRed("Baked Red Source", Color) = (1, 0, 0, 1)
-        _BakedGreen("Baked Green Source", Color) = (0, 1, 0, 1)
-        _BakedBlue("Baked Blue Source", Color) = (0, 0, 1, 1)
-        _BakedYellow("Baked Yellow Source", Color) = (1, 1, 0, 1)
-        _BakedPurple("Baked Purple Source", Color) = (1, 0, 1, 1)
 
         [HideInInspector] _StencilComp("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil("Stencil ID", Float) = 0
@@ -51,7 +45,6 @@ Shader "SecretGame/UI/Sprite Color Replacer"
             CGPROGRAM
             #pragma vertex Vertex
             #pragma fragment Fragment
-            #pragma multi_compile_local_fragment _ _MATCH_BAKED_COLORS
             #pragma multi_compile_local_fragment _ UNITY_UI_CLIP_RECT
             #pragma multi_compile_local_fragment _ UNITY_UI_ALPHACLIP
             #include "UnityCG.cginc"
@@ -65,7 +58,6 @@ Shader "SecretGame/UI/Sprite Color Replacer"
             int _UIVertexColorAlwaysGammaSpace;
             half4 _RedReplacement, _GreenReplacement, _BlueReplacement, _YellowReplacement;
             half4 _WhiteReplacement, _BlackReplacement, _PurpleReplacement;
-            half4 _BakedRed, _BakedGreen, _BakedBlue, _BakedYellow, _BakedPurple;
             #include "SpritePalette.hlsl"
 
             struct Attributes

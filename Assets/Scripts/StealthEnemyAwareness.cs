@@ -1,5 +1,6 @@
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public partial class StealthEnemyAI
 {
@@ -61,6 +62,9 @@ public partial class StealthEnemyAI
 
     private void ShowPlayerDetected()
     {
+        if (trackedPlayer != null && trackedPlayer.GetComponentInParent<PlayerInput>() is PlayerInput player)
+            GameSession.instance?.CurrentRun?.RecordDetection(player.playerIndex);
+
         suspicionGainRate = 0f;
         ShowReaction(shockedReaction);
         reactionAudio.PlayNearby(gameplaySounds?.Detected, 0.2f, body.position);
