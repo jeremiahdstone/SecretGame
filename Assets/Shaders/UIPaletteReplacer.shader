@@ -11,6 +11,7 @@ Shader "SecretGame/UI/Sprite Color Replacer"
         _WhiteReplacement("White Replacement", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement", Color) = (1, 0, 1, 1)
+        [HideInInspector] _UseSilhouette("Use Silhouette", Float) = 0
 
         [HideInInspector] _StencilComp("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil("Stencil ID", Float) = 0
@@ -58,6 +59,7 @@ Shader "SecretGame/UI/Sprite Color Replacer"
             int _UIVertexColorAlwaysGammaSpace;
             half4 _RedReplacement, _GreenReplacement, _BlueReplacement, _YellowReplacement;
             half4 _WhiteReplacement, _BlackReplacement, _PurpleReplacement;
+            half _UseSilhouette;
             #include "SpritePalette.hlsl"
 
             struct Attributes
@@ -98,7 +100,7 @@ Shader "SecretGame/UI/Sprite Color Replacer"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 half4 color = tex2D(_MainTex, input.uv) + _TextureSampleAdd;
-                color.rgb = ReplacePaletteColor(color.rgb, 0);
+                color.rgb = _UseSilhouette > 0.5 ? _BlackReplacement.rgb : ReplacePaletteColor(color.rgb, 0);
                 color *= input.color;
                 #ifdef UNITY_UI_CLIP_RECT
                     half2 mask = saturate((_ClipRect.zw - _ClipRect.xy - abs(input.mask.xy)) * input.mask.zw);

@@ -1809,6 +1809,7 @@ MonoBehaviour:
   - {x: 3.15, y: -1.23}
   - {x: 4.35, y: -1.23}
   - {x: 5.55, y: -1.23}
+  spawnDuck: 1
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0

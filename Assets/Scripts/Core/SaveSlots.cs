@@ -7,6 +7,7 @@ internal static class SaveSlots
     internal const int Count = 3;
     private const string CatalogKey = "saves.v1";
     private const string LegacySavedKey = "saves.legacyCheckpoint";
+    private const string LegacyDucksKey = "saves.legacyDucks";
 
     [Serializable]
     internal sealed class Slot
@@ -27,16 +28,28 @@ internal static class SaveSlots
 
     private static Catalog catalog;
     private static Slot active;
+    private static DuckCollection legacyDucks;
     private static Catalog Saves => catalog ??= PlayerPrefs.HasKey(CatalogKey)
         ? JsonUtility.FromJson<Catalog>(PlayerPrefs.GetString(CatalogKey)) ?? new Catalog()
         : new Catalog();
     internal static GameData Progress => active?.progress;
+    internal static DuckCollection Ducks => Progress is GameData progress
+        ? (progress.ducks ??= new DuckCollection())
+        : (legacyDucks ??= JsonUtility.FromJson<DuckCollection>(PlayerPrefs.GetString(LegacyDucksKey, "{}"))
+            ?? new DuckCollection());
+
+    internal static void SaveDucks()
+    {
+        if (Progress == null) PlayerPrefs.SetString(LegacyDucksKey, JsonUtility.ToJson(Ducks));
+        Checkpoint();
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()
     {
         active = null;
         catalog = null;
+        legacyDucks = null;
     }
 
     internal static Slot Get(int number) => Saves.slots.Find(slot => slot.number == number);
@@ -91,6 +104,7 @@ internal static class SaveSlots
         if (PlayerPrefs.HasKey(CatalogKey)) return;
         var progress = NewProgress();
         progress.money = GameSession.BankedMoney;
+        progress.ducks = JsonUtility.FromJson<DuckCollection>(JsonUtility.ToJson(Ducks));
         bool hasLegacy = PlayerPrefs.HasKey(GameSession.BankedMoneyKey) || PlayerPrefs.HasKey(LegacySavedKey) ||
             CharacterData.HasLegacyProfiles;
         foreach (var variety in varieties)

@@ -60,6 +60,10 @@ public class RunData
     public RunResult Result { get; private set; }
     public long DepositTimeEarned { get; private set; }
     public long TackleTimeLost { get; private set; }
+    public int ToadPayoutMultiplier { get; set; } = 1;
+    public bool IgnoreToadCarrySlowdown { get; set; }
+    public float EnemySpeedMultiplier { get; set; } = 1f;
+    public float EnemyDetectionTimeMultiplier { get; set; } = 1f;
 
     public RunData(float duration, Material forestMaterial, Material darkForestMaterial, int secondsPerFrog = 5,
         int quotaPercent = 75)
@@ -85,14 +89,15 @@ public class RunData
     {
         if (Result != null || frog == null) return;
         frogsCaught++;
+        int payout = (int)Math.Min(int.MaxValue, (long)frog.SellValue * ToadPayoutMultiplier);
 
         RegisterPlayer(playerIndex);
         if (participants.TryGetValue(playerIndex, out var player))
-            player.Deposit(frog.Data != null ? frog.Data.rarity : FrogRarity.Common, secondsPerFrog, frog.SellValue);
+            player.Deposit(frog.Data != null ? frog.Data.rarity : FrogRarity.Common, secondsPerFrog, payout);
 
         remainingTime += secondsPerFrog;
         DepositTimeEarned += secondsPerFrog;
-        MoneyEarned = (int)Math.Min(int.MaxValue, (long)MoneyEarned + frog.SellValue);
+        MoneyEarned = (int)Math.Min(int.MaxValue, (long)MoneyEarned + payout);
         if (frog.Data != null && !string.IsNullOrEmpty(frog.Data.id))
             depositedFrogs.Add(new DepositedFrog { varietyId = frog.Data.id, size = frog.Size });
     }

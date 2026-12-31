@@ -105,7 +105,7 @@ public static class FrogPlacement
     private static bool CanPlace(FrogWander frog, Vector2 position, bool avoidCharacters = false)
     {
         // Reserve in-flight landings too; unsimulated frogs do not appear in physics queries yet.
-        foreach (var other in FrogWander.ActiveFrogs)
+        foreach (var other in FrogWander.ActiveCollectibles)
         {
             if (other == null || other == frog || !other.IsDropping)
                 continue;

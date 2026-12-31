@@ -65,6 +65,8 @@ public sealed class CustomizeMenu : MonoBehaviour
     private Tab tab;
     private int facing, openedFrame;
     private bool acceptingInput;
+    private static bool InputBlocked => GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter;
+    private bool AcceptingInput => acceptingInput && !InputBlocked;
     private Vector3 wardrobeRestScale;
     private Sequence wardrobeBounce;
     private Tween choicesFade, previewTween, scrollTween;
@@ -93,7 +95,7 @@ public sealed class CustomizeMenu : MonoBehaviour
         for (int i = 0; i < tabs.Length; i++)
         {
             var next = (Tab)i;
-            tabs[i].onClick.AddListener(() => { if (acceptingInput) ShowTab(next); });
+            tabs[i].onClick.AddListener(() => { if (AcceptingInput) ShowTab(next); });
         }
         rotateLeftButton.onClick.AddListener(() => Rotate(-1, false));
         rotateRightButton.onClick.AddListener(() => Rotate(1, false));
@@ -219,11 +221,20 @@ public sealed class CustomizeMenu : MonoBehaviour
             return;
         }
         RefreshGlyphs();
+        // Each wardrobe has its own event system, which otherwise keeps processing
+        // pointer input while a shared menu or the character picker is open.
+        events.enabled = !InputBlocked;
+        if (InputBlocked)
+        {
+            acceptingInput = false;
+            return;
+        }
         if (!acceptingInput)
         {
             acceptingInput = panelGroup.interactable && Time.frameCount > openedFrame && !submit.IsPressed() &&
-                !cancel.IsPressed() && previousTab?.IsPressed() != true && nextTab?.IsPressed() != true;
-            if (acceptingInput) SelectEquippedChoice();
+                !cancel.IsPressed() && previousTab?.IsPressed() != true && nextTab?.IsPressed() != true &&
+                rotateLeft?.IsPressed() != true && rotateRight?.IsPressed() != true;
+            if (acceptingInput && events.currentSelectedGameObject == null) SelectEquippedChoice();
             return;
         }
         if (cancel.WasPressedThisFrame()) Close();
@@ -258,7 +269,7 @@ public sealed class CustomizeMenu : MonoBehaviour
             rect.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y)) / canvas.scaleFactor;
             gridContent.anchoredPosition = Vector2.up * Mathf.Round(gridContent.anchoredPosition.y);
         }
-        if (!acceptingInput) return;
+        if (!AcceptingInput) return;
         UpdateOutfitDescription();
         var selected = events.currentSelectedGameObject;
         if (selected == null || !selected.activeInHierarchy || !selected.transform.IsChildOf(panel.transform))
@@ -387,7 +398,7 @@ public sealed class CustomizeMenu : MonoBehaviour
 
     private void EquipChoice(int index)
     {
-        if (!acceptingInput) return;
+        if (!AcceptingInput) return;
         var data = character.Data;
         switch (tab)
         {
@@ -433,7 +444,7 @@ public sealed class CustomizeMenu : MonoBehaviour
 
     private void Rotate(int delta, bool fromShortcut)
     {
-        if (!acceptingInput) return;
+        if (!AcceptingInput) return;
         facing = (facing + delta + 4) % 4;
         preview.sprite = character.EquippedOutfit?.Facing(facing);
         FitSprite(preview, previewWindow.rect.size, 4);

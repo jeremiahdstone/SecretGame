@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &10001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 40001}
+  - component: {fileID: 114001}
+  m_Layer: 0
+  m_Name: DuckCatalog
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &40001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &114001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b5f1828ff5fa0e483b1a3eb5047cacf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::DuckCatalog
+  ducks:
+  - {fileID: 114002, guid: ad3dcc6805aeb18ce4898fa00fd41867, type: 3}
+  - {fileID: 114002, guid: 1d2d64dec63dfd9d4dafe1b8049d0cc5, type: 3}
+  - {fileID: 114002, guid: 0301f6db6ad93b71f0969f1968b00fbc, type: 3}
+  - {fileID: 114002, guid: eab60d465e876e42779ed2c083b3eb1b, type: 3}
+  - {fileID: 114002, guid: 6282ad46110ff0a5a0094bfddb6fffcb, type: 3}
+  - {fileID: 114002, guid: 83ac41661909fb763fe16b4acbae7b70, type: 3}
+  - {fileID: 114002, guid: 6a3292080d24b22916ecb99d83cc2b85, type: 3}

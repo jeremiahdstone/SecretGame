@@ -219,7 +219,7 @@ public class GameSession : MonoBehaviour
         bool timedOut = timeoutRequested || (timedRun && run.remainingTime <= 0f);
         // A frog already thrown before the exit or timeout still counts, even if its
         // landing tween hadn't finished. Copy the list because completion removes frogs.
-        foreach (var frog in new List<FrogWander>(FrogWander.ActiveFrogs))
+        foreach (var frog in new List<FrogWander>(FrogWander.ActiveCollectibles))
             if (frog != null) frog.CompletePendingDeposit(run);
         if (!timeoutRequested) PlayRoundEnding(timedOut, run.QuotaMet);
         var scene = SceneManager.GetActiveScene();
@@ -306,6 +306,8 @@ public class GameSession : MonoBehaviour
 
     internal void FadeHubMusicForRoundStart() => music?.FadeHubForRoundStart();
     internal void SetHubMusicArea(HubMusicArea area) => music?.SetHubArea(area);
+    internal void EnterDuckShopMusic() => music?.EnterShop();
+    internal void ExitDuckShopMusic() => music?.ExitShop();
 
     internal void BeginLevelRun(GameSettings settings)
     {
@@ -325,7 +327,8 @@ public class GameSession : MonoBehaviour
         activeTackleTimePenalty = Mathf.Max(0, tacklePenalty);
         runScene = scene;
         levelMusicTrack = musicTrack;
-        CurrentRun = new RunData(Mathf.Max(0f, duration), ForestMaterial, DarkForestMaterial, frogBonus, quotaPercent);
+        CurrentRun = new RunData(Mathf.Max(0f, duration), forestMaterial, darkForestMaterial, frogBonus, quotaPercent);
+        DuckCatalog.Load()?.ApplyEnabledAbilities(CurrentRun);
         ClearRoundCountdown();
         roundStarting = countdown;
         if (!countdown) music?.BeginLevel(CurrentRun.remainingTime, levelMusicTrack);

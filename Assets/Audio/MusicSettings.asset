@@ -21,7 +21,7 @@ MonoBehaviour:
     clip: {fileID: 0}
     loop: 1
   shopMusic:
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 9b79d113f31d4ce4cbae1c9339224d38, type: 3}
     loop: 1
   hubFadeOut: 0.35
   levelTracks:

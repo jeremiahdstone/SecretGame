@@ -11,6 +11,7 @@ public sealed class NewToadPopup : MonoBehaviour
     [SerializeField] private Image toadImage;
     [SerializeField] private Material paletteMaterial;
     [SerializeField, Min(0.1f)] private float visibleDuration = 3.5f;
+    [SerializeField] private string discoveryHeading;
 
     private Material palette;
     private Sequence popupTween;
@@ -19,16 +20,6 @@ public sealed class NewToadPopup : MonoBehaviour
 
     internal void Populate(FrogData data, FrogSize size, Sprite sprite)
     {
-        toadName.text = $"{size} {data.ToadName}";
-        toadName.color = RarityColor(data.rarity);
-        toadName.textWrappingMode = TextWrappingModes.NoWrap;
-        toadImage.sprite = sprite;
-        toadImage.enabled = sprite != null;
-        toadImage.preserveAspect = true;
-        Vector3 imageScale = toadImage.rectTransform.localScale;
-        imageScale.x = Mathf.Abs(imageScale.x);
-        toadImage.rectTransform.localScale = imageScale;
-
         if (paletteMaterial != null && data.palette != null)
         {
             palette = new Material(paletteMaterial);
@@ -40,6 +31,32 @@ public sealed class NewToadPopup : MonoBehaviour
             palette.SetColor("_BlackReplacement", data.palette.outline);
             toadImage.material = palette;
         }
+        PopulateVisuals($"{size} {data.ToadName}", RarityColor(data.rarity), sprite);
+    }
+
+    internal void PopulateDuck(string duckName, Sprite icon, DuckPalette duckPalette)
+    {
+        if (paletteMaterial != null && duckPalette != null)
+        {
+            palette = new Material(paletteMaterial);
+            duckPalette.Apply(palette.SetColor);
+            toadImage.material = palette;
+        }
+        PopulateVisuals($"<size=55%><color=#FBB954>{discoveryHeading}</color></size>\n{duckName}",
+            new Color32(0xc7, 0xdc, 0xd0, 0xff), icon);
+    }
+
+    private void PopulateVisuals(string title, Color32 color, Sprite sprite)
+    {
+        toadName.text = title;
+        toadName.color = color;
+        toadName.textWrappingMode = TextWrappingModes.NoWrap;
+        toadImage.sprite = sprite;
+        toadImage.enabled = sprite != null;
+        toadImage.preserveAspect = true;
+        Vector3 imageScale = toadImage.rectTransform.localScale;
+        imageScale.x = Mathf.Abs(imageScale.x);
+        toadImage.rectTransform.localScale = imageScale;
         foreach (var graphic in GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
         var group = GetComponent<CanvasGroup>();
         group.interactable = false;
@@ -88,6 +105,8 @@ public sealed class NewToadPopup : MonoBehaviour
     private void OnDestroy()
     {
         popupTween?.Kill();
-        if (palette != null) Destroy(palette);
+        if (palette == null) return;
+        if (Application.isPlaying) Destroy(palette);
+        else DestroyImmediate(palette);
     }
 }

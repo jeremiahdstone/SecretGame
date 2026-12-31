@@ -20,6 +20,9 @@ internal sealed class RunMusic
     private MusicSettings.LevelTrack levelTrack;
     private MusicSettings.HubTrack mainHubTrack;
     private HubMusicArea hubArea;
+    private HubMusicArea previousShopArea;
+    private AudioClip previousShopClip;
+    private int previousShopPosition;
     private bool hubRequested;
     private bool gameplayMuted;
     private float urgencyStartsAt;
@@ -55,6 +58,23 @@ internal sealed class RunMusic
         hubArea = area;
         if (ending == null)
             PlayHub();
+    }
+
+    internal void EnterShop()
+    {
+        previousShopArea = hubArea;
+        previousShopClip = hub != null ? hub.clip : null;
+        previousShopPosition = hub != null ? hub.timeSamples : 0;
+        SetHubArea(HubMusicArea.Shop);
+    }
+
+    internal void ExitShop()
+    {
+        bool restorePosition = hub != null && hub.clip != previousShopClip;
+        SetHubArea(previousShopArea);
+        if (restorePosition && hub != null && previousShopClip != null && hub.clip == previousShopClip)
+            hub.timeSamples = Mathf.Clamp(previousShopPosition, 0, previousShopClip.samples - 1);
+        previousShopClip = null;
     }
 
     private void PlayHub()

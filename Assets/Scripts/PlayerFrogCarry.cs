@@ -23,6 +23,16 @@ public class PlayerFrogCarry : MonoBehaviour
     private InputAction drop;
 
     public int Count => stack.Count;
+    internal int ToadCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (var item in stack)
+                if (item != null && !item.IsDuck) count++;
+            return count;
+        }
+    }
     public IReadOnlyList<FrogWander> Frogs => stack;
     public Vector3 HeadSupportPosition
     {
@@ -111,6 +121,13 @@ public class PlayerFrogCarry : MonoBehaviour
             return;
         }
 
+        var duckShop = FindDuckShopTarget();
+        if (duckShop != null)
+        {
+            duckShop.Interact(input);
+            return;
+        }
+
         Mailbox mailbox = FindMailboxTarget();
         if (mailbox != null)
             DepositFrogs(mailbox);
@@ -131,6 +148,7 @@ public class PlayerFrogCarry : MonoBehaviour
     internal CustomizeMenu FindCustomizeTarget() => CustomizeMenu.FindTarget(input, Position);
 
     internal OutfitPodium FindOutfitPodiumTarget() => OutfitPodium.FindTarget(input, Position);
+    internal DuckShopProp FindDuckShopTarget() => DuckShopProp.FindTarget(input, Position);
 
     private void DepositFrogs(Mailbox mailbox)
     {
@@ -164,9 +182,9 @@ public class PlayerFrogCarry : MonoBehaviour
             return null;
         FrogWander nearest = null;
         float distance = pickupRadius * pickupRadius;
-        foreach (var frog in FrogWander.ActiveFrogs)
+        foreach (var frog in FrogWander.ActiveCollectibles)
         {
-            if (frog == null || frog.IsCarried)
+            if (frog == null || frog.IsCarried || frog.gameObject.scene != gameObject.scene)
                 continue;
             float candidateDistance = ((Vector2)frog.transform.position - Position).sqrMagnitude;
             if (candidateDistance <= distance && FrogPlacement.CanReach(Position, frog))

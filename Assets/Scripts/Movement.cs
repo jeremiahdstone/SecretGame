@@ -91,7 +91,8 @@ public class Movement : MonoBehaviour
         (attackRemaining > 0f || Time.time >= nextAttackTime);
     public float HitWobbleAngle => usingShakeSprite && shakeSprite != null
         ? Mathf.DeltaAngle(0f, shakeSprite.transform.localEulerAngles.z) : 0f;
-    private float CarrySpeedMultiplier => Mathf.Pow(1f - slowdownPerFrog, frogCarry != null ? frogCarry.Count : 0);
+    private float CarrySpeedMultiplier => GameSession.instance?.CurrentRun?.IgnoreToadCarrySlowdown == true || frogCarry == null
+        ? 1f : Mathf.Pow(1f - slowdownPerFrog, frogCarry.ToadCount);
     public float CurrentSpeed => walkSpeed * (IsSprinting ? sprintMultiplier : 1f) * CarrySpeedMultiplier;
 
     private void Awake()

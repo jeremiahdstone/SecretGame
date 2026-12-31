@@ -11,6 +11,7 @@ public sealed class LevelLayout : MonoBehaviour
     [SerializeField] private Vector2 center;
     [SerializeField] private Vector2 size = new Vector2(20f, 12f);
     [SerializeField] private Vector2[] playerSpawns = Array.Empty<Vector2>();
+    [SerializeField] private bool spawnDuck;
 
     public Bounds WorldBounds => new Bounds(center, new Vector3(size.x, size.y, 1f));
     internal IReadOnlyList<Vector2> PlayerSpawns => playerSpawns;
@@ -83,8 +84,44 @@ public sealed class LevelLayout : MonoBehaviour
                 }
             }
         }
+        if (spawnDuck) SpawnDuck(grid, firstSpawn.node, level);
         prepared = true;
         return true;
+    }
+
+    private void SpawnDuck(GridGraph grid, GraphNode playerSpawn, ProceduralLevel level)
+    {
+        var random = new System.Random(level != null ? level.Seed ^ 0x5d2ca7 : Guid.NewGuid().GetHashCode());
+        var duck = DuckCatalog.Load()?.ChooseUndiscovered(random);
+        if (duck == null) return;
+
+        // Use the player's connected navigation area after bridge and scenery colliders are ready.
+        var candidates = new List<Vector2>();
+        grid.GetNodes(node =>
+        {
+            if (!node.Walkable || node.Area != playerSpawn.Area) return;
+            Vector2 position = (Vector3)node.position;
+            if (level == null || level.IsDryGround(position)) candidates.Add(position);
+        });
+
+        var collider = duck.GetComponent<CircleCollider2D>();
+        var filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(duck.GetComponent<FrogWander>().BlockingLayers);
+        var overlaps = new List<Collider2D>();
+        while (candidates.Count > 0)
+        {
+            int index = random.Next(candidates.Count);
+            Vector2 position = candidates[index];
+            candidates[index] = candidates[candidates.Count - 1];
+            candidates.RemoveAt(candidates.Count - 1);
+            if (Physics2D.OverlapCircle(position + collider.offset, collider.radius + 0.03f, filter, overlaps) != 0)
+                continue;
+
+            Instantiate(duck, position, Quaternion.identity, transform);
+            Physics2D.SyncTransforms();
+            return;
+        }
+        Debug.LogError($"No accessible duck spawn in {gameObject.scene.name}.", this);
     }
 
     internal void PrepareBackdropNavigation()

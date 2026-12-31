@@ -320,6 +320,82 @@ public class HubTransitionTests
         }
     }
 
+    [UnityTest]
+    public IEnumerator OtherPlayersCustomizationIgnoresInputUntilPauseCloses()
+    {
+        var pad = InputSystem.AddDevice<Gamepad>();
+        var pausePad = InputSystem.AddDevice<Gamepad>();
+        PauseMenu pause = null;
+        try
+        {
+            yield return SceneManager.LoadSceneAsync("Hub");
+            yield return null;
+            var player = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pad);
+            var pauseOwner = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pausePad);
+            var hub = Object.FindFirstObjectByType<CustomizeMenu>();
+            const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic;
+            typeof(CustomizeMenu).GetMethod("Open", fields, null, new[] { typeof(PlayerInput) }, null)
+                .Invoke(hub, new object[] { player });
+            var menu = Object.FindObjectsByType<CustomizeMenu>(FindObjectsSortMode.None)
+                .Single(candidate => (PlayerInput)typeof(CustomizeMenu).GetField("owner", fields).GetValue(candidate) == player);
+            var events = (EventSystem)typeof(CustomizeMenu).GetField("events", fields).GetValue(menu);
+            var deadline = Time.realtimeSinceStartup + 3f;
+            while (events.currentSelectedGameObject == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(events.currentSelectedGameObject, Is.Not.Null);
+            var selection = events.currentSelectedGameObject;
+            var tab = typeof(CustomizeMenu).GetField("tab", fields);
+            var originalTab = tab.GetValue(menu);
+            var preview = (Image)typeof(CustomizeMenu).GetField("preview", fields).GetValue(menu);
+            var originalSprite = preview.sprite;
+            var character = player.GetComponent<PlayerCharacter>();
+            var originalOutfit = character.Data.equippedOutfitId;
+            int originalHair = character.Data.hairColor, originalSkin = character.Data.skinColor;
+
+            pause = Object.FindObjectsByType<PauseMenu>(FindObjectsSortMode.None).Single(candidate => !candidate.IsExtractionMenu);
+            yield return PressCustomizationAction(pauseOwner, pausePad, "Player/Pause");
+            Assert.That(PauseMenu.IsOpen, Is.True);
+            Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(events.enabled, Is.False, "Suspend the wardrobe's pointer event processing too.");
+
+            var navigation = player.actions.FindAction("UI/Navigate", true).controls.OfType<Vector2Control>()
+                .First(control => control.device == pad);
+            InputSystem.QueueDeltaStateEvent(navigation, Vector2.down);
+            yield return null;
+            yield return null;
+            InputSystem.QueueDeltaStateEvent(navigation, Vector2.zero);
+            foreach (var action in new[] { "UI/Submit", "UI/CustomizeNextTab", "UI/CustomizePreviousTab",
+                "UI/CustomizeRotateLeft", "UI/CustomizeRotateRight", "UI/Cancel" })
+                yield return PressCustomizationAction(player, pad, action);
+            foreach (var button in menu.GetComponentsInChildren<Button>()) button.onClick.Invoke();
+
+            Assert.That(PauseMenu.IsOpen, Is.True, "The other player cannot dismiss the shared pause menu.");
+            Assert.That(player.currentActionMap.name, Is.EqualTo("UI"), "Cancel must leave customization open.");
+            Assert.That(events.currentSelectedGameObject, Is.SameAs(selection));
+            Assert.That(tab.GetValue(menu), Is.EqualTo(originalTab));
+            Assert.That(preview.sprite, Is.SameAs(originalSprite));
+            Assert.That(character.Data.equippedOutfitId, Is.EqualTo(originalOutfit));
+            Assert.That(character.Data.hairColor, Is.EqualTo(originalHair));
+            Assert.That(character.Data.skinColor, Is.EqualTo(originalSkin));
+
+            yield return PressCustomizationAction(pauseOwner, pausePad, "UI/Cancel");
+            Assert.That(PauseMenu.IsOpen, Is.False);
+            Assert.That(events.enabled, Is.True);
+            yield return PressCustomizationAction(player, pad, "UI/CustomizeNextTab");
+            Assert.That(tab.GetValue(menu), Is.Not.EqualTo(originalTab), "Customization works again after resume.");
+            yield return PressCustomizationAction(player, pad, "UI/CustomizeRotateRight");
+            Assert.That(preview.sprite, Is.Not.SameAs(originalSprite));
+            yield return PressCustomizationAction(player, pad, "UI/Cancel");
+            Assert.That(player.currentActionMap.name, Is.EqualTo("Player"));
+        }
+        finally
+        {
+            if (pause != null) pause.Close();
+            InputSystem.RemoveDevice(pausePad);
+            InputSystem.RemoveDevice(pad);
+        }
+    }
+
     private static IEnumerator PressCustomizationAction(PlayerInput player, InputDevice device, string action)
     {
         var button = player.actions.FindAction(action, true).controls.OfType<ButtonControl>()

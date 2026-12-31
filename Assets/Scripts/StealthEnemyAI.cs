@@ -443,7 +443,7 @@ public partial class StealthEnemyAI : MonoBehaviour
                 teamRecognitionElapsed = 0f;
                 teamRecognitionStart = Suspicion;
             }
-            teamRecognitionElapsed += deltaTime;
+            teamRecognitionElapsed += deltaTime / DetectionTimeMultiplier;
             Suspicion = Mathf.Max(Suspicion, Mathf.Lerp(teamRecognitionStart, 1f,
                 Mathf.Clamp01(teamRecognitionElapsed / Mathf.Max(0.05f, teamRecognitionTime))));
         }
@@ -706,10 +706,13 @@ public partial class StealthEnemyAI : MonoBehaviour
 
     public float DetectionTimeAtDistance(float distance)
     {
-        if (IsAlerted)
-            return alertedDetectionTime;
-        return Mathf.Lerp(nearDetectionTime, farDetectionTime, Mathf.Clamp01(distance / visionRange));
+        float time = IsAlerted ? alertedDetectionTime :
+            Mathf.Lerp(nearDetectionTime, farDetectionTime, Mathf.Clamp01(distance / visionRange));
+        return time * DetectionTimeMultiplier;
     }
+
+    private static float DetectionTimeMultiplier => GameSession.instance?.CurrentRun?.EnemyDetectionTimeMultiplier ?? 1f;
+    private static float EnemySpeedMultiplier => GameSession.instance?.CurrentRun?.EnemySpeedMultiplier ?? 1f;
 
     private void BeginSearch()
     {
@@ -1238,7 +1241,7 @@ public partial class StealthEnemyAI : MonoBehaviour
             : new Vector2(0f, Mathf.Sign(direction.y));
 
         // Stopping distance applies to the destination, never to intermediate corners.
-        float travel = Mathf.Min(speed * Time.fixedDeltaTime, waypointDistance);
+        float travel = Mathf.Min(speed * EnemySpeedMultiplier * Time.fixedDeltaTime, waypointDistance);
         if (finalWaypoint)
             travel = Mathf.Min(travel, Mathf.Max(0f, distance - stoppingDistance));
         direction = AvoidNearbyEnemies(direction);
@@ -1429,7 +1432,7 @@ public partial class StealthEnemyAI : MonoBehaviour
         animator.SetFloat(FacingY, facing.y);
         animator.SetBool(Moving, velocity.sqrMagnitude > 0.0001f);
         animator.SetBool(HoldingFrog, taskFrog != null && taskFrog.IsCarried && taskFrog.ReservationOwner == this);
-        animator.SetFloat(AnimationSpeed, patrolSpeed > 0f ? LocomotionSpeed / patrolSpeed : 1f);
+        animator.SetFloat(AnimationSpeed, patrolSpeed > 0f ? LocomotionSpeed * EnemySpeedMultiplier / patrolSpeed : 1f);
     }
 
     private void OnDisable()

@@ -24,7 +24,7 @@ public sealed class GameMenu : MonoBehaviour
     private static int closedFrame = -1;
     public static bool IsOpen => activeMenu != null;
     internal static bool BlocksGameplay => IsOpen || closedFrame == Time.frameCount || PauseMenu.BlocksGameplay ||
-        GameSession.BlocksRoundGameplay;
+        GameSession.BlocksRoundGameplay || DuckShop.BlocksGameplay;
     public GameSettings Settings { get; private set; }
     internal bool AcceptingInput => activeMenu == this && acceptingInput && confirmation == null && !FadeHandler.IsTransitioning;
 
@@ -82,7 +82,7 @@ public sealed class GameMenu : MonoBehaviour
 
     public bool Open(PlayerInput player, HubPlaySign playSign)
     {
-        if (IsOpen || PauseMenu.IsOpen || player == null || !player.inputIsActive || player.hasMissingRequiredDevices ||
+        if (IsOpen || PauseMenu.IsOpen || DuckShop.BlocksGameplay || player == null || !player.inputIsActive || player.hasMissingRequiredDevices ||
             FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return false;
         var uiMap = player.actions?.FindActionMap("UI");
         if (uiMap == null) return false;

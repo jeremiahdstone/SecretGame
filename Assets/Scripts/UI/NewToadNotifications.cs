@@ -20,6 +20,7 @@ public sealed class NewToadNotifications : MonoBehaviour
     private LevelCameraRig cameras;
     private PlayerControlHints controlHints;
     private NewToadPopup template;
+    private NewToadPopup duckTemplate;
 
     private sealed class Stack
     {
@@ -36,6 +37,8 @@ public sealed class NewToadNotifications : MonoBehaviour
         internal FrogData Data;
         internal FrogSize Size;
         internal Sprite Sprite;
+        internal string DuckName;
+        internal DuckPalette DuckPalette;
     }
 
     private sealed class Entry
@@ -50,6 +53,7 @@ public sealed class NewToadNotifications : MonoBehaviour
         cameras = GetComponent<LevelCameraRig>();
         controlHints = GetComponent<PlayerControlHints>();
         template = Resources.Load<NewToadPopup>("NewToadPopup");
+        duckTemplate = Resources.Load<NewToadPopup>("NewDuckPopup");
     }
 
     private void OnEnable() => active.Add(this);
@@ -57,17 +61,22 @@ public sealed class NewToadNotifications : MonoBehaviour
     internal static void Notify(PlayerInput player, Frog frog)
     {
         if (player == null || frog == null || frog.Data == null) return;
+        Enqueue(player, new Discovery { Data = frog.Data, Size = frog.Size, Sprite = frog.VisualRenderer?.sprite });
+    }
+
+    internal static void Notify(PlayerInput player, Duck duck)
+    {
+        if (player == null || duck == null) return;
+        Enqueue(player, new Discovery { DuckName = duck.DisplayName, Sprite = duck.Icon, DuckPalette = duck.Palette });
+    }
+
+    private static void Enqueue(PlayerInput player, Discovery discovery)
+    {
         foreach (var notifications in active)
         {
-            if (notifications.gameObject.scene != player.gameObject.scene || notifications.template == null || notifications.cameras.SharedHud == null) continue;
-            var stack = notifications.GetStack(player);
-            var renderer = frog.VisualRenderer;
-            stack.Pending.Enqueue(new Discovery
-            {
-                Data = frog.Data,
-                Size = frog.Size,
-                Sprite = renderer != null ? renderer.sprite : null
-            });
+            var prefab = discovery.Data != null ? notifications.template : notifications.duckTemplate;
+            if (notifications.gameObject.scene != player.gameObject.scene || prefab == null || notifications.cameras.SharedHud == null) continue;
+            notifications.GetStack(player).Pending.Enqueue(discovery);
             return;
         }
     }
@@ -85,7 +94,7 @@ public sealed class NewToadNotifications : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (cameras.SharedHud == null || template == null) return;
+        if (cameras.SharedHud == null) return;
         float clearance = controlHints != null ? controlHints.BottomClearance(cameras.SharedHud) : 0f;
         float bottom = clearance > 0f ? Mathf.Max(margin, clearance + spacing) : margin;
         visiblePlayers.Clear();
@@ -138,13 +147,16 @@ public sealed class NewToadNotifications : MonoBehaviour
         // Keep overflow queued so even a full stack of discoveries remains readable.
         float y = stack.Bottom;
         foreach (var existing in stack.Entries) y += existing.Height + spacing;
-        if (y + template.Rect.rect.height * popupScale + margin > stack.Root.rect.height && stack.Entries.Count > 0) return;
+        var discovery = stack.Pending.Peek();
+        var prefab = discovery.Data != null ? template : duckTemplate;
+        if (y + prefab.Rect.rect.height * popupScale + margin > stack.Root.rect.height && stack.Entries.Count > 0) return;
         var slot = new GameObject("Toad Notification Slot", typeof(RectTransform)).GetComponent<RectTransform>();
         slot.SetParent(stack.Root, false);
         slot.anchorMin = slot.anchorMax = slot.pivot = Vector2.zero;
-        var discovery = stack.Pending.Dequeue();
-        var popup = Instantiate(template, slot);
-        popup.Populate(discovery.Data, discovery.Size, discovery.Sprite);
+        stack.Pending.Dequeue();
+        var popup = Instantiate(prefab, slot);
+        if (discovery.Data != null) popup.Populate(discovery.Data, discovery.Size, discovery.Sprite);
+        else popup.PopulateDuck(discovery.DuckName, discovery.Sprite, discovery.DuckPalette);
         float scale = ScaleFor(stack, popup);
         slot.localScale = Vector3.one * scale;
         slot.anchoredPosition = new Vector2(margin, y);

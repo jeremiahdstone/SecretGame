@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -70,7 +71,7 @@ public class NewToadDiscoveryTests
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         firstPad = InputSystem.AddDevice<Gamepad>();
         secondPad = InputSystem.AddDevice<Gamepad>();
-        yield return SceneManager.LoadSceneAsync("SampleScene");
+        yield return SceneManager.LoadSceneAsync("LevelLoader");
         yield return null;
         GameSession.instance.BeginRun(300f);
         first = PlayerInputManager.instance.JoinPlayer(pairWithDevice: firstPad);
@@ -115,7 +116,7 @@ public class NewToadDiscoveryTests
         Assert.That(PlayerPrefs.HasKey("CollectedFrog." + common.id), Is.False, "Pickup must not consume the discovery.");
         yield return new WaitForSeconds(0.4f);
         var mailbox = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Mailbox.prefab"),
-            first.transform.position + Vector3.down, Quaternion.identity, root.transform);
+            first.transform.position + Vector3.down * .75f, Quaternion.identity, root.transform);
         Physics2D.SyncTransforms();
         yield return PressInteract(first, firstPad);
         Assert.That(carry.Count, Is.Zero);
@@ -155,7 +156,7 @@ public class NewToadDiscoveryTests
         MakeFrog(common, "SmallFrog", second);
         yield return null;
         Assert.That(second.GetComponent<PlayerFrogCarry>().TryPickUpNearest(), Is.True);
-        SetPosition(second, (Vector2)mailbox.transform.position + Vector2.up);
+        SetPosition(second, (Vector2)mailbox.transform.position + Vector2.up * .75f);
         yield return new WaitForSeconds(0.4f);
         yield return PressInteract(second, secondPad);
         yield return new WaitForSecondsRealtime(0.7f);
@@ -211,10 +212,19 @@ public class NewToadDiscoveryTests
     {
         var action = player.actions.FindAction("Player/Interact", true);
         var button = action.controls.OfType<ButtonControl>().First(c => c.device == pad);
-        InputSystem.QueueDeltaStateEvent(button, 1f);
+        QueueButton(button, 1f);
         yield return null;
         yield return null;
-        InputSystem.QueueDeltaStateEvent(button, 0f);
+        QueueButton(button, 0f);
         yield return null;
+    }
+
+    private static void QueueButton(ButtonControl button, float value)
+    {
+        using (StateEvent.From(button.device, out var inputEvent))
+        {
+            button.WriteValueIntoEvent(value, inputEvent);
+            InputSystem.QueueEvent(inputEvent);
+        }
     }
 }

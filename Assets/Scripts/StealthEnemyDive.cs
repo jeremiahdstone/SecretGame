@@ -103,7 +103,7 @@ public partial class StealthEnemyAI
         // Integrate a linearly decelerating slide, including a tick that straddles landing.
         float slideTravel = diveSlideDuration > 0f
             ? diveSlideSpeed * (slideStop - slideStart) * (1f - (slideStart + slideStop) / (2f * diveSlideDuration)) : 0f;
-        float travel = diveBlocked ? 0f : diveSpeed * flightTime + slideTravel;
+        float travel = diveBlocked ? 0f : (diveSpeed * flightTime + slideTravel) * EnemySpeedMultiplier;
         Vector2 displacement = SweepMovement(diveDirection, travel);
         bool wasBlocked = diveBlocked;
         if (displacement.magnitude + 0.0001f < travel)

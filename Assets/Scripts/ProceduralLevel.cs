@@ -164,6 +164,12 @@ public sealed class ProceduralLevel : MonoBehaviour
         Debug.Log($"Generated {preset} ({mapSize}, {bounds.size.x} x {bounds.size.y}), seed {seed}", this);
     }
 
+    internal bool IsDryGround(Vector2 position)
+    {
+        var tile = ground.WorldToCell(position);
+        return ground.HasTile(tile) && !water.HasTile(tile);
+    }
+
     private List<Vector3> SpawnLogs(List<Vector3> bushPositions, Transform forest)
     {
         var positions = new List<Vector3>();

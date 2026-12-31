@@ -1,0 +1,79 @@
+using UnityEngine;
+
+public enum DuckAppearance { Normal, Tophat, Fez, Shades, Cap }
+
+[ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(FrogWander))]
+public sealed class Duck : MonoBehaviour
+{
+    [SerializeField] private string id;
+    [SerializeField] private string displayName;
+    [SerializeField, TextArea] private string description;
+    [SerializeField, Min(0)] private int price;
+    [SerializeField] private DuckAppearance appearance;
+    [SerializeField] private Sprite icon;
+    [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private DuckAbility ability;
+    [SerializeField] private DuckPalette palette;
+
+    public string Id => id;
+    public string DisplayName => displayName;
+    public string Description => description;
+    public int Price => price;
+    public DuckAppearance Appearance => appearance;
+    public Sprite Icon => icon;
+    public DuckAbility Ability => ability;
+    internal DuckPalette Palette => palette;
+    public bool Discovered => SaveSlots.Ducks.Find(id)?.discovered == true;
+    public bool Purchased => SaveSlots.Ducks.Find(id)?.purchased == true;
+    public bool Enabled => Purchased && SaveSlots.Ducks.Find(id)?.enabled == true;
+
+    private MaterialPropertyBlock properties;
+
+    private void OnEnable() => ApplyPalette();
+
+#if UNITY_EDITOR
+    private bool refreshQueued;
+    private void OnValidate() => refreshQueued = true;
+    private void Update()
+    {
+        if (!refreshQueued) return;
+        refreshQueued = false;
+        ApplyPalette();
+    }
+#endif
+
+    private void ApplyPalette()
+    {
+        if (spriteRenderer == null || palette == null) return;
+        properties ??= new MaterialPropertyBlock();
+        spriteRenderer.GetPropertyBlock(properties);
+        palette.Apply(properties.SetColor);
+        spriteRenderer.SetPropertyBlock(properties);
+    }
+
+    // The popup owns its material instance. Future menus can use the same icon palette.
+    public void ApplyIconPalette(Material material) => palette?.Apply(material.SetColor);
+}
+
+[System.Serializable]
+public sealed class DuckPalette
+{
+    [SerializeField] private Color billAndFeet;
+    [SerializeField] private Color head;
+    [SerializeField] private Color darkHead;
+    [SerializeField] private Color body;
+    [SerializeField] private Color darkBody;
+    [SerializeField] private Color wingsAndTail;
+    [SerializeField] private Color darkWingsAndTail;
+
+    internal void Apply(System.Action<int, Color> set)
+    {
+        set(Shader.PropertyToID("_YellowReplacement"), billAndFeet);
+        set(Shader.PropertyToID("_GreenReplacement"), head);
+        set(Shader.PropertyToID("_BlueReplacement"), darkHead);
+        set(Shader.PropertyToID("_PurpleReplacement"), body);
+        set(Shader.PropertyToID("_RedReplacement"), darkBody);
+        set(Shader.PropertyToID("_WhiteReplacement"), wingsAndTail);
+        set(Shader.PropertyToID("_BlackReplacement"), darkWingsAndTail);
+    }
+}

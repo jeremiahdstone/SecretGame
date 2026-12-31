@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 706583148311596913, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_Name
+      value: Golden Goose
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: id
+      value: golden-goose
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: displayName
+      value: Golden Goose
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: description
+      value: "Every toad deposit pays four times as much. Mind the golden footprints."
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: price
+      value: 400
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: appearance
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: icon
+      value: 
+      objectReference: {fileID: -812736009, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: ability
+      value: 
+      objectReference: {fileID: 114003}
+    - target: {fileID: 7326711791239933437, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 3c11fa7c95533203d8a40f59f48307f4, type: 2}
+    - target: {fileID: 3916572354454598533, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -812736009, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
+    - target: {fileID: 5865071870050059803, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.8125
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.r
+      value: 0.984313725
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.g
+      value: 0.419607843
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.b
+      value: 0.11372549
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.r
+      value: 0.976470588
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.g
+      value: 0.760784314
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.b
+      value: 0.168627451
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.r
+      value: 0.803921569
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.g
+      value: 0.407843137
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.b
+      value: 0.239215686
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.body.r
+      value: 0.984313725
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.body.g
+      value: 0.725490196
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.body.b
+      value: 0.329411765
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkBody.r
+      value: 0.619607843
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkBody.g
+      value: 0.337254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkBody.b
+      value: 0.223529412
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.wingsAndTail.r
+      value: 0.984313725
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.wingsAndTail.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.wingsAndTail.b
+      value: 0.525490196
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.r
+      value: 0.901960784
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.g
+      value: 0.564705882
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.b
+      value: 0.305882353
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 706583148311596913, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 114003}
+  m_SourcePrefab: {fileID: 100100000, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+--- !u!1 &10001 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 706583148311596913, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+  m_PrefabInstance: {fileID: 1001}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &114002 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+  m_PrefabInstance: {fileID: 1001}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d57cd973c282f46e21b2c0e5eb326a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::Duck
+--- !u!114 &114003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27b6bc4773600a905ccffcffba5fb111, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::DuckToadPayout
+  multiplier: 4

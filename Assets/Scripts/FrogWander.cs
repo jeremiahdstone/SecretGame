@@ -35,6 +35,7 @@ public partial class FrogWander : MonoBehaviour
     private Rigidbody2D body;
     private Collider2D groundCollider;
     private Animator animator;
+    private Duck duck;
     private CharacterFootsteps footsteps;
     private SpriteRenderer sprite;
     private Vector3 visualRestPosition;
@@ -45,6 +46,7 @@ public partial class FrogWander : MonoBehaviour
     private float idleRemaining;
     private float jumpClipLength = 1f;
     private static readonly List<FrogWander> activeFrogs = new List<FrogWander>();
+    private static readonly List<FrogWander> activeCollectibles = new List<FrogWander>();
     private Object reservationOwner;
     private Transform carryAnchor;
     private Transform carrier;
@@ -72,7 +74,9 @@ public partial class FrogWander : MonoBehaviour
     public bool IsHopping { get; private set; }
     public FrogWanderArea WanderArea { get => wanderArea; set => wanderArea = value; }
     public static IReadOnlyList<FrogWander> ActiveFrogs => activeFrogs;
+    internal static IReadOnlyList<FrogWander> ActiveCollectibles => activeCollectibles;
     public bool IsCarried => carried;
+    public bool IsDuck => duck != null;
     public Object ReservationOwner => reservationOwner;
     public LayerMask BlockingLayers => obstacleLayers;
     public float CarriedHeight => carriedHeight;
@@ -251,7 +255,8 @@ public partial class FrogWander : MonoBehaviour
             RestoreCarryIdleFrame();
             var depositor = reservationOwner is PlayerFrogCarry playerCarry
                 ? playerCarry.GetComponent<UnityEngine.InputSystem.PlayerInput>() : null;
-            depositMailbox.ReceiveFrog(GetComponent<Frog>(), depositRun, depositor);
+            if (duck != null) depositMailbox.ReceiveDuck(duck, depositRun, depositor);
+            else depositMailbox.ReceiveFrog(GetComponent<Frog>(), depositRun, depositor);
             carried = false;
             carryMotion = CarryMotion.None;
             gameObject.SetActive(false);
@@ -272,8 +277,8 @@ public partial class FrogWander : MonoBehaviour
         if (animator == null || animator.runtimeAnimatorController == null)
             return;
         animator.enabled = true;
-        animator.SetBool(Hopping, true);
-        animator.Play("Hop", 0, 0f);
+        animator.SetBool(Hopping, duck == null);
+        animator.Play(duck != null ? "Idle" : "Hop", 0, 0f);
         animator.Update(0f);
         // The existing Hop clip contains the jumping sprite; hold that pose during the tween.
         animator.enabled = false;
@@ -381,6 +386,7 @@ public partial class FrogWander : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
+        duck = GetComponent<Duck>();
         groundCollider = GetComponent<Collider2D>();
         footsteps = new CharacterFootsteps(transform, null, footstepSounds);
         body.gravityScale = 0f;
@@ -399,15 +405,15 @@ public partial class FrogWander : MonoBehaviour
         if (animator != null && animator.runtimeAnimatorController != null)
         {
             foreach (var clip in animator.runtimeAnimatorController.animationClips)
-                if (clip.name.EndsWith("Jump", System.StringComparison.OrdinalIgnoreCase))
+                if (clip.name.EndsWith(duck != null ? "Walk" : "Jump", System.StringComparison.OrdinalIgnoreCase))
                     jumpClipLength = Mathf.Max(clip.length, 0.001f);
         }
     }
 
     private void OnEnable()
     {
-        if (!activeFrogs.Contains(this))
-            activeFrogs.Add(this);
+        activeCollectibles.Add(this);
+        if (!IsDuck) activeFrogs.Add(this);
         FrogCollisionRules.RegisterFrog(this);
         idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
         if (ribbitSound != null && ribbitReaction != null)
@@ -536,6 +542,7 @@ public partial class FrogWander : MonoBehaviour
     private void OnDisable()
     {
         StopRibbit();
+        activeCollectibles.Remove(this);
         activeFrogs.Remove(this);
         if (carried)
             RestoreFromCarry(carryMotion == CarryMotion.Drop ? (Vector2)dropTarget : lastCarrierPosition);

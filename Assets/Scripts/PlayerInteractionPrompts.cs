@@ -75,12 +75,13 @@ public class PlayerInteractionPrompts : MonoBehaviour
         var customize = canInteract && playSign == null && exit == null && bush == null ? carry.FindCustomizeTarget() : null;
         var podium = canInteract && playSign == null && exit == null && bush == null && customize == null ? carry.FindOutfitPodiumTarget() : null;
         bool canUseScenery = canInteract && playSign == null && exit == null && bush == null && customize == null && podium == null;
-        Mailbox mailbox = canUseScenery ? carry.FindMailboxTarget() : null;
-        PickupTarget = canUseScenery && mailbox == null ? carry.FindPickupTarget() : null;
+        var duckShop = canUseScenery ? carry.FindDuckShopTarget() : null;
+        Mailbox mailbox = canUseScenery && duckShop == null ? carry.FindMailboxTarget() : null;
+        PickupTarget = canUseScenery && duckShop == null && mailbox == null ? carry.FindPickupTarget() : null;
         TakedownTarget = attackControl != null ? movement.FindTakedownTarget() : null;
         Transform interactTarget = playSign != null ? playSign.transform :
             exit != null ? exit.transform : bush != null ? bush.transform : customize != null ? customize.InteractionTarget :
-            podium != null ? podium.transform : mailbox != null ? mailbox.Visual :
+            podium != null ? podium.transform : duckShop != null ? duckShop.transform : mailbox != null ? mailbox.Visual :
             PickupTarget != null ? PickupTarget.transform : null;
         UpdateHint(ref pickup, interactTarget, interactControl, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
