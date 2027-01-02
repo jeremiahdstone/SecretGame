@@ -106,7 +106,7 @@ public sealed class LevelLayout : MonoBehaviour
 
         var collider = duck.GetComponent<CircleCollider2D>();
         var filter = new ContactFilter2D { useTriggers = false };
-        filter.SetLayerMask(duck.GetComponent<FrogWander>().BlockingLayers);
+        filter.SetLayerMask(duck.GetComponent<Carryable>().BlockingLayers);
         var overlaps = new List<Collider2D>();
         while (candidates.Count > 0)
         {

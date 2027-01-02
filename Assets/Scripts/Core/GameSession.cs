@@ -31,8 +31,10 @@ public class GameSession : MonoBehaviour
     private double nextCountdownChange;
     internal int? RoundStartBeat { get; private set; }
     internal bool HasTimedOut => timeoutRequested;
+    internal static bool RoundIsEnding => instance != null &&
+        (instance.HasTimedOut || instance.CurrentRun?.Result != null);
     internal static bool BlocksRoundGameplay => instance != null &&
-        (instance.roundStarting || instance.HasTimedOut || instance.CurrentRun?.Result != null);
+        (instance.roundStarting || RoundIsEnding);
 
     [Header("Forest Materials")]
     [FormerlySerializedAs("LightForestMaterial")]
@@ -219,8 +221,7 @@ public class GameSession : MonoBehaviour
         bool timedOut = timeoutRequested || (timedRun && run.remainingTime <= 0f);
         // A frog already thrown before the exit or timeout still counts, even if its
         // landing tween hadn't finished. Copy the list because completion removes frogs.
-        foreach (var frog in new List<FrogWander>(FrogWander.ActiveCollectibles))
-            if (frog != null) frog.CompletePendingDeposit(run);
+        MailboxDeposit.CompletePending(run);
         if (!timeoutRequested) PlayRoundEnding(timedOut, run.QuotaMet);
         var scene = SceneManager.GetActiveScene();
         bool ReturnToHub() => LocalMultiplayer.TryLoadWithPlayers(hubScene, scene, () => CompleteRun(run, timedOut));
@@ -257,6 +258,9 @@ public class GameSession : MonoBehaviour
 
     private void PlayRoundEnding(bool timedOut, bool quotaMet)
     {
+        foreach (var player in PlayerInput.all)
+            if (player.gameObject.scene == runScene && player.TryGetComponent<PlayerCarry>(out var carry))
+                carry.EndTransport();
         UIAudio.PlayRoundWhistle(0.9f);
         music?.EndLevel(timedOut, quotaMet);
     }

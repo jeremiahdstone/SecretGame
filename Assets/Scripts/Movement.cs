@@ -5,14 +5,14 @@ using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Rigidbody2D), typeof(PlayerInput), typeof(Animator))]
-[RequireComponent(typeof(PlayerFrogCarry))]
+[RequireComponent(typeof(PlayerCarry))]
 public class Movement : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float walkSpeed = 3f;
     [SerializeField, Min(1f)] private float sprintMultiplier = 1.75f;
     [SerializeField, Min(1f)] private float sprintAnimationMultiplier = 1.75f;
     [SerializeField, Range(0f, 0.95f)] private float movementDeadzone = 0.1f;
-    [Tooltip("Fraction of the remaining walk and sprint speed lost for each carried frog.")]
+    [Tooltip("Fraction of the remaining walk and sprint speed lost per unit of carried weight.")]
     [SerializeField, Range(0f, 0.5f)] private float slowdownPerFrog = 0.12f;
 
     [Header("Run particles")]
@@ -58,7 +58,8 @@ public class Movement : MonoBehaviour
     private Rigidbody2D body;
     private PlayerInput playerInput;
     private Animator animator;
-    private PlayerFrogCarry frogCarry;
+    private PlayerCarry carry;
+    private Carryable carryable;
     private InputAction moveAction;
     private InputAction sprintAction;
     private InputAction attackAction;
@@ -80,6 +81,8 @@ public class Movement : MonoBehaviour
     private SpriteRenderer shakeSprite;
     private bool spriteWasHidden;
     private bool usingShakeSprite;
+    private Tween throwPose;
+    private float animatorSpeedBeforeThrow;
 
     public Vector2 MoveInput { get; private set; }
     public Vector2 FacingDirection => facing;
@@ -87,12 +90,13 @@ public class Movement : MonoBehaviour
     public bool IsStunned => hitStunRemaining > 0f;
     public bool IsHitReacting => IsStunned || hitJoltRemaining > 0f;
     public bool IsAttacking => attackRemaining > 0f;
-    public bool CanStartAttack => isActiveAndEnabled && !IsHitReacting &&
+    public bool CanStartAttack => isActiveAndEnabled && !IsHitReacting && !IsTransported && throwPose == null &&
         (attackRemaining > 0f || Time.time >= nextAttackTime);
     public float HitWobbleAngle => usingShakeSprite && shakeSprite != null
         ? Mathf.DeltaAngle(0f, shakeSprite.transform.localEulerAngles.z) : 0f;
-    private float CarrySpeedMultiplier => GameSession.instance?.CurrentRun?.IgnoreToadCarrySlowdown == true || frogCarry == null
-        ? 1f : Mathf.Pow(1f - slowdownPerFrog, frogCarry.ToadCount);
+    internal bool IsTransported => carryable != null && !carryable.IsGrounded;
+    private float CarrySpeedMultiplier => carry == null ? 1f : Mathf.Pow(1f - slowdownPerFrog,
+        carry.StackWeight(GameSession.instance?.CurrentRun?.IgnoreToadCarrySlowdown == true));
     public float CurrentSpeed => walkSpeed * (IsSprinting ? sprintMultiplier : 1f) * CarrySpeedMultiplier;
 
     private void Awake()
@@ -106,14 +110,20 @@ public class Movement : MonoBehaviour
         attackAudio = new NearbyAudio(transform, gameplaySounds != null ? gameplaySounds.Output : null);
         body.gravityScale = 0f;
         body.constraints |= RigidbodyConstraints2D.FreezeRotation;
-        frogCarry = GetComponent<PlayerFrogCarry>();
-        if (frogCarry == null)
-            frogCarry = gameObject.AddComponent<PlayerFrogCarry>();
+        carry = GetComponent<PlayerCarry>();
+        carryable = GetComponent<Carryable>();
+        if (carryable != null)
+            carryable.StateChanged += OnCarryStateChanged;
         FrogCollisionRules.RegisterCharacter(this);
     }
 
     private void OnEnable() => FrogCollisionRules.RegisterCharacter(this);
-    private void OnDestroy() => FrogCollisionRules.UnregisterCharacter(this);
+    private void OnDestroy()
+    {
+        if (carryable != null)
+            carryable.StateChanged -= OnCarryStateChanged;
+        FrogCollisionRules.UnregisterCharacter(this);
+    }
 
     private void Start()
     {
@@ -133,7 +143,7 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (IsHitReacting || FadeHandler.IsTransitioning || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)) || PlayerMapOverlay.BlocksGameplay(playerInput))
+        if (IsTransported || IsHitReacting || FadeHandler.IsTransitioning || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)) || PlayerMapOverlay.BlocksGameplay(playerInput))
         {
             MoveInput = Vector2.zero;
             IsSprinting = false;
@@ -161,7 +171,7 @@ public class Movement : MonoBehaviour
         // even when this player has no interaction-prompt component.
         FindTakedownTarget();
 
-        if (playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices &&
+        if (throwPose == null && playerInput.inputIsActive && !playerInput.hasMissingRequiredDevices &&
             attackAction != null && attackAction.WasPressedThisFrame() &&
             (attackRemaining > 0f || Time.time >= nextAttackTime))
         {
@@ -197,7 +207,7 @@ public class Movement : MonoBehaviour
     // the action and paired devices; reading it never enables or remaps bindings.
     internal Vector2 ReadMoveInput()
     {
-        if (!playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)) ||
+        if (IsTransported || !playerInput.inputIsActive || playerInput.hasMissingRequiredDevices || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)) ||
             PlayerMapOverlay.BlocksGameplay(playerInput) || OutfitPodium.BlocksGameplay(playerInput)) return Vector2.zero;
         var action = moveAction ?? playerInput.actions?.FindAction("Player/Move");
         Vector2 value = action != null ? Vector2.ClampMagnitude(action.ReadValue<Vector2>(), 1f) : Vector2.zero;
@@ -248,7 +258,7 @@ public class Movement : MonoBehaviour
     /// <summary>The same eligible target used by attacks and their button prompt.</summary>
     public StealthEnemyAI FindTakedownTarget()
     {
-        if (!isActiveAndEnabled || IsHitReacting)
+        if (!isActiveAndEnabled || IsHitReacting || IsTransported)
             return null;
         StealthEnemyAI nearest = null;
         float nearestDistance = float.PositiveInfinity;
@@ -278,8 +288,10 @@ public class Movement : MonoBehaviour
     /// <summary>Recoils, wobbles, and briefly stuns the player, cancelling the current attack.</summary>
     public void ApplyHitJolt(Vector2 direction)
     {
-        if (!isActiveAndEnabled)
+        if (!isActiveAndEnabled || IsTransported)
             return;
+        StopThrowPose();
+        carryable?.CancelSquash();
         hitJoltDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : -facing;
         hitJoltRemaining = hitJoltSpeed > 0f ? hitJoltDuration : 0f;
         hitStunRemaining = Mathf.Max(hitStunRemaining, hitStunDuration);
@@ -295,6 +307,58 @@ public class Movement : MonoBehaviour
     {
         Vector3 local = transform.InverseTransformPoint(position);
         return transform.TransformPoint(Quaternion.Euler(0f, 0f, HitWobbleAngle) * local);
+    }
+
+    private void OnCarryStateChanged(CarryState state)
+    {
+        if (state == CarryState.Grounded)
+        {
+            FrogCollisionRules.RegisterCharacter(this);
+            return;
+        }
+        MoveInput = Vector2.zero;
+        IsSprinting = false;
+        attackRemaining = 0f;
+        hitJoltRemaining = 0f;
+        hitStunRemaining = 0f;
+        StopThrowPose();
+        StopHitShake();
+        UpdateAnimator();
+    }
+
+    internal void PlayThrow(Vector2 direction, float intensity, float poseDuration)
+    {
+        StopHitShake();
+        FaceDirection(direction);
+        attackAudio.Play(gameplaySounds?.AttackWhoosh, 0.05f, 0.8f);
+        carryable?.PlaySquash(intensity);
+        if (animator.runtimeAnimatorController == null || !animator.HasState(0, AttackState))
+            return;
+        StopThrowPose();
+        animator.SetBool(Attacking, true);
+        animator.Play(AttackState, 0, 0f);
+        animator.Update(0f);
+        var clips = animator.GetCurrentAnimatorClipInfo(0);
+        if (clips.Length > 0)
+        {
+            var attackClip = clips[0].clip;
+            animator.Play(AttackState, 0, 1f / (attackClip.length * attackClip.frameRate));
+            animator.Update(0f);
+        }
+        animatorSpeedBeforeThrow = animator.speed;
+        animator.speed = 0f;
+        throwPose = DOVirtual.DelayedCall(poseDuration, StopThrowPose, ignoreTimeScale: false).SetTarget(this);
+    }
+
+    private void StopThrowPose()
+    {
+        if (throwPose == null)
+            return;
+        throwPose.Kill();
+        throwPose = null;
+        if (animator != null)
+            animator.speed = animatorSpeedBeforeThrow;
+        UpdateAnimator();
     }
 
     private void StartHitShake()
@@ -335,7 +399,7 @@ public class Movement : MonoBehaviour
 
     private void OnFootstep(AnimationEvent step)
     {
-        if (!isActiveAndEnabled || IsHitReacting || IsAttacking || MoveInput == Vector2.zero ||
+        if (!isActiveAndEnabled || IsTransported || throwPose != null || IsHitReacting || IsAttacking || MoveInput == Vector2.zero ||
             body.linearVelocity.sqrMagnitude <= 0.0001f || !footsteps.ShouldPlay(step))
             return;
 
@@ -379,6 +443,8 @@ public class Movement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (IsTransported)
+            return;
         if (FadeHandler.IsTransitioning || (GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(playerInput)))
         {
             body.linearVelocity = Vector2.zero;
@@ -408,6 +474,7 @@ public class Movement : MonoBehaviour
     {
         runParticles?.Clear();
         takedownLastInRange.Clear();
+        StopThrowPose();
         StopHitShake();
         attackRemaining = 0f;
         hitJoltRemaining = 0f;
@@ -427,7 +494,7 @@ public class Movement : MonoBehaviour
         animator.SetFloat(FacingX, facing.x);
         animator.SetFloat(FacingY, facing.y);
         animator.SetBool(Moving, MoveInput != Vector2.zero);
-        animator.SetBool(Attacking, attackRemaining > 0f);
+        animator.SetBool(Attacking, attackRemaining > 0f || throwPose != null);
         // Only locomotion uses this parameter, so sprint never accelerates idle animations.
         animator.SetFloat(AnimationSpeed, (IsSprinting ? sprintAnimationMultiplier : 1f) * CarrySpeedMultiplier);
     }

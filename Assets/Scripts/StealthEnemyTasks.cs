@@ -313,7 +313,7 @@ public partial class StealthEnemyAI
             return false;
         // The bush can hide its own interior; walls or cover across the entrance
         // still prevent the guard from identifying where the player went.
-        return FrogPlacement.CanReach(EyePosition, entryPosition, visionBlockingLayers) &&
+        return CarryPlacement.CanReach(EyePosition, entryPosition, visionBlockingLayers) &&
             bush.CanBeInvestigatedFrom(EyePosition, visionBlockingLayers);
     }
 
@@ -506,10 +506,10 @@ public partial class StealthEnemyAI
         foreach (var frog in FrogWander.ActiveFrogs)
         {
             if (frog == null || !frog.IsOutsideAssignedHabitat ||
-                (frog.ReservationOwner != null && frog.ReservationOwner != this))
+                (frog.Carry.ReservationOwner != null && frog.Carry.ReservationOwner != this))
                 continue;
             float distance = ((Vector2)frog.transform.position - body.position).sqrMagnitude;
-            bool urgent = interruptedPursuit && frog.WasRecentlyDroppedBy(trackedPlayer, aggroFrogDropMemory);
+            bool urgent = interruptedPursuit && frog.Carry.WasRecentlyDroppedBy(trackedPlayer, aggroFrogDropMemory);
             if ((urgent && !closestIsUrgent || urgent == closestIsUrgent && distance < closestDistance) && CanSee(frog.transform))
             {
                 closest = frog;
@@ -517,7 +517,7 @@ public partial class StealthEnemyAI
                 closestIsUrgent = urgent;
             }
         }
-        if (closest == null || !closest.TryReserve(this))
+        if (closest == null || !closest.Carry.TryReserve(this))
             return;
         ReleaseRescueTask();
         ClearTeamAlert();
@@ -593,7 +593,7 @@ public partial class StealthEnemyAI
             return frogRecheckRemaining <= 0f ? FinishFrogTask() : Vector2.zero;
         }
         if (taskFrog == null || !taskFrog.isActiveAndEnabled || taskFrog.WanderArea == null ||
-            taskFrog.ReservationOwner != this || frogTaskRemaining <= 0f)
+            taskFrog.Carry.ReservationOwner != this || frogTaskRemaining <= 0f)
             return FinishFrogTask();
         if (FrogPhase != FrogRetrievalPhase.Carrying)
         {
@@ -617,7 +617,7 @@ public partial class StealthEnemyAI
             {
                 EnsureFrogCarryPoint();
                 frogPickupLocation = taskFrog.transform.position;
-                if (!taskFrog.TryCarry(frogCarryPoint, this))
+                if (!taskFrog.Carry.TryCarry(frogCarryPoint, this))
                     return FinishFrogTask();
                 FrogPhase = FrogRetrievalPhase.Carrying;
                 frogTaskRemaining = frogTaskTimeout;
@@ -632,7 +632,7 @@ public partial class StealthEnemyAI
                 visible ? frogPickupDistance : arrivalDistance);
         }
 
-        if (!taskFrog.IsCarried)
+        if (!taskFrog.Carry.IsHeld)
             return FinishFrogTask();
         if (frogReturnArea != taskFrog.WanderArea || frogReturnAreaBounds != taskFrog.WanderArea.Bounds)
             frogReturnPlanned = false;
@@ -649,7 +649,7 @@ public partial class StealthEnemyAI
         {
             if (CanPlaceFrog(frogReturnPosition, body.position))
             {
-                if (!taskFrog.PutDown(frogReturnPosition, this))
+                if (!taskFrog.Carry.PutDown(frogReturnPosition, this))
                     return FinishFrogTask();
                 taskFrog = null;
                 frogReturnArea = null;
@@ -671,8 +671,10 @@ public partial class StealthEnemyAI
     private bool TryPlanFrogReturn()
     {
         var astar = AstarPath.active;
+        var item = taskFrog.Carry;
+        Vector2 offset = item.GroundColliderOffset;
         if (astar == null || astar.isScanning || !taskFrog.WanderArea.TryGetPlacementBounds(
-            taskFrog.GroundExtents + new Vector2(Mathf.Abs(taskFrog.GroundColliderOffset.x), Mathf.Abs(taskFrog.GroundColliderOffset.y)),
+            item.GroundExtents + new Vector2(Mathf.Abs(offset.x), Mathf.Abs(offset.y)),
             obstaclePadding, out Bounds interior))
             return false;
         var constraint = NavigationConstraint(astar);
@@ -721,12 +723,14 @@ public partial class StealthEnemyAI
 
     private bool CanPlaceFrog(Vector2 position, Vector2 guardPosition)
     {
-        Vector2 frogCenter = position + taskFrog.GroundColliderOffset;
-        Vector2 frogExtents = taskFrog.GroundExtents + Vector2.one * obstaclePadding;
+        var item = taskFrog.Carry;
+        Vector2 frogCenter = position + item.GroundColliderOffset;
+        Vector2 frogExtents = item.GroundExtents + Vector2.one * obstaclePadding;
         Vector2 guardOffset = (Vector2)groundCollider.bounds.center - body.position;
         Vector2 separation = frogCenter - (guardPosition + guardOffset);
         Vector2 combined = frogExtents + (Vector2)groundCollider.bounds.extents;
-        if (Mathf.Abs(separation.x) < combined.x && Mathf.Abs(separation.y) < combined.y)
+        if ((Mathf.Abs(separation.x) < combined.x && Mathf.Abs(separation.y) < combined.y) ||
+            CarryPlacement.LandingIsReserved(item, frogCenter, frogExtents))
             return false;
         var filter = new ContactFilter2D();
         filter.SetLayerMask(obstacleLayers);
@@ -771,7 +775,7 @@ public partial class StealthEnemyAI
     {
         if (taskFrog != null)
         {
-            if (taskFrog.IsCarried && taskFrog.ReservationOwner == this)
+            if (taskFrog.Carry.IsHeld && taskFrog.Carry.ReservationOwner == this)
             {
                 Vector2 drop = body.position;
                 for (int i = 0; i < 32; i++)
@@ -783,9 +787,9 @@ public partial class StealthEnemyAI
                     drop = candidate;
                     break;
                 }
-                taskFrog.PutDown(drop, this, false);
+                taskFrog.Carry.PutDown(drop, this, false);
             }
-            taskFrog.ReleaseReservation(this);
+            taskFrog.Carry.ReleaseReservation(this);
         }
         taskFrog = null;
         frogReturnArea = null;

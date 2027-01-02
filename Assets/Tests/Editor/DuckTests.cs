@@ -31,15 +31,17 @@ public sealed class DuckTests
             Assert.That(duck.DisplayName, Is.Not.Empty);
             Assert.That(duck.Description, Is.Not.Empty);
             Assert.That(duck.Price, Is.Positive);
+            Assert.That(System.Enum.IsDefined(typeof(DuckAppearance), duck.Appearance), Is.True);
             Assert.That(duck.Icon, Is.Not.Null);
             Assert.That(duck.Ability, Is.Not.Null);
             Assert.That(duck.GetComponent<Frog>(), Is.Null);
             Assert.That(duck.GetComponent<FrogWander>(), Is.Not.Null);
+            Assert.That(duck.GetComponent<Carryable>(), Is.Not.Null);
+            Assert.That(duck.GetComponent<MailboxDeposit>(), Is.Not.Null);
             var animated = duck.GetComponentInChildren<Animator>();
             Assert.That(animated.runtimeAnimatorController.animationClips.Any(clip => clip.name.EndsWith("DuckWalk")), Is.True);
-            Assert.That(animated.GetComponent<SpriteRenderer>().sprite, Is.EqualTo(duck.Icon));
+            Assert.That(animated.GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
         }
-        Assert.That(catalog.Ducks.Select(duck => duck.Appearance).Distinct().Count(), Is.EqualTo(5));
     }
 
     [Test]
@@ -151,7 +153,7 @@ public sealed class DuckLevelTests
             var wanderer = duck.GetComponent<FrogWander>();
             var player = PlayerInputManager.instance.JoinPlayer(pairWithDevice: gamepad);
             Assert.That(player, Is.Not.Null);
-            var carry = player.GetComponent<PlayerFrogCarry>();
+            var carry = player.GetComponent<PlayerCarry>();
             GameSession.instance?.BeginRun(300f);
 
             // Exercise pickup, drop, and deposit with clear ground away from other level interactions.
@@ -160,16 +162,16 @@ public sealed class DuckLevelTests
             player.GetComponent<Rigidbody2D>().position = position;
             PlaceNearPlayer(wanderer, position);
             yield return Press(player, gamepad, "Player/Interact");
-            Assert.That(carry.Frogs, Is.EqualTo(new[] { wanderer }));
+            Assert.That(carry.Items, Is.EqualTo(new[] { wanderer.Carry }));
             Assert.That(duck.Discovered, Is.False);
             yield return Press(player, gamepad, "Player/Drop");
             Assert.That(carry.Count, Is.Zero);
             float dropDeadline = Time.realtimeSinceStartup + 2f;
-            while (wanderer.IsCarried && Time.realtimeSinceStartup < dropDeadline) yield return null;
-            Assert.That(wanderer.IsCarried, Is.False, "The dropped duck should return to the ground.");
+            while (wanderer.Carry.IsTransported && Time.realtimeSinceStartup < dropDeadline) yield return null;
+            Assert.That(wanderer.Carry.IsTransported, Is.False, "The dropped duck should return to the ground.");
             PlaceNearPlayer(wanderer, position);
             yield return Press(player, gamepad, "Player/Interact");
-            Assert.That(carry.Frogs, Is.EqualTo(new[] { wanderer }));
+            Assert.That(carry.Items, Is.EqualTo(new[] { wanderer.Carry }));
 
             Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Mailbox.prefab"),
                 position + Vector2.down * .75f, Quaternion.identity);

@@ -121,7 +121,7 @@ public sealed class BushHideout : MonoBehaviour
                 continue;
             float distance = ((Vector2)bush.transform.position - origin).sqrMagnitude;
             if (distance >= nearestDistance || distance > bush.interactionRange * bush.interactionRange ||
-                !FrogPlacement.CanReach(origin, bush.transform.position, Physics2D.DefaultRaycastLayers, bush.bushCollider))
+                !CarryPlacement.CanReach(origin, bush.transform.position, Physics2D.DefaultRaycastLayers, bush.bushCollider))
                 continue;
             nearest = bush;
             nearestDistance = distance;
@@ -129,7 +129,7 @@ public sealed class BushHideout : MonoBehaviour
         return nearest;
     }
 
-    internal void Interact(PlayerInput player, PlayerFrogCarry carry)
+    internal void Interact(PlayerInput player, PlayerCarry carry)
     {
         if (player == null || !player.inputIsActive || FadeHandler.IsTransitioning) return;
         if (Occupants.TryGetValue(player, out var occupant))
@@ -160,11 +160,7 @@ public sealed class BushHideout : MonoBehaviour
         foreach (var renderer in player.GetComponentsInChildren<Renderer>(true))
             if (prompts == null || !prompts.OwnsRenderer(renderer))
                 occupant.Renderers.Add((renderer, renderer.enabled));
-        // Carried frogs deliberately live outside the player's hierarchy.
-        foreach (var frog in carry.Frogs)
-            if (frog != null)
-                foreach (var renderer in frog.GetComponentsInChildren<Renderer>(true))
-                    occupant.Renderers.Add((renderer, renderer.enabled));
+        SaveStackRenderers(carry, occupant);
         body.linearVelocity = Vector2.zero;
         body.simulated = false;
         PlayState(occupant, JumpState);
@@ -185,18 +181,34 @@ public sealed class BushHideout : MonoBehaviour
             });
     }
 
+    private static void SaveStackRenderers(PlayerCarry carry, Occupant occupant)
+    {
+        // Carried items stay outside the carrier's Transform hierarchy.
+        foreach (var item in carry.Items)
+        {
+            if (item == null)
+                continue;
+            var prompts = item.GetComponent<PlayerInteractionPrompts>();
+            foreach (var renderer in item.GetComponentsInChildren<Renderer>(true))
+                if (prompts == null || !prompts.OwnsRenderer(renderer))
+                    occupant.Renderers.Add((renderer, renderer.enabled));
+            if (item.NestedStack != null)
+                SaveStackRenderers(item.NestedStack, occupant);
+        }
+    }
+
     private Tween Hop(Occupant occupant, Vector3 start, Vector3 end, bool entering = false) =>
         DOVirtual.Float(0f, 1f, hopDuration, progress =>
         {
             if (occupant.Player != null)
             {
-                occupant.Player.transform.position = FrogPlacement.HopPosition(start, end, progress, hopHeight);
+                occupant.Player.transform.position = CarryPlacement.HopPosition(start, end, progress, hopHeight);
                 if (entering) RecordEntryWitnesses(occupant);
             }
         }).SetEase(Ease.Linear);
 
     internal bool CanBeInvestigatedFrom(Vector2 origin, LayerMask layers) =>
-        FrogPlacement.CanReach(origin, InvestigationPosition, layers, bushCollider);
+        CarryPlacement.CanReach(origin, InvestigationPosition, layers, bushCollider);
 
     internal bool TryForceOut(Transform player, Vector2 enemyPosition)
     {

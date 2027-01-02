@@ -49,8 +49,11 @@ public static class StealthEnemySetup
         enemy.name = "StealthEnemy";
         try
         {
+            UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerThrow>());
+            UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerInteractionPrompts>());
             UnityEngine.Object.DestroyImmediate(enemy.GetComponent<Movement>());
-            UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerFrogCarry>());
+            UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerCarry>());
+            UnityEngine.Object.DestroyImmediate(enemy.GetComponent<Carryable>());
             UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerInput>());
             UnityEngine.Object.DestroyImmediate(enemy.GetComponent<PlayerCharacter>());
             enemy.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;

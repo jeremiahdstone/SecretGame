@@ -433,7 +433,7 @@ public class HubTransitionTests
                 nearExit + Vector3.right * 0.3f, Quaternion.identity);
             Physics2D.SyncTransforms();
             yield return null;
-            var carry = player.GetComponent<PlayerFrogCarry>();
+            var carry = player.GetComponent<PlayerCarry>();
             Assert.That(carry.TryPickUpNearest(), Is.True);
             var button = player.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
                 .First(control => control.device == pad);
@@ -927,8 +927,8 @@ public class HubTransitionTests
                 {
                     var wanderer = frog.GetComponent<FrogWander>();
                     var body = frog.GetComponent<Rigidbody2D>();
-                    var hits = Physics2D.OverlapBoxAll(body.position + wanderer.GroundColliderOffset,
-                        wanderer.GroundExtents * 2f - Vector2.one * 0.02f, 0f);
+                    var hits = Physics2D.OverlapBoxAll(body.position + wanderer.Carry.GroundColliderOffset,
+                        wanderer.Carry.GroundExtents * 2f - Vector2.one * 0.02f, 0f);
                     Assert.That(hits.Any(c => c is CompositeCollider2D || c is TilemapCollider2D), Is.False,
                         $"Frog spawned inside habitat scenery in {level.Seed}");
                 }
@@ -1079,7 +1079,7 @@ public class HubTransitionTests
             session.BeginRun(300f);
             yield return null;
             var player = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pad);
-            var carrier = player.GetComponent<PlayerFrogCarry>();
+            var carrier = player.GetComponent<PlayerCarry>();
             var frog = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"));
             var wander = frog.GetComponent<FrogWander>();
             var data = frog.GetComponent<Frog>();
@@ -1088,10 +1088,8 @@ public class HubTransitionTests
             Assert.That(run.Quota, Is.GreaterThan(sale));
             var mailbox = Object.FindFirstObjectByType<Mailbox>();
             Assert.That(mailbox, Is.Not.Null);
-            Assert.That(wander.TryCarry(player.transform, carrier), Is.True);
-            var tryDeposit = typeof(FrogWander).GetMethod("TryDeposit",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            Assert.That(tryDeposit.Invoke(wander, new object[] { mailbox, carrier }), Is.True);
+            Assert.That(wander.Carry.TryCarry(player.transform, carrier), Is.True);
+            Assert.That(frog.GetComponent<MailboxDeposit>().TryDeposit(mailbox, carrier), Is.True);
             Assert.That(run.MoneyEarned, Is.Zero);
             run.remainingTime = 0.01f;
 

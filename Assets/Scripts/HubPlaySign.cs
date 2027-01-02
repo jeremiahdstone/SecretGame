@@ -38,7 +38,7 @@ public sealed class HubPlaySign : MonoBehaviour
 
         Vector2 target = sign.interactionCollider.ClosestPoint(origin);
         return (target - origin).sqrMagnitude <= sign.interactionRange * sign.interactionRange &&
-            FrogPlacement.CanReach(origin, target, Physics2D.DefaultRaycastLayers, sign.interactionCollider)
+            CarryPlacement.CanReach(origin, target, Physics2D.DefaultRaycastLayers, sign.interactionCollider)
             ? sign : null;
     }
 

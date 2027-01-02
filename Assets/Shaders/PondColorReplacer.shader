@@ -10,6 +10,7 @@ Shader "SecretGame/2D/Pond Color Replacer"
         _WhiteReplacement("White Replacement (255, 255, 255)", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement (0, 0, 0)", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement (255, 0, 255)", Color) = (1, 0, 1, 1)
+        outlineColor("outlineColor", Color) = (0.0588235294, 0.0431372549, 0.0901960784, 1)
         _WaterPixelsPerUnit("Water Pixels Per Unit", Float) = 16
         _WaterSpeed("Water Animation Speed", Range(0, 2)) = 1
         [Toggle] _WaterDarkWaves("Diagonal Dark Waves", Float) = 1

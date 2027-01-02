@@ -8,6 +8,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _WhiteReplacement;
     half4 _BlackReplacement;
     half4 _PurpleReplacement;
+    half4 outlineColor;
     half _ReceivePaletteShadows;
 #ifdef POND_WATER
     float _WaterPixelsPerUnit;

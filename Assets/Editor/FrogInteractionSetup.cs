@@ -19,8 +19,8 @@ public static class FrogInteractionSetup
         var player = PrefabUtility.LoadPrefabContents(playerPath);
         try
         {
-            if (player.GetComponent<PlayerFrogCarry>() == null)
-                player.AddComponent<PlayerFrogCarry>();
+            if (player.GetComponent<PlayerCarry>() == null)
+                player.AddComponent<PlayerCarry>();
             PrefabUtility.SaveAsPrefabAsset(player, playerPath);
         }
         finally { PrefabUtility.UnloadPrefabContents(player); }

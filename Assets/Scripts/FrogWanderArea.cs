@@ -224,7 +224,7 @@ public class FrogWanderArea : MonoBehaviour
 
     private bool RandomizePosition(FrogWander wanderer)
     {
-        if (!FrogPlacement.TryFindSpawnPosition(wanderer, this, out var position)) return false;
+        if (!CarryPlacement.TryFindSpawnPosition(wanderer.Carry, this, out var position)) return false;
         wanderer.GetComponent<Rigidbody2D>().position = position;
         wanderer.transform.position = new Vector3(position.x, position.y, wanderer.transform.position.z);
         Physics2D.SyncTransforms();

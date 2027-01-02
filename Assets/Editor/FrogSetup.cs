@@ -128,6 +128,18 @@ public static class FrogSetup
             appearance.FindProperty("size").enumValueIndex = (int)(large ? FrogSize.Large : FrogSize.Small);
             appearance.FindProperty("spriteRenderer").objectReferenceValue = renderer;
             appearance.ApplyModifiedPropertiesWithoutUndo();
+
+            var carryable = new SerializedObject(frog.GetComponent<Carryable>());
+            carryable.FindProperty("visual").objectReferenceValue = renderer;
+            carryable.FindProperty("weightAffectedByToadBonus").boolValue = true;
+            carryable.FindProperty("footstepSounds").objectReferenceValue = settings.FindProperty("footstepSounds").objectReferenceValue;
+            carryable.FindProperty("carryPose").stringValue = "Hop";
+            carryable.FindProperty("idlePose").stringValue = "Idle";
+            carryable.FindProperty("hopParameter").stringValue = "IsHopping";
+            carryable.ApplyModifiedPropertiesWithoutUndo();
+            var deposit = new SerializedObject(frog.AddComponent<MailboxDeposit>());
+            deposit.FindProperty("frog").objectReferenceValue = appearance.targetObject;
+            deposit.ApplyModifiedPropertiesWithoutUndo();
             frog.SetActive(true);
             return PrefabUtility.SaveAsPrefabAsset(frog, prefabPath);
         }

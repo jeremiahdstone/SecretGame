@@ -11,6 +11,7 @@ Shader "SecretGame/UI/Sprite Color Replacer"
         _WhiteReplacement("White Replacement", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement", Color) = (1, 0, 1, 1)
+        outlineColor("outlineColor", Color) = (0.0588235294, 0.0431372549, 0.0901960784, 1)
         [HideInInspector] _UseSilhouette("Use Silhouette", Float) = 0
 
         [HideInInspector] _StencilComp("Stencil Comparison", Float) = 8
@@ -59,6 +60,7 @@ Shader "SecretGame/UI/Sprite Color Replacer"
             int _UIVertexColorAlwaysGammaSpace;
             half4 _RedReplacement, _GreenReplacement, _BlueReplacement, _YellowReplacement;
             half4 _WhiteReplacement, _BlackReplacement, _PurpleReplacement;
+            half4 outlineColor;
             half _UseSilhouette;
             #include "SpritePalette.hlsl"
 

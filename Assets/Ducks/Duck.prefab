@@ -43,6 +43,8 @@ GameObject:
   - component: {fileID: 1777808192246204162}
   - component: {fileID: 8300498975925809559}
   - component: {fileID: 5656733769726307041}
+  - component: {fileID: 783369104000010001}
+  - component: {fileID: 783369104000010002}
   - component: {fileID: 2019652813425879031}
   m_Layer: 0
   m_Name: Duck
@@ -146,7 +148,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: SecretGame.Runtime::FrogWander
   wanderArea: {fileID: 0}
   visual: {fileID: 8932130212703394215}
-  anchorPoint: {fileID: 5865071870050059803}
   hopDistance: {x: 0.5, y: 1.2}
   hopDuration: {x: 0.6, y: 1.0}
   idleDuration: {x: 0.4, y: 1.25}
@@ -156,10 +157,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   obstaclePadding: 0.03
-  pickupTweenDuration: 0.3
-  dropTweenDuration: 0.3
-  settleTweenDuration: 0.22
-  carryHopHeight: 0.3
+  ribbitSound: {fileID: 8300000, guid: 0c87667930beea740953ec20e00e97d7, type: 3}
+  ribbitReaction: {fileID: 7400000, guid: bc19545b93527dd4ba78be70bf2087b1, type: 2}
+  ribbitInterval: {x: 10, y: 20}
+  ribbitVolume: 0.18
 --- !u!114 &2019652813425879031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -180,6 +181,7 @@ MonoBehaviour:
   icon: {fileID: 7125141532141434894, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
   spriteRenderer: {fileID: 3916572354454598533}
   ability: {fileID: 0}
+  quackPitch: 1
   palette:
     billAndFeet: {r: 0.968627451, g: 0.588235294, b: 0.090196078, a: 1}
     head: {r: 0.976470588, g: 0.760784314, b: 0.168627451, a: 1}
@@ -408,3 +410,46 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &783369104000010001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 706583148311596913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9b2468d41304fa5b38f1c8a0928b19a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::Carryable
+  visual: {fileID: 3916572354454598533}
+  anchorPoint: {fileID: 5865071870050059803}
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  weight: 0
+  weightAffectedByToadBonus: 0
+  avoidCharactersOnLanding: 0
+  footstepSounds: {fileID: 11400000, guid: 8bb410a2659c4f2e8d1778695862731f, type: 2}
+  playCarryFootsteps: 0
+  pickupTweenDuration: 0.3
+  dropTweenDuration: 0.3
+  settleTweenDuration: 0.22
+  carryHopHeight: 0.3
+  carryPose: Idle
+  idlePose: Idle
+  hopParameter: IsHopping
+--- !u!114 &783369104000010002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 706583148311596913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72da962d747047389db85e602631f1fa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::MailboxDeposit
+  frog: {fileID: 0}
+  duck: {fileID: 2019652813425879031}

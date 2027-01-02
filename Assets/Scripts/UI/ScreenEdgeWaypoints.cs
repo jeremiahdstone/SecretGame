@@ -121,7 +121,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
 
         foreach (var frog in FrogWander.ActiveFrogs)
         {
-            if (!IsInScene(frog) || frog.IsCarried) continue;
+            if (!IsInScene(frog) || !frog.Carry.IsGrounded) continue;
             bool insideZone = false;
             foreach (var area in FrogWanderArea.ActiveAreas)
             {
@@ -168,7 +168,7 @@ public sealed class ScreenEdgeWaypoints : MonoBehaviour
         canvasScale = Mathf.Max(0.01f, canvasScale);
         Rect viewport = camera.pixelRect;
         Vector2 inset = iconSize * 0.5f + Vector2.one * (edgePadding * pixelScale);
-        bool holdingFrogs = owner.TryGetComponent<PlayerFrogCarry>(out var carry) && carry.Count > 0;
+        bool holdingFrogs = owner.TryGetComponent<PlayerCarry>(out var carry) && carry.Count > 0;
         var run = GameSession.instance?.CurrentRun;
         bool quotaMet = run != null && run.QuotaInitialized && run.QuotaMet;
         GeometryUtility.CalculateFrustumPlanes(camera, view.Frustum);

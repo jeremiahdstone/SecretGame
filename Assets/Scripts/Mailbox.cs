@@ -60,7 +60,7 @@ public sealed class Mailbox : MonoBehaviour
             Vector2 target = mailbox.mailboxCollider.ClosestPoint(origin);
             float distance = (target - origin).sqrMagnitude;
             if (distance > mailbox.interactionRange * mailbox.interactionRange || distance >= nearestDistance ||
-                !FrogPlacement.CanReach(origin, target, Physics2D.DefaultRaycastLayers, mailbox.mailboxCollider))
+                !CarryPlacement.CanReach(origin, target, Physics2D.DefaultRaycastLayers, mailbox.mailboxCollider))
                 continue;
             nearest = mailbox;
             nearestDistance = distance;
@@ -74,6 +74,23 @@ public sealed class Mailbox : MonoBehaviour
         if (run != null && run == GameSession.instance?.CurrentRun && GameSession.RecordFrogCapture(frog))
             NewToadNotifications.Notify(depositor, frog);
         Bounce();
+    }
+
+    internal void Interact(PlayerCarry carrier)
+    {
+        UIAudio.PlayBigPress();
+        bool launched = false;
+        for (int i = carrier.Count - 1; i >= 0; i--)
+        {
+            var item = carrier.Items[i];
+            if (item == null || !item.TryGetComponent<MailboxDeposit>(out var deposit) ||
+                !deposit.TryDeposit(this, carrier))
+                continue;
+            carrier.RemoveReleased(item);
+            launched = true;
+        }
+        if (!launched)
+            Bounce();
     }
 
     internal void ReceiveDuck(Duck duck, RunData run, PlayerInput depositor)

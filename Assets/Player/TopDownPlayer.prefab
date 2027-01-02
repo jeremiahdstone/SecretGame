@@ -153,6 +153,8 @@ GameObject:
   - component: {fileID: 1674100004546215165}
   - component: {fileID: 6196652550196204507}
   - component: {fileID: 4413253923758105236}
+  - component: {fileID: 783369104000010001}
+  - component: {fileID: 783369104000010003}
   - component: {fileID: 882937478300100010}
   - component: {fileID: 882937478300100011}
   m_Layer: 0
@@ -399,11 +401,15 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8baa0d09405a40bd945497da4278a581, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SecretGame.Runtime::PlayerFrogCarry
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerCarry
   pickupRadius: 1.25
   dropDistance: 0.9
   headAnchor: {fileID: 2642460346936384956}
   headOffset: {x: 0, y: 0.85, z: -0.05}
+  strugglePresses: 5
+  struggleTimeout: 0.65
+  struggleIntensity: 0.12
+  struggleWobbleDegrees: 12
 --- !u!114 &882937478300100010
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -490,3 +496,50 @@ MonoBehaviour:
   ninaPalette: {fileID: 2100000, guid: c3009be9a80f4ef88fd8b76f20fd0607, type: 2}
   jeremiahPalette: {fileID: 2100000, guid: 2b5f857710164bcc83b82aff69d59539, type: 2}
   uiPaletteShader: {fileID: 4800000, guid: 7819b706517c431198e485b63fba064a, type: 3}
+--- !u!114 &783369104000010001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3373510850045119099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9b2468d41304fa5b38f1c8a0928b19a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::Carryable
+  visual: {fileID: 668491395760273504}
+  anchorPoint: {fileID: 2642460346936384956}
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  weight: 1
+  weightAffectedByToadBonus: 0
+  avoidCharactersOnLanding: 1
+  footstepSounds: {fileID: 11400000, guid: 8bb410a2659c4f2e8d1778695862731f, type: 2}
+  playCarryFootsteps: 1
+  pickupTweenDuration: 0.3
+  dropTweenDuration: 0.3
+  settleTweenDuration: 0.22
+  carryHopHeight: 0.3
+  carryPose:
+  idlePose:
+  hopParameter:
+--- !u!114 &783369104000010003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3373510850045119099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f3a33d7578046ea82118078146904b2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::PlayerThrow
+  maxThrowDistance: 3
+  throwDuration: 0.52
+  arcHeight: 1.1
+  spinDegrees: 360
+  squashIntensity: 0.14
+  throwPoseDuration: 0.15

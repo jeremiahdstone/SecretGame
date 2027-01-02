@@ -136,7 +136,8 @@ public sealed class PlayerMapOverlay : MonoBehaviour
             bool available = ground != null && cameras.SharedHud != null && owner.inputIsActive &&
                 !owner.hasMissingRequiredDevices && !FadeHandler.IsTransitioning && !GameMenu.BlocksGameplay &&
                 !LocalMultiplayer.IsChoosingCharacter && !BushHideout.IsTransitioning(owner) && !OutfitPodium.BlocksGameplay(owner) &&
-                ((view.Open && !view.IsZoomedIn) || movement == null || (!movement.IsHitReacting && !movement.IsAttacking));
+                (movement == null || (!movement.IsTransported &&
+                    ((view.Open && !view.IsZoomedIn) || (!movement.IsHitReacting && !movement.IsAttacking))));
             if (!available)
             {
                 Close(view, true);
@@ -307,7 +308,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
         foreach (var area in FrogWanderArea.ActiveAreas)
             if (InScene(area))
                 foreach (var frog in FrogWander.ActiveFrogs)
-                    if (InScene(frog) && !frog.IsCarried && area.Contains(frog.transform.position))
+                    if (InScene(frog) && frog.Carry.IsGrounded && area.Contains(frog.transform.position))
                     {
                         occupiedAreas.Add(area);
                         break;

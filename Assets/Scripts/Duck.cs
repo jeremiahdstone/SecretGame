@@ -14,6 +14,8 @@ public sealed class Duck : MonoBehaviour
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private DuckAbility ability;
     [SerializeField] private DuckPalette palette;
+    [SerializeField, Range(0.2f, 2.9f), Tooltip("Base quack pitch. Each quack varies by up to 0.1.")]
+    private float quackPitch = 1f;
 
     public string Id => id;
     public string DisplayName => displayName;
@@ -23,6 +25,7 @@ public sealed class Duck : MonoBehaviour
     public Sprite Icon => icon;
     public DuckAbility Ability => ability;
     internal DuckPalette Palette => palette;
+    internal float QuackPitch => quackPitch;
     public bool Discovered => SaveSlots.Ducks.Find(id)?.discovered == true;
     public bool Purchased => SaveSlots.Ducks.Find(id)?.purchased == true;
     public bool Enabled => Purchased && SaveSlots.Ducks.Find(id)?.enabled == true;
@@ -65,6 +68,7 @@ public sealed class DuckPalette
     [SerializeField] private Color darkBody;
     [SerializeField] private Color wingsAndTail;
     [SerializeField] private Color darkWingsAndTail;
+    [SerializeField] private Color outlineColor = new Color32(15, 11, 23, 255);
 
     internal void Apply(System.Action<int, Color> set)
     {
@@ -75,5 +79,6 @@ public sealed class DuckPalette
         set(Shader.PropertyToID("_RedReplacement"), darkBody);
         set(Shader.PropertyToID("_WhiteReplacement"), wingsAndTail);
         set(Shader.PropertyToID("_BlackReplacement"), darkWingsAndTail);
+        set(Shader.PropertyToID("outlineColor"), outlineColor);
     }
 }

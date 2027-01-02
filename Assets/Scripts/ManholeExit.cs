@@ -58,7 +58,7 @@ public sealed class ManholeExit : MonoBehaviour
             Vector2 center = exit.opening.position;
             float distance = (center - origin).sqrMagnitude;
             if (distance > exit.interactionRange * exit.interactionRange || distance >= nearestDistance ||
-                !FrogPlacement.CanReach(origin, center, Physics2D.DefaultRaycastLayers, exit.interactionCollider))
+                !CarryPlacement.CanReach(origin, center, Physics2D.DefaultRaycastLayers, exit.interactionCollider))
                 continue;
             nearest = exit;
             nearestDistance = distance;
@@ -66,7 +66,7 @@ public sealed class ManholeExit : MonoBehaviour
         return nearest;
     }
 
-    internal void Interact(PlayerInput input, PlayerFrogCarry carry)
+    internal void Interact(PlayerInput input, PlayerCarry carry)
     {
         if (exiting != null || FadeHandler.IsTransitioning || GameMenu.BlocksGameplay) return;
 
@@ -99,7 +99,8 @@ public sealed class ManholeExit : MonoBehaviour
     {
         if (!isActiveAndEnabled || exiting != null || FadeHandler.IsTransitioning || input == null || !input.inputIsActive ||
             input.hasMissingRequiredDevices || input.gameObject.scene != gameObject.scene ||
-            !input.TryGetComponent<PlayerFrogCarry>(out var carry) || carry.Count > 0) return;
+            !input.TryGetComponent<PlayerCarry>(out var carry) || carry.Count > 0 ||
+            (carry.Self != null && !carry.Self.IsGrounded)) return;
 
         interactionFeedback?.Kill();
         transform.localScale = restScale;
@@ -127,7 +128,7 @@ public sealed class ManholeExit : MonoBehaviour
             .Append(DOVirtual.Float(0f, 1f, 0.36f, progress =>
             {
                 if (player != null)
-                    player.transform.position = FrogPlacement.HopPosition(playerPosition, landing, progress, 0.5f);
+                    player.transform.position = CarryPlacement.HopPosition(playerPosition, landing, progress, 0.5f);
             }).SetEase(Ease.Linear))
             .AppendCallback(() =>
             {

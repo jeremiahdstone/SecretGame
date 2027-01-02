@@ -10,6 +10,7 @@ Shader "SecretGame/2D/Sprite Color Replacer"
         _WhiteReplacement("White Replacement (255, 255, 255)", Color) = (1, 1, 1, 1)
         _BlackReplacement("Black Replacement (0, 0, 0)", Color) = (0, 0, 0, 1)
         _PurpleReplacement("Purple Replacement (255, 0, 255)", Color) = (1, 0, 1, 1)
+        outlineColor("outlineColor", Color) = (0.0588235294, 0.0431372549, 0.0901960784, 1)
         [Toggle] _ReceivePaletteShadows("Receive Forest Palette Shadows", Float) = 0
         [HideInInspector] _MaskTex("Mask", 2D) = "white" {}
         [HideInInspector] _NormalMap("Normal Map", 2D) = "bump" {}

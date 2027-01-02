@@ -4,7 +4,7 @@ using UnityEngine.Playables;
 
 public partial class FrogWander
 {
-    [Header("Ribbit")]
+    [Header("Animal Call")]
     [SerializeField] private AudioClip ribbitSound;
     [SerializeField] private AnimationClip ribbitReaction;
     [SerializeField] private Vector2 ribbitInterval = new Vector2(10f, 20f);
@@ -44,13 +44,13 @@ public partial class FrogWander
             return;
 
         ribbitRemaining -= Time.deltaTime;
-        if (ribbitRemaining > 0f || IsHopping || IsDropping || carryMotion == CarryMotion.Deposit || ribbitGraph.IsValid())
+        if (ribbitRemaining > 0f || IsHopping || Carry.IsInFlight || Carry.State == CarryState.Transferring || ribbitGraph.IsValid())
             return;
         ScheduleRibbit();
 
         var scene = gameObject.scene;
-        Vector2 position = carried ? lastCarrierPosition : body.position;
-        bool heardByGuard = !IsInsideHabitat(position) && StealthEnemyAI.NotifyNearbySound(scene, position);
+        Vector2 position = Carry.GroundPosition;
+        bool heardByGuard = !IsDuck && !IsInsideHabitat(position) && StealthEnemyAI.NotifyNearbySound(scene, position);
         float distance = LocalMultiplayer.NearestPlayerDistance(scene, position, 11f);
         float volume = ribbitVolume * (1f - Mathf.InverseLerp(2f, 11f, distance));
         if (volume > 0f || heardByGuard)
@@ -79,7 +79,7 @@ public partial class FrogWander
         ribbitRenderer.sortingLayerID = sprite.sortingLayerID;
         ribbitRenderer.sortingOrder = sprite.sortingOrder + 12;
         ribbitRenderer.gameObject.SetActive(true);
-        ribbitGraph = PlayableGraph.Create("Frog Ribbit Reaction");
+        ribbitGraph = PlayableGraph.Create("Animal Call Reaction");
         ribbitGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
         var playable = AnimationClipPlayable.Create(ribbitGraph, ribbitReaction);
         var output = AnimationPlayableOutput.Create(ribbitGraph, "Sprite", ribbitAnimator);
@@ -87,7 +87,9 @@ public partial class FrogWander
         ribbitGraph.Play();
         ribbitGraph.Evaluate(0f);
         reactionRemaining = ribbitReaction.length;
-        reactionPitch = Random.Range(ribbitPitch.x, ribbitPitch.y);
+        reactionPitch = IsDuck
+            ? Random.Range(duck.QuackPitch - 0.1f, duck.QuackPitch + 0.1f)
+            : Random.Range(ribbitPitch.x, ribbitPitch.y);
         PositionRibbitReaction();
 
         if (volume <= 0f)
@@ -98,6 +100,8 @@ public partial class FrogWander
             ribbitSource.playOnAwake = false;
             if (footstepSounds != null)
                 ribbitSource.outputAudioMixerGroup = footstepSounds.Output;
+            else if (IsDuck)
+                ribbitSource.outputAudioMixerGroup = Carry.SoundOutput;
         }
         ribbitSource.pitch = reactionPitch;
         ribbitSource.PlayOneShot(ribbitSound, volume);

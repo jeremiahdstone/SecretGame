@@ -115,7 +115,7 @@ public sealed class OutfitPodium : MonoBehaviour
             Vector2 point = podium.podiumCollider.ClosestPoint(origin);
             float distance = (point - origin).sqrMagnitude;
             if (distance >= nearestDistance || distance > podium.interactionRange * podium.interactionRange ||
-                !FrogPlacement.CanReach(origin, point, Physics2D.DefaultRaycastLayers, podium.podiumCollider)) continue;
+                !CarryPlacement.CanReach(origin, point, Physics2D.DefaultRaycastLayers, podium.podiumCollider)) continue;
             nearest = podium;
             nearestDistance = distance;
         }

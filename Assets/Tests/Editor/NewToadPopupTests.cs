@@ -111,7 +111,7 @@ public class NewToadDiscoveryTests
         var large = MakeFrog(common, "LargeFrog", first);
         var rare = MakeFrog(legendary, "SmallFrog", first);
         yield return null;
-        var carry = first.GetComponent<PlayerFrogCarry>();
+        var carry = first.GetComponent<PlayerCarry>();
         for (int i = 0; i < 3; i++) Assert.That(carry.TryPickUpNearest(), Is.True);
         Assert.That(PlayerPrefs.HasKey("CollectedFrog." + common.id), Is.False, "Pickup must not consume the discovery.");
         yield return new WaitForSeconds(0.4f);
@@ -155,7 +155,7 @@ public class NewToadDiscoveryTests
         // A different player mailing the same discovered size gets no notification.
         MakeFrog(common, "SmallFrog", second);
         yield return null;
-        Assert.That(second.GetComponent<PlayerFrogCarry>().TryPickUpNearest(), Is.True);
+        Assert.That(second.GetComponent<PlayerCarry>().TryPickUpNearest(), Is.True);
         SetPosition(second, (Vector2)mailbox.transform.position + Vector2.up * .75f);
         yield return new WaitForSeconds(0.4f);
         yield return PressInteract(second, secondPad);

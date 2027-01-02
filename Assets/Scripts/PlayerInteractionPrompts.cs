@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.Utilities;
 
 /// <summary>Per-player, world-space hints for currently available interactions.</summary>
 [DisallowMultipleComponent]
-[RequireComponent(typeof(PlayerInput), typeof(PlayerFrogCarry), typeof(Movement))]
+[RequireComponent(typeof(PlayerInput), typeof(PlayerCarry), typeof(Movement))]
 public class PlayerInteractionPrompts : MonoBehaviour
 {
     [Serializable]
@@ -37,10 +37,11 @@ public class PlayerInteractionPrompts : MonoBehaviour
     private static readonly Vector2 MailboxPromptOffset = new Vector2(1f, -3f) / 16f;
 
     private PlayerInput input;
-    private PlayerFrogCarry carry;
+    private PlayerCarry carry;
     private Movement movement;
     private Hint pickup;
     private Hint takedown;
+    private Hint struggle;
     private int? viewLayer;
 
     private sealed class Hint
@@ -51,21 +52,21 @@ public class PlayerInteractionPrompts : MonoBehaviour
         public float Elapsed;
     }
 
-    public FrogWander PickupTarget { get; private set; }
+    public Carryable PickupTarget { get; private set; }
     public StealthEnemyAI TakedownTarget { get; private set; }
+    internal bool CanInteract { get; private set; }
 
     private void Awake()
     {
         input = GetComponent<PlayerInput>();
-        carry = GetComponent<PlayerFrogCarry>();
+        carry = GetComponent<PlayerCarry>();
         movement = GetComponent<Movement>();
     }
 
     private void LateUpdate()
     {
         bool available = input.enabled && input.inputIsActive && !input.hasMissingRequiredDevices &&
-            !movement.IsHitReacting && !FadeHandler.IsTransitioning && !(GameMenu.BlocksGameplay || CustomizeMenu.BlocksGameplay(input)) &&
-            !PlayerMapOverlay.BlocksGameplay(input) && !OutfitPodium.BlocksGameplay(input) && !BushHideout.IsTransitioning(input);
+            carry.CanAct && !BushHideout.IsTransitioning(input);
         var interactControl = available ? GetPromptControl("Player/Interact") : null;
         var attackControl = available && movement.CanStartAttack ? GetPromptControl("Player/Attack") : null;
         bool canInteract = interactControl != null;
@@ -77,23 +78,29 @@ public class PlayerInteractionPrompts : MonoBehaviour
         bool canUseScenery = canInteract && playSign == null && exit == null && bush == null && customize == null && podium == null;
         var duckShop = canUseScenery ? carry.FindDuckShopTarget() : null;
         Mailbox mailbox = canUseScenery && duckShop == null ? carry.FindMailboxTarget() : null;
-        PickupTarget = canUseScenery && duckShop == null && mailbox == null ? carry.FindPickupTarget() : null;
+        PickupTarget = canUseScenery && duckShop == null && mailbox == null
+            ? carry.FindPickupTarget() : null;
         TakedownTarget = attackControl != null ? movement.FindTakedownTarget() : null;
         Transform interactTarget = playSign != null ? playSign.transform :
             exit != null ? exit.transform : bush != null ? bush.transform : customize != null ? customize.InteractionTarget :
             podium != null ? podium.transform : duckShop != null ? duckShop.transform : mailbox != null ? mailbox.Visual :
             PickupTarget != null ? PickupTarget.transform : null;
+        CanInteract = interactTarget != null && interactControl != null;
         UpdateHint(ref pickup, interactTarget, interactControl, "Pickup Prompt",
             pickupHeightAboveTarget, PickupTarget != null ? (Vector3?)PickupTarget.PickupPromptPosition : null,
             mailbox != null ? MailboxPromptOffset : Vector2.zero);
         var enemyAnchor = TakedownTarget != null ? TakedownTarget.transform.Find("anchorPoint") : null;
         UpdateHint(ref takedown, TakedownTarget != null ? TakedownTarget.transform : null, attackControl, "Takedown Prompt",
             heightAboveTarget, enemyAnchor != null ? (Vector3?)enemyAnchor.position : null);
+        var struggleControl = carry.CanStruggle ? GetPromptControl("Player/Drop") : null;
+        UpdateHint(ref struggle, transform, struggleControl, "Struggle Prompt", heightAboveTarget,
+            struggleControl != null ? (Vector3?)carry.HeadSupportPosition : null);
     }
 
     internal bool OwnsRenderer(Renderer renderer) =>
         (pickup != null && renderer.transform.IsChildOf(pickup.Renderer.transform)) ||
-        (takedown != null && renderer.transform.IsChildOf(takedown.Renderer.transform));
+        (takedown != null && renderer.transform.IsChildOf(takedown.Renderer.transform)) ||
+        (struggle != null && renderer.transform.IsChildOf(struggle.Renderer.transform));
 
     private InputControl GetPromptControl(string actionName)
     {
@@ -153,6 +160,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
         viewLayer = layer;
         SetHintLayer(pickup, layer);
         SetHintLayer(takedown, layer);
+        SetHintLayer(struggle, layer);
     }
 
     private static void SetHintLayer(Hint hint, int layer)
@@ -250,10 +258,12 @@ public class PlayerInteractionPrompts : MonoBehaviour
 
     private void OnDisable()
     {
+        CanInteract = false;
         PickupTarget = null;
         TakedownTarget = null;
         HideHint(pickup);
         HideHint(takedown);
+        HideHint(struggle);
     }
 
     private void OnDestroy()
@@ -262,5 +272,7 @@ public class PlayerInteractionPrompts : MonoBehaviour
             Destroy(pickup.Renderer.gameObject);
         if (takedown != null && takedown.Renderer != null)
             Destroy(takedown.Renderer.gameObject);
+        if (struggle != null && struggle.Renderer != null)
+            Destroy(struggle.Renderer.gameObject);
     }
 }

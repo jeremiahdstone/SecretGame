@@ -672,7 +672,8 @@ public partial class StealthEnemyAI : MonoBehaviour
     public bool CanSee(Transform target)
     {
         if (target == null || !target.gameObject.activeInHierarchy ||
-            target == transform || target.IsChildOf(transform) || BushHideout.IsHidden(target))
+            target == transform || target.IsChildOf(transform) || BushHideout.IsHidden(target) ||
+            (target.TryGetComponent<Movement>(out var player) && player.IsTransported))
             return false;
         Vector2 delta = (Vector2)target.position - EyePosition;
         float distance = delta.magnitude;
@@ -1431,7 +1432,7 @@ public partial class StealthEnemyAI : MonoBehaviour
         animator.SetFloat(FacingX, facing.x);
         animator.SetFloat(FacingY, facing.y);
         animator.SetBool(Moving, velocity.sqrMagnitude > 0.0001f);
-        animator.SetBool(HoldingFrog, taskFrog != null && taskFrog.IsCarried && taskFrog.ReservationOwner == this);
+        animator.SetBool(HoldingFrog, taskFrog != null && taskFrog.Carry.IsHeld && taskFrog.Carry.ReservationOwner == this);
         animator.SetFloat(AnimationSpeed, patrolSpeed > 0f ? LocomotionSpeed * EnemySpeedMultiplier / patrolSpeed : 1f);
     }
 

@@ -235,9 +235,9 @@ public class PlayerMapOverlayTests
         var frogObject = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Frogs/SmallFrog.prefab"),
             first.transform.position, Quaternion.identity);
         var frog = frogObject.GetComponent<FrogWander>();
-        var carry = first.GetComponent<PlayerFrogCarry>();
+        var carry = first.GetComponent<PlayerCarry>();
         Assert.That(carry.TryPickUpNearest(), Is.True);
-        Assert.That(carry.Frogs, Does.Contain(frog));
+        Assert.That(carry.Items, Does.Contain(frog.Carry));
         var enabledBefore = first.actions.Where(action => action.enabled).ToArray();
         yield return Press(first, "Player/Map", firstPad);
         var zoom = BoundButton(first, "Player/ZoomIn", firstPad);
@@ -250,7 +250,7 @@ public class PlayerMapOverlayTests
         Write(cancel, 1f);
         yield return null;
         Assert.That(PlayerMapOverlay.IsOpen(first), Is.False);
-        Assert.That(carry.Frogs, Does.Contain(frog), "Closing with Cancel must not drop a held frog.");
+        Assert.That(carry.Items, Does.Contain(frog.Carry), "Closing with Cancel must not drop a held frog.");
         Assert.That(first.GetComponent<Movement>().IsAttacking, Is.False);
         Write(cancel, 0f);
         yield return null;
@@ -259,7 +259,7 @@ public class PlayerMapOverlayTests
         yield return Press(first, "Player/Map", firstPad);
         yield return Press(first, "Player/Drop", firstPad);
         Assert.That(PlayerMapOverlay.IsOpen(first), Is.True);
-        Assert.That(carry.Frogs.Contains(frog), Is.False);
+        Assert.That(carry.Items.Contains(frog.Carry), Is.False);
         InputSystem.RemoveDevice(firstPad);
         yield return null;
         yield return null;

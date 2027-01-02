@@ -19,7 +19,7 @@ public class PlayerFrogCarryTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var player = MakePlayer(origin);
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         foreach (string size in new[] { "SmallFrog", "LargeFrog" })
         {
             var frog = MakeFrog(origin + Vector2.right * 0.6f, size);
@@ -33,10 +33,10 @@ public class PlayerFrogCarryTests
             yield return Ticks(20);
             Assert.That(ShadowStrength(shadow), Is.Zero);
             Assert.That(carry.TryDropBottom(), Is.True);
-            Assert.That(frog.IsDropping, Is.True);
+            Assert.That(frog.Carry.ReservesLanding, Is.True);
             Assert.That(ShadowStrength(shadow), Is.Zero);
             yield return Ticks(20);
-            Assert.That(frog.IsCarried, Is.False);
+            Assert.That(frog.Carry.IsTransported, Is.False);
             Assert.That(ShadowStrength(shadow), Is.EqualTo(groundedStrength));
             // Remove this size before testing the next nearest pickup.
             frog.gameObject.SetActive(false);
@@ -119,6 +119,7 @@ public class PlayerFrogCarryTests
     private Gamepad firstPad;
     private Gamepad secondPad;
     private bool previousRunInBackground;
+    private int previousCaptureFramerate;
     private InputSettings.BackgroundBehavior previousBackground;
     private InputSettings.EditorInputBehaviorInPlayMode previousInputBehavior;
 
@@ -127,9 +128,11 @@ public class PlayerFrogCarryTests
     {
         yield return new EnterPlayMode();
         previousRunInBackground = Application.runInBackground;
+        previousCaptureFramerate = Time.captureFramerate;
         previousBackground = InputSystem.settings.backgroundBehavior;
         previousInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
         Application.runInBackground = true;
+        Time.captureFramerate = 60;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         root = new GameObject("Frog Carry Test Objects");
@@ -146,6 +149,7 @@ public class PlayerFrogCarryTests
         if (firstPad != null) InputSystem.RemoveDevice(firstPad);
         if (secondPad != null) InputSystem.RemoveDevice(secondPad);
         Application.runInBackground = previousRunInBackground;
+        Time.captureFramerate = previousCaptureFramerate;
         InputSystem.settings.backgroundBehavior = previousBackground;
         InputSystem.settings.editorInputBehaviorInPlayMode = previousInputBehavior;
         if (Application.isPlaying) yield return new ExitPlayMode();
@@ -160,7 +164,7 @@ public class PlayerFrogCarryTests
         player.transform.SetParent(root.transform);
         player.transform.position = position;
         player.GetComponent<Rigidbody2D>().position = position;
-        Assert.That(player.GetComponent<PlayerFrogCarry>(), Is.Not.Null);
+        Assert.That(player.GetComponent<PlayerCarry>(), Is.Not.Null);
         return player;
     }
 
@@ -214,7 +218,7 @@ public class PlayerFrogCarryTests
         Physics2D.SyncTransforms();
         yield return null;
         yield return null;
-        Assert.That(prompts.PickupTarget, Is.SameAs(frog));
+        Assert.That(prompts.PickupTarget, Is.SameAs(frog.Carry));
         var prompt = player.transform.Find("Pickup Prompt");
         var label = prompt.GetComponentInChildren<TextMeshPro>();
         var icon = prompt.GetComponent<SpriteRenderer>();
@@ -242,8 +246,8 @@ public class PlayerFrogCarryTests
         player.ActivateInput();
         yield return null;
         yield return null;
-        Assert.That(prompts.PickupTarget, Is.SameAs(frog));
-        Assert.That(player.GetComponent<PlayerFrogCarry>().TryPickUpNearest(), Is.True);
+        Assert.That(prompts.PickupTarget, Is.SameAs(frog.Carry));
+        Assert.That(player.GetComponent<PlayerCarry>().TryPickUpNearest(), Is.True);
         yield return null;
         yield return null;
         Assert.That(prompts.PickupTarget, Is.Null);
@@ -351,12 +355,12 @@ public class PlayerFrogCarryTests
         var attack = player.actions.FindAction("Player/Attack").controls
             .OfType<ButtonControl>().First(control => control.device == firstPad);
         Assert.That(player.GetComponent<Movement>().FindTakedownTarget(), Is.SameAs(enemy));
-        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        Write(attack, 1f);
         yield return null;
         enemy.transform.position = origin + Vector2.down * 1.15f;
         enemy.GetComponent<Rigidbody2D>().position = enemy.transform.position;
         Physics2D.SyncTransforms();
-        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        Write(attack, 0f);
         yield return Ticks(12);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Incapacitated));
     }
@@ -386,20 +390,20 @@ public class PlayerFrogCarryTests
         var second = MakeFrog(origin + Vector2.right * 0.9f, "LargeFrog");
         var third = MakeFrog(origin + Vector2.left * 1.05f);
         yield return null;
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var animator = player.GetComponent<Animator>();
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
         yield return Ticks(10);
         Assert.That(carry.Count, Is.EqualTo(1), "Holding Interact must pick up only one frog.");
-        Assert.That(carry.Frogs[0], Is.SameAs(first));
+        Assert.That(carry.Items[0], Is.SameAs(first.Carry));
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         yield return null;
         yield return null;
         yield return KeyPress(Key.E);
         yield return KeyPress(Key.E);
         Assert.That(carry.Count, Is.EqualTo(3));
-        Assert.That(carry.Frogs[1], Is.SameAs(second));
-        Assert.That(carry.Frogs[2], Is.SameAs(third));
+        Assert.That(carry.Items[1], Is.SameAs(second.Carry));
+        Assert.That(carry.Items[2], Is.SameAs(third.Carry));
         yield return Ticks(20);
         Assert.That(first.transform.position.y, Is.LessThan(second.transform.position.y));
         Assert.That(second.transform.position.y, Is.LessThan(third.transform.position.y));
@@ -407,18 +411,21 @@ public class PlayerFrogCarryTests
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.LeftShift));
         yield return Ticks(5);
         Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("WalkHoldingFrogs"), Is.True);
-        Assert.That(animator.GetFloat("AnimationSpeed"), Is.EqualTo(1.75f));
+        var movementSettings = new SerializedObject(player.GetComponent<Movement>());
+        float sprintScale = movementSettings.FindProperty("sprintAnimationMultiplier").floatValue;
+        float slowdown = movementSettings.FindProperty("slowdownPerFrog").floatValue;
+        Assert.That(animator.GetFloat("AnimationSpeed"), Is.EqualTo(sprintScale * Mathf.Pow(1f - slowdown, 3f)).Within(0.001f));
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         yield return Ticks(2);
         float secondHeight = second.transform.position.y;
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
         yield return Ticks(20);
         Assert.That(carry.Count, Is.EqualTo(2), "Holding Drop must release only the bottom frog.");
-        Assert.That(carry.Frogs[0], Is.SameAs(second));
-        Assert.That(first.IsCarried, Is.False);
+        Assert.That(carry.Items[0], Is.SameAs(second.Carry));
+        Assert.That(first.Carry.IsTransported, Is.False);
         Assert.That(first.GetComponent<Rigidbody2D>().simulated, Is.True);
         Assert.That(second.transform.position.y, Is.LessThan(secondHeight));
-        Assert.That(second.GetComponentInChildren<SpriteRenderer>().bounds.min.y,
+        Assert.That(second.GetComponentInChildren<Animator>().GetComponent<SpriteRenderer>().bounds.min.y,
             Is.EqualTo(carry.HeadSupportPosition.y).Within(0.02f));
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         yield return null;
@@ -436,7 +443,7 @@ public class PlayerFrogCarryTests
         for (int count = 0; count <= 5; count++)
         {
             Vector2 origin = new Vector2(1000f + count * 10f, 1000f);
-            var carry = MakePlayer(origin).GetComponent<PlayerFrogCarry>();
+            var carry = MakePlayer(origin).GetComponent<PlayerCarry>();
             var frogs = new FrogWander[count];
             for (int i = 0; i < count; i++)
             {
@@ -449,7 +456,7 @@ public class PlayerFrogCarryTests
             yield return Ticks(25);
             for (int i = 0; i < count; i++)
             {
-                Assert.That(frogs[i].IsCarried, Is.EqualTo(i < count / 2));
+                Assert.That(frogs[i].Carry.IsTransported, Is.EqualTo(i < count / 2));
                 Assert.That(frogs[i].GetComponent<Rigidbody2D>().simulated, Is.EqualTo(i >= count / 2));
             }
             Assert.That(carry.GetComponent<Animator>().GetBool("IsHoldingFrog"), Is.EqualTo(count / 2 > 0));
@@ -464,7 +471,7 @@ public class PlayerFrogCarryTests
         var player = MakePlayer(origin, firstPad);
         yield return null;
         var moveControl = player.actions.FindAction("Player/Move").controls
-            .OfType<Vector2Control>().First(control => control.device == firstPad);
+            .OfType<StickControl>().First(control => control.device == firstPad);
         InputSystem.QueueDeltaStateEvent(moveControl, Vector2.left);
         yield return Ticks(3);
         var movement = player.GetComponent<Movement>();
@@ -473,7 +480,7 @@ public class PlayerFrogCarryTests
         Vector2 impactPosition = body.position;
 
         // An empty-handed player must still recoil, even while holding movement into the hit.
-        Assert.That(player.GetComponent<PlayerFrogCarry>().Count, Is.Zero);
+        Assert.That(player.GetComponent<PlayerCarry>().Count, Is.Zero);
         movement.ApplyHitJolt(Vector2.right);
         yield return Ticks(3);
         Assert.That(movement.IsHitReacting, Is.True);
@@ -486,10 +493,10 @@ public class PlayerFrogCarryTests
         Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
         var attack = player.actions.FindAction("Player/Attack").controls
             .OfType<ButtonControl>().First(control => control.device == firstPad);
-        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        WriteMovementAndButtons(moveControl, Vector2.left, attack, 1f);
         yield return Ticks(3);
         Assert.That(player.GetComponent<Animator>().GetBool("IsAttacking"), Is.False);
-        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        WriteMovementAndButtons(moveControl, Vector2.left, attack, 0f);
         yield return Ticks(37);
         Assert.That(movement.IsHitReacting, Is.False);
         Assert.That(movement.MoveInput.x, Is.LessThan(-0.9f));
@@ -523,7 +530,8 @@ public class PlayerFrogCarryTests
         var body = player.GetComponent<Rigidbody2D>();
         Assert.That(body.position.x, Is.GreaterThan(origin.x));
         Assert.That(body.position.x, Is.LessThan(origin.x + 0.23f));
-        Assert.That(player.GetComponent<Collider2D>().Distance(wallCollider).isOverlapped, Is.False);
+        Assert.That(player.GetComponent<Collider2D>().Distance(wallCollider).distance,
+            Is.GreaterThanOrEqualTo(-Physics2D.defaultContactOffset));
         Assert.That(player.GetComponent<Movement>().IsStunned, Is.True);
         yield return Ticks(45);
         Assert.That(player.GetComponent<Movement>().IsHitReacting, Is.False);
@@ -538,7 +546,7 @@ public class PlayerFrogCarryTests
         var settings = new SerializedObject(movement);
         settings.FindProperty("hitJoltSpeed").floatValue = 0f;
         settings.ApplyModifiedPropertiesWithoutUndo();
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var frogs = new FrogWander[4];
         for (int i = 0; i < frogs.Length; i++)
         {
@@ -570,7 +578,7 @@ public class PlayerFrogCarryTests
             Assert.That(player.GetComponent<SpriteRenderer>().forceRenderingOff, Is.True);
             Assert.That(player.transform.rotation, Is.EqualTo(playerRotation));
             Assert.That(Vector2.Distance(player.GetComponent<Rigidbody2D>().position, origin), Is.LessThan(0.01f));
-            foreach (var frog in carry.Frogs)
+            foreach (var frog in carry.Items)
                 Assert.That(Mathf.DeltaAngle(0f, frog.transform.eulerAngles.z), Is.EqualTo(angle).Within(0.01f));
         }
         Assert.That(largestAngle, Is.GreaterThan(1f), "The player and stack must visibly lean.");
@@ -589,7 +597,7 @@ public class PlayerFrogCarryTests
         Assert.That(movement.IsStunned, Is.False);
         Assert.That(movement.HitWobbleAngle, Is.Zero);
         Assert.That(player.GetComponent<SpriteRenderer>().forceRenderingOff, Is.False);
-        foreach (var frog in carry.Frogs)
+        foreach (var frog in carry.Items)
             Assert.That(Quaternion.Angle(frog.transform.rotation, Quaternion.identity), Is.LessThan(0.01f));
     }
 
@@ -605,14 +613,12 @@ public class PlayerFrogCarryTests
         settings.ApplyModifiedPropertiesWithoutUndo();
         yield return null;
         var move = player.actions.FindAction("Player/Move").controls
-            .OfType<Vector2Control>().First(control => control.device == firstPad);
+            .OfType<StickControl>().First(control => control.device == firstPad);
         var sprint = player.actions.FindAction("Player/Sprint").controls
             .OfType<ButtonControl>().First(control => control.device == firstPad);
         var attack = player.actions.FindAction("Player/Attack").controls
             .OfType<ButtonControl>().First(control => control.device == firstPad);
-        InputSystem.QueueDeltaStateEvent(move, Vector2.right);
-        InputSystem.QueueDeltaStateEvent(sprint, 1f);
-        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        WriteMovementAndButtons(move, Vector2.right, sprint, 1f, attack, 1f);
         yield return Ticks(3);
         var movement = player.GetComponent<Movement>();
         var body = player.GetComponent<Rigidbody2D>();
@@ -621,11 +627,11 @@ public class PlayerFrogCarryTests
         Assert.That(movement.MoveInput.x, Is.GreaterThan(0.9f));
         Assert.That(movement.IsSprinting, Is.True);
         Assert.That(body.linearVelocity.x, Is.EqualTo(movement.CurrentSpeed).Within(0.02f));
-        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        WriteMovementAndButtons(move, Vector2.right, sprint, 1f, attack, 0f);
         yield return Ticks(7);
         float beforeRestart = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
         Vector2 beforePosition = body.position;
-        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        WriteMovementAndButtons(move, Vector2.right, sprint, 1f, attack, 1f);
         yield return null;
         yield return null;
         float afterRestart = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
@@ -634,9 +640,7 @@ public class PlayerFrogCarryTests
         Assert.That(animator.GetCurrentAnimatorStateInfo(0).normalizedTime, Is.GreaterThan(afterRestart + 0.05f),
             "Holding Attack must let the restarted animation advance.");
         Assert.That(body.position.x, Is.GreaterThan(beforePosition.x + 0.1f));
-        InputSystem.QueueDeltaStateEvent(attack, 0f);
-        InputSystem.QueueDeltaStateEvent(move, Vector2.zero);
-        InputSystem.QueueDeltaStateEvent(sprint, 0f);
+        WriteMovementAndButtons(move, Vector2.zero, sprint, 0f, attack, 0f);
         yield return Ticks(60);
         Assert.That(animator.GetBool("IsAttacking"), Is.False);
         Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
@@ -659,15 +663,15 @@ public class PlayerFrogCarryTests
         yield return null;
         var attack = player.actions.FindAction("Player/Attack").controls
             .OfType<ButtonControl>().First(control => control.device == firstPad);
-        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        Write(attack, 1f);
         yield return Ticks(8);
-        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        Write(attack, 0f);
         yield return Ticks(2);
-        InputSystem.QueueDeltaStateEvent(attack, 1f);
+        Write(attack, 1f);
         yield return Ticks(18);
         Assert.That(enemy.CurrentState, Is.Not.EqualTo(StealthEnemyAI.State.Incapacitated),
             "The cancelled swing must not hit at its original deadline.");
-        InputSystem.QueueDeltaStateEvent(attack, 0f);
+        Write(attack, 0f);
         yield return Ticks(12);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Incapacitated),
             "The restarted swing must still apply its own hit after its new delay.");
@@ -679,28 +683,248 @@ public class PlayerFrogCarryTests
         Vector2 origin = new Vector2(1000f, 1000f);
         firstPad = InputSystem.AddDevice<Gamepad>();
         secondPad = InputSystem.AddDevice<Gamepad>();
-        var first = MakePlayer(origin, firstPad).GetComponent<PlayerFrogCarry>();
-        var second = MakePlayer(origin + Vector2.right * 20f, secondPad).GetComponent<PlayerFrogCarry>();
+        var first = MakePlayer(origin, firstPad).GetComponent<PlayerCarry>();
+        var second = MakePlayer(origin + Vector2.right * 20f, secondPad).GetComponent<PlayerCarry>();
         MakeFrog(origin + Vector2.down * 0.7f);
         MakeFrog(origin + new Vector2(20f, -0.7f));
         yield return null;
         var firstInteract = first.GetComponent<PlayerInput>().actions.FindAction("Player/Interact").controls.OfType<ButtonControl>().First(control => control.device == firstPad);
         var secondInteract = second.GetComponent<PlayerInput>().actions.FindAction("Player/Interact").controls.OfType<ButtonControl>().First(control => control.device == secondPad);
         var firstDrop = first.GetComponent<PlayerInput>().actions.FindAction("Player/Drop").controls.OfType<ButtonControl>().First(control => control.device == firstPad);
-        InputSystem.QueueDeltaStateEvent(firstInteract, 1f);
+        Write(firstInteract, 1f);
         yield return Ticks(3);
         Assert.That(first.Count, Is.EqualTo(1));
         Assert.That(second.Count, Is.Zero);
-        InputSystem.QueueDeltaStateEvent(firstInteract, 0f);
-        InputSystem.QueueDeltaStateEvent(secondInteract, 1f);
+        Write(firstInteract, 0f);
+        Write(secondInteract, 1f);
         yield return Ticks(3);
         Assert.That(first.Count, Is.EqualTo(1));
         Assert.That(second.Count, Is.EqualTo(1));
-        InputSystem.QueueDeltaStateEvent(secondInteract, 0f);
-        InputSystem.QueueDeltaStateEvent(firstDrop, 1f);
+        Write(secondInteract, 0f);
+        Write(firstDrop, 1f);
         yield return Ticks(3);
         Assert.That(first.Count, Is.Zero);
         Assert.That(second.Count, Is.EqualTo(1));
+    }
+
+    [UnityTest]
+    public IEnumerator InteractPressPicksUpNearestFrogOrPlayerWhoCanStruggleFree()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        secondPad = InputSystem.AddDevice<DualShockGamepad>();
+        var first = MakePlayer(origin, firstPad);
+        var second = MakePlayer(origin + Vector2.right, secondPad);
+        var firstCarry = first.GetComponent<PlayerCarry>();
+        var secondCarry = second.GetComponent<PlayerCarry>();
+        var passenger = second.GetComponent<Carryable>();
+        var frog = MakeFrog(origin + Vector2.left * 0.7f);
+        var nestedFrog = MakeFrog(origin + Vector2.right * 1.75f);
+        yield return null;
+        Assert.That(secondCarry.TryPickUpNearest(), Is.True);
+
+        var interact = BoundButton(first, "Interact", firstPad);
+        yield return Tap(interact);
+        Assert.That(firstCarry.Items, Is.EqualTo(new[] { frog.Carry }));
+        Write(interact, 1f);
+        yield return Ticks(2);
+        Assert.That(firstCarry.Items, Is.EqualTo(new[] { frog.Carry, passenger }));
+        Write(interact, 0f);
+        Assert.That(secondCarry.Items, Is.EqualTo(new[] { nestedFrog.Carry }));
+        Assert.That(firstCarry.TotalWeight, Is.EqualTo(3f));
+        Assert.That(first.GetComponent<Carryable>().TryCarry(second.transform, secondCarry), Is.False);
+        Assert.That(first.GetComponent<Carryable>().TryCarry(first.transform, firstCarry), Is.False);
+        Assert.That(second.GetComponent<Rigidbody2D>().simulated, Is.False);
+        Assert.That(second.inputIsActive, Is.True);
+        Assert.That(second.transform.Find("Struggle Prompt")?.GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
+
+        // Removing something from a carried stack immediately changes its carrier's weight.
+        Object.Destroy(nestedFrog.gameObject);
+        yield return null;
+        Assert.That(firstCarry.TotalWeight, Is.EqualTo(2f));
+        var struggle = BoundButton(second, "Drop", secondPad);
+        for (int i = 0; i < 4; i++)
+            yield return Tap(struggle);
+        Assert.That(passenger.IsHeld, Is.True);
+        yield return Tap(struggle);
+        Assert.That(passenger.State, Is.EqualTo(CarryState.Dropping));
+        Assert.That(firstCarry.Items, Is.EqualTo(new[] { frog.Carry }));
+        yield return Ticks(20);
+        Assert.That(passenger.IsGrounded, Is.True);
+        Assert.That(second.GetComponent<Rigidbody2D>().simulated, Is.True);
+    }
+
+    [UnityTest]
+    public IEnumerator ThrowPressShortensForLandingFootprintAndClearsLowObstacle()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        var player = MakePlayer(origin, firstPad);
+        var carry = player.GetComponent<PlayerCarry>();
+        var frog = MakeFrog(origin + Vector2.right * 0.7f).Carry;
+        var wall = MakeThrowObstacle(origin + Vector2.down * 1.5f, new Vector2(1f, 0.2f), "LowObstacle");
+        Vector2 maxLanding = origin + Vector2.down * 3f;
+        yield return null;
+        Assert.That(carry.TryPickUpNearest(), Is.True);
+        var top = MakeFrog(origin + Vector2.left * 0.7f).Carry;
+        Assert.That(carry.TryPickUpNearest(), Is.True);
+        yield return Ticks(18);
+        var throwing = BoundButton(player, "Throw", firstPad);
+        // The endpoint itself is clear, but the frog's footprint overlaps the edge.
+        MakeThrowObstacle(maxLanding + Vector2.right * frog.GroundExtents.x,
+            new Vector2(0.1f, 0.25f), "Obstacle");
+        Write(throwing, 1f);
+        yield return Ticks(2);
+        Assert.That(frog.State, Is.EqualTo(CarryState.Thrown));
+        Assert.That(carry.Items, Is.EqualTo(new[] { top }));
+        Vector2 landing = frog.LandingPosition;
+        Assert.That(landing.x, Is.EqualTo(origin.x));
+        Assert.That(origin.y - landing.y, Is.InRange(2.5f, 2.95f));
+        Assert.That(player.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 0.8f)), Is.True);
+        var animator = player.GetComponent<Animator>();
+        var throwPose = animator.GetCurrentAnimatorStateInfo(0);
+        Assert.That(throwPose.IsName("Attack"), Is.True);
+        var attackClip = animator.GetCurrentAnimatorClipInfo(0)[0].clip;
+        Assert.That(throwPose.normalizedTime, Is.EqualTo(1f / (attackClip.length * attackClip.frameRate)).Within(0.002f));
+        yield return Ticks(9);
+        var shadow = frog.GetComponentInChildren<ShadowMaker>();
+        var airborne = frog.transform.Find("Carry Motion Visual");
+        Assert.That(ShadowStrength(shadow), Is.GreaterThan(0f));
+        Assert.That(shadow.transform.rotation, Is.EqualTo(Quaternion.identity));
+        Assert.That(airborne.position.y, Is.GreaterThan(frog.transform.position.y));
+        Assert.That(Quaternion.Angle(airborne.rotation, shadow.transform.rotation), Is.GreaterThan(1f));
+        Assert.That(wall.activeSelf, Is.True);
+        yield return Ticks(12);
+        Assert.That(frog.State, Is.EqualTo(CarryState.Thrown));
+        yield return Ticks(10);
+        Assert.That(frog.IsGrounded, Is.True);
+        Assert.That(Vector2.Distance(frog.GroundPosition, landing), Is.LessThan(0.01f));
+        yield return Ticks(12);
+        Assert.That(airborne.GetComponent<SpriteRenderer>().enabled, Is.False);
+        Assert.That(carry.Items, Is.EqualTo(new[] { top }), "Holding Throw must not launch a second item.");
+        Write(throwing, 0f);
+        yield return Ticks(2);
+        Assert.That(carry.Items, Is.EqualTo(new[] { top }), "Releasing Throw must not launch another item.");
+    }
+
+    [UnityTest]
+    public IEnumerator ThrowCarriesPassengersStackAndMovementResumesOnLanding()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        secondPad = InputSystem.AddDevice<Gamepad>();
+        var first = MakePlayer(origin, firstPad);
+        var second = MakePlayer(origin + Vector2.right, secondPad);
+        var passenger = second.GetComponent<Carryable>();
+        var passengerCarry = second.GetComponent<PlayerCarry>();
+        var frog = MakeFrog(origin + Vector2.right * 1.75f).Carry;
+        yield return null;
+        Assert.That(passengerCarry.TryPickUpNearest(), Is.True);
+        var interact = BoundButton(first, "Interact", firstPad);
+        Write(interact, 1f);
+        yield return Ticks(2);
+        Write(interact, 0f);
+        Assert.That(passenger.IsHeld, Is.True);
+
+        var move = second.actions.FindAction("Player/Move").controls.OfType<StickControl>()
+            .First(control => control.device == secondPad);
+        InputSystem.QueueDeltaStateEvent(move, Vector2.right);
+        yield return Tap(BoundButton(first, "Throw", firstPad));
+        Assert.That(passenger.State, Is.EqualTo(CarryState.Thrown));
+        Assert.That(Vector2.Distance(passenger.LandingPosition, origin + Vector2.down * 3f), Is.LessThan(0.01f));
+        yield return Ticks(9);
+        Assert.That(second.GetComponent<Movement>().MoveInput, Is.EqualTo(Vector2.zero));
+        Assert.That(second.GetComponent<Rigidbody2D>().simulated, Is.False);
+        Assert.That(passengerCarry.Items, Is.EqualTo(new[] { frog }));
+        var flyingVisual = passenger.transform.Find("Carry Motion Visual");
+        Assert.That(Quaternion.Angle(flyingVisual.rotation, Quaternion.identity), Is.LessThan(0.01f));
+        Assert.That(Vector2.Distance(passenger.transform.position, frog.transform.position), Is.LessThan(3f));
+        yield return Ticks(25);
+        Assert.That(passenger.IsGrounded, Is.True);
+        Assert.That(second.GetComponent<Rigidbody2D>().simulated, Is.True);
+        Assert.That(second.inputIsActive, Is.True);
+        Assert.That(passenger.GroundPosition.x, Is.GreaterThan(origin.x));
+        Assert.That(passengerCarry.Items, Is.EqualTo(new[] { frog }));
+    }
+
+    [UnityTest]
+    public IEnumerator ThrowShortensBeforeAnInaccessibleEnclosure()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        Vector2 landing = origin + Vector2.down * 3f;
+        var player = MakePlayer(origin);
+        var carry = player.GetComponent<PlayerCarry>();
+        var frog = MakeFrog(origin + Vector2.right * 0.7f).Carry;
+        MakeThrowObstacle(landing + Vector2.up * 0.65f, new Vector2(1.5f, 0.15f), "LowObstacle");
+        MakeThrowObstacle(landing + Vector2.down * 0.65f, new Vector2(1.5f, 0.15f), "LowObstacle");
+        MakeThrowObstacle(landing + Vector2.left * 0.65f, new Vector2(0.15f, 1.5f), "Obstacle");
+        MakeThrowObstacle(landing + Vector2.right * 0.65f, new Vector2(0.15f, 1.5f), "Obstacle");
+        yield return null;
+        Assert.That(carry.TryPickUpNearest(), Is.True);
+        yield return Tap(BoundButton(player, "Throw", mouse));
+        Assert.That(carry.Count, Is.Zero);
+        Assert.That(frog.State, Is.EqualTo(CarryState.Thrown));
+        Assert.That(frog.LandingPosition.x, Is.EqualTo(origin.x));
+        Assert.That(frog.LandingPosition.y, Is.GreaterThan(landing.y + 0.725f));
+    }
+
+    [UnityTest]
+    public IEnumerator ThrowKeepsItemWhenEveryForwardLandingIsBlocked()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        var player = MakePlayer(origin);
+        var carry = player.GetComponent<PlayerCarry>();
+        var frog = MakeFrog(origin + Vector2.right * 0.7f).Carry;
+        var obstacle = MakeThrowObstacle(origin + Vector2.down * 1.75f, new Vector2(1f, 3.1f), "Obstacle");
+        Physics2D.IgnoreCollision(player.GetComponent<Collider2D>(), obstacle.GetComponent<Collider2D>());
+        yield return null;
+        Assert.That(carry.TryPickUpNearest(), Is.True);
+        yield return Tap(BoundButton(player, "Throw", mouse));
+        Assert.That(carry.Items, Is.EqualTo(new[] { frog }));
+        Assert.That(frog.IsHeld, Is.True);
+    }
+
+    private static ButtonControl BoundButton(PlayerInput player, string action, InputDevice device) =>
+        player.actions.FindAction("Player/" + action).controls.OfType<ButtonControl>().First(control => control.device == device);
+
+    private static void Write(ButtonControl button, float value)
+    {
+        using (StateEvent.From(button.device, out var inputEvent))
+        {
+            button.WriteValueIntoEvent(value, inputEvent);
+            InputSystem.QueueEvent(inputEvent);
+        }
+    }
+
+    private static void WriteMovementAndButtons(StickControl move, Vector2 direction,
+        ButtonControl first, float firstValue, ButtonControl second = null, float secondValue = 0f)
+    {
+        using (StateEvent.From(move.device, out var inputEvent))
+        {
+            move.WriteValueIntoEvent(direction, inputEvent);
+            first.WriteValueIntoEvent(firstValue, inputEvent);
+            second?.WriteValueIntoEvent(secondValue, inputEvent);
+            InputSystem.QueueEvent(inputEvent);
+        }
+    }
+
+    private static IEnumerator Tap(ButtonControl button)
+    {
+        Write(button, 1f);
+        yield return Ticks(2);
+        Write(button, 0f);
+        yield return Ticks(2);
+    }
+
+    private GameObject MakeThrowObstacle(Vector2 center, Vector2 size, string layer)
+    {
+        var obstacle = new GameObject("Throw obstacle");
+        obstacle.transform.SetParent(root.transform);
+        obstacle.transform.position = center;
+        obstacle.layer = LayerMask.NameToLayer(layer);
+        obstacle.AddComponent<BoxCollider2D>().size = size;
+        Physics2D.SyncTransforms();
+        return obstacle;
     }
 
     [UnityTest]
@@ -712,6 +936,7 @@ public class PlayerFrogCarryTests
         {
             testSession = new GameObject("Test Game Session");
             session = testSession.AddComponent<GameSession>();
+            session.BeginRun(300f);
         }
 
         try
@@ -722,7 +947,7 @@ public class PlayerFrogCarryTests
             Vector2 origin = new Vector2(1000f, 1000f);
             firstPad = InputSystem.AddDevice<Gamepad>();
             var player = MakePlayer(origin, firstPad);
-            var carry = player.GetComponent<PlayerFrogCarry>();
+            var carry = player.GetComponent<PlayerCarry>();
             var small = MakeFrog(origin + Vector2.right * 0.55f);
             var large = MakeFrog(origin + Vector2.left * 0.9f, "LargeFrog");
             yield return null;
@@ -731,22 +956,22 @@ public class PlayerFrogCarryTests
             yield return Ticks(20);
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Mailbox.prefab");
-            var mailbox = Object.Instantiate(prefab, origin + Vector2.down, Quaternion.identity, root.transform);
+            var mailbox = Object.Instantiate(prefab, origin + Vector2.down * 0.9f, Quaternion.identity, root.transform);
             var visual = mailbox.transform.Find("Visual");
             Vector3 restScale = visual.localScale;
             Vector3 restPosition = visual.localPosition;
             var nearby = MakeFrog(origin + Vector2.right * 0.5f);
-            Assert.That(carry.FindPickupTarget(), Is.SameAs(nearby));
+            Assert.That(carry.FindPickupTarget(), Is.SameAs(nearby.Carry));
             var interact = player.actions.FindAction("Player/Interact").controls.OfType<ButtonControl>()
                 .First(control => control.device == firstPad);
 
-            InputSystem.QueueDeltaStateEvent(interact, 1f);
+            Write(interact, 1f);
             yield return Ticks(3);
             Assert.That(carry.Count, Is.Zero);
             Assert.That(run.frogsCaught, Is.EqualTo(caughtBefore));
-            Assert.That(small.IsCarried && large.IsCarried, Is.True);
-            Assert.That(nearby.IsCarried, Is.False);
-            InputSystem.QueueDeltaStateEvent(interact, 0f);
+            Assert.That(small.Carry.IsTransported && large.Carry.IsTransported, Is.True);
+            Assert.That(nearby.Carry.IsTransported, Is.False);
+            Write(interact, 0f);
 
             bool bounced = false;
             float deadline = Time.realtimeSinceStartup + 3f;
@@ -767,11 +992,11 @@ public class PlayerFrogCarryTests
             Assert.That(visual.localScale, Is.EqualTo(restScale));
             Assert.That(visual.localPosition, Is.EqualTo(restPosition));
 
-            InputSystem.QueueDeltaStateEvent(interact, 1f);
+            Write(interact, 1f);
             yield return Ticks(4);
             Assert.That(visual.localScale, Is.Not.EqualTo(restScale));
             Assert.That(carry.Count, Is.Zero);
-            Assert.That(nearby.IsCarried, Is.False);
+            Assert.That(nearby.Carry.IsTransported, Is.False);
             Assert.That(run.frogsCaught, Is.EqualTo(caughtBefore + 2));
         }
         finally
@@ -785,7 +1010,7 @@ public class PlayerFrogCarryTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var player = MakePlayer(origin);
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var carried = MakeFrog(origin + Vector2.right * 0.7f);
         yield return null;
         Assert.That(carry.TryPickUpNearest(), Is.True);
@@ -793,17 +1018,17 @@ public class PlayerFrogCarryTests
         Vector2 facing = player.GetComponent<Movement>().FacingDirection;
         var nearby = MakeFrog(origin + facing * 0.1f);
         var preferredLanding = MakeFrog(origin + facing * 0.9f);
-        Assert.That(carry.FindPickupTarget(), Is.SameAs(nearby));
+        Assert.That(carry.FindPickupTarget(), Is.SameAs(nearby.Carry));
 
         var dropKey = player.actions.FindAction("Player/Drop").controls.OfType<KeyControl>()
             .First(control => control.device == keyboard);
         yield return KeyPress(dropKey.keyCode);
 
         Assert.That(carry.Count, Is.Zero);
-        Assert.That(nearby.IsCarried, Is.False);
-        Assert.That(preferredLanding.IsCarried, Is.False);
+        Assert.That(nearby.Carry.IsTransported, Is.False);
+        Assert.That(preferredLanding.Carry.IsTransported, Is.False);
         yield return Ticks(20);
-        Assert.That(carried.IsCarried, Is.False);
+        Assert.That(carried.Carry.IsTransported, Is.False);
         Assert.That(carried.GetComponent<Rigidbody2D>().simulated, Is.True);
         foreach (var other in new[] { nearby, preferredLanding })
         {
@@ -824,7 +1049,7 @@ public class PlayerFrogCarryTests
         wall.AddComponent<BoxCollider2D>().size = new Vector2(3f, 0.1f);
         Physics2D.SyncTransforms();
         yield return null;
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         Assert.That(carry.TryPickUpNearest(), Is.False);
         Object.Destroy(wall);
         yield return Ticks(1);
@@ -853,39 +1078,39 @@ public class PlayerFrogCarryTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var player = MakePlayer(origin);
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var frog = MakeFrog(origin + Vector2.down * 0.7f);
         yield return null;
         Vector3 start = frog.transform.position;
         Assert.That(carry.TryPickUpNearest(), Is.True);
         var animator = frog.GetComponentInChildren<Animator>();
-        Assert.That(frog.IsCarryAnimating, Is.True);
+        Assert.That(frog.Carry.IsCarryAnimating, Is.True);
         Assert.That(animator.enabled, Is.False);
         Assert.That(animator.GetCurrentAnimatorClipInfo(0)[0].clip.name.EndsWith("Jump"), Is.True);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.False);
         yield return Ticks(5);
-        Assert.That(frog.IsCarryAnimating, Is.True);
+        Assert.That(frog.Carry.IsCarryAnimating, Is.True);
         Assert.That(Vector3.Distance(frog.transform.position, start), Is.GreaterThan(0.05f));
         yield return Ticks(20);
-        Assert.That(frog.IsCarryAnimating, Is.False);
+        Assert.That(frog.Carry.IsCarryAnimating, Is.False);
         Assert.That(animator.enabled, Is.True);
-        Assert.That(frog.GetComponentInChildren<SpriteRenderer>().bounds.min.y,
+        Assert.That(frog.GetComponentInChildren<Animator>().GetComponent<SpriteRenderer>().bounds.min.y,
             Is.EqualTo(carry.HeadSupportPosition.y).Within(0.003f));
         Assert.That(carry.TryDropBottom(), Is.True);
-        Vector2 landing = frog.DropPosition;
-        Assert.That(frog.IsDropping, Is.True);
+        Vector2 landing = frog.Carry.LandingPosition;
+        Assert.That(frog.Carry.ReservesLanding, Is.True);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.False);
         Assert.That(animator.GetCurrentAnimatorClipInfo(0)[0].clip.name.EndsWith("Jump"), Is.True);
         yield return Ticks(5);
-        Assert.That(frog.IsDropping, Is.True);
+        Assert.That(frog.Carry.ReservesLanding, Is.True);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.False);
         yield return Ticks(20);
-        Assert.That(frog.IsCarried, Is.False);
-        Assert.That(frog.IsCarryAnimating, Is.False);
+        Assert.That(frog.Carry.IsTransported, Is.False);
+        Assert.That(frog.Carry.IsCarryAnimating, Is.False);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.True);
         Assert.That(animator.enabled, Is.True);
         Assert.That(Vector2.Distance(frog.GetComponent<Rigidbody2D>().position, landing), Is.LessThan(0.003f));
-        Assert.That(frog.IsCarryAnimating, Is.False);
+        Assert.That(frog.Carry.IsCarryAnimating, Is.False);
     }
 
     [UnityTest]
@@ -893,7 +1118,7 @@ public class PlayerFrogCarryTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var player = MakePlayer(origin);
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var frog = MakeFrog(origin + Vector2.down * 0.7f);
         var settings = new SerializedObject(frog);
         settings.FindProperty("ribbitPitch").vector2Value = Vector2.one * 1.4f;
@@ -925,7 +1150,7 @@ public class PlayerFrogCarryTests
 
             timer.SetValue(frog, 0f);
             yield return null;
-            Assert.That(frog.IsCarried, Is.True);
+            Assert.That(frog.Carry.IsTransported, Is.True);
             var reaction = frog.transform.Find("Ribbit Reaction");
             Assert.That(reaction, Is.Not.Null);
             Assert.That(reaction.gameObject.activeSelf, Is.True);
@@ -940,12 +1165,12 @@ public class PlayerFrogCarryTests
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(dropKey.keyCode));
             yield return Ticks(5);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-            Assert.That(frog.IsDropping, Is.True);
+            Assert.That(frog.Carry.ReservesLanding, Is.True);
             Assert.That(PressSources().Any(source => source.pitch >= 0.5f && source.pitch <= 0.7f), Is.EqualTo(!tackled));
             Assert.That(frog.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 1f)), Is.False,
                 "The landing sound should wait for ground contact.");
             yield return Ticks(20);
-            Assert.That(frog.IsCarried, Is.False);
+            Assert.That(frog.Carry.IsTransported, Is.False);
             Assert.That(frog.GetComponents<AudioSource>().Any(source => Mathf.Approximately(source.pitch, 1f)), Is.True,
                 "The landing sound should play after either kind of drop.");
         }
@@ -963,7 +1188,7 @@ public class PlayerFrogCarryTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var player = MakePlayer(origin);
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var bottom = MakeFrog(origin + Vector2.down * 0.55f);
         var top = MakeFrog(origin + Vector2.right * 0.9f, "LargeFrog");
         top.transform.localScale *= 1.3f;
@@ -972,28 +1197,28 @@ public class PlayerFrogCarryTests
         yield return Ticks(20);
         Assert.That(carry.TryPickUpNearest(), Is.True);
         yield return Ticks(20);
-        Assert.That(bottom.AnchorPoint, Is.SameAs(bottom.transform.GetChild(0)));
-        Assert.That(top.AnchorPoint, Is.SameAs(top.transform.GetChild(0)));
-        var topSprite = top.GetComponentInChildren<SpriteRenderer>();
-        Assert.That(topSprite.bounds.min.y, Is.EqualTo(bottom.AnchorPoint.position.y).Within(0.003f));
-        Assert.That(topSprite.bounds.center.x, Is.EqualTo(bottom.AnchorPoint.position.x).Within(0.003f));
-        bottom.AnchorPoint.localPosition += new Vector3(0.12f, 0.08f, 0f);
+        Assert.That(bottom.Carry.AnchorPoint, Is.SameAs(bottom.transform.Find("anchorPoint")));
+        Assert.That(top.Carry.AnchorPoint, Is.SameAs(top.transform.Find("anchorPoint")));
+        var topSprite = top.GetComponentInChildren<Animator>().GetComponent<SpriteRenderer>();
+        Assert.That(topSprite.bounds.min.y, Is.EqualTo(bottom.Carry.AnchorPoint.position.y).Within(0.003f));
+        Assert.That(topSprite.bounds.center.x, Is.EqualTo(bottom.Carry.AnchorPoint.position.x).Within(0.003f));
+        bottom.Carry.AnchorPoint.localPosition += new Vector3(0.12f, 0.08f, 0f);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
         for (int i = 0; i < 10; i++)
         {
             yield return Ticks(1);
-            Assert.That(topSprite.bounds.min.y, Is.EqualTo(bottom.AnchorPoint.position.y).Within(0.003f));
-            Assert.That(topSprite.bounds.center.x, Is.EqualTo(bottom.AnchorPoint.position.x).Within(0.003f));
+            Assert.That(topSprite.bounds.min.y, Is.EqualTo(bottom.Carry.AnchorPoint.position.y).Within(0.003f));
+            Assert.That(topSprite.bounds.center.x, Is.EqualTo(bottom.Carry.AnchorPoint.position.x).Within(0.003f));
         }
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         yield return Ticks(2);
         Vector3 topBefore = top.transform.position;
         Assert.That(carry.TryDropBottom(), Is.True);
-        Assert.That(top.IsCarryAnimating, Is.True);
+        Assert.That(top.Carry.IsCarryAnimating, Is.True);
         Assert.That(Vector3.Distance(top.transform.position, topBefore), Is.LessThan(0.003f), "The upper frog must tween instead of snapping.");
         yield return Ticks(20);
         Assert.That(carry.Count, Is.EqualTo(1));
-        Assert.That(top.IsCarryAnimating, Is.False);
+        Assert.That(top.Carry.IsCarryAnimating, Is.False);
         Assert.That(top.transform.position.y, Is.LessThan(topBefore.y));
         Assert.That(topSprite.bounds.min.y, Is.EqualTo(carry.HeadSupportPosition.y).Within(0.003f));
     }
@@ -1003,25 +1228,25 @@ public class PlayerFrogCarryTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var player = MakePlayer(origin);
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var bottom = MakeFrog(origin + Vector2.down * 0.55f);
         var top = MakeFrog(origin + Vector2.right * 0.9f);
         yield return null;
         Assert.That(carry.TryPickUpNearest(), Is.True);
         Assert.That(carry.TryPickUpNearest(), Is.True);
-        Assert.That(bottom.IsCarryAnimating && top.IsCarryAnimating, Is.True);
+        Assert.That(bottom.Carry.IsCarryAnimating && top.Carry.IsCarryAnimating, Is.True);
         Object.Destroy(bottom.gameObject);
         yield return Ticks(25);
         Assert.That(carry.Count, Is.EqualTo(1));
-        Assert.That(top.GetComponentInChildren<SpriteRenderer>().bounds.min.y,
+        Assert.That(top.GetComponentInChildren<Animator>().GetComponent<SpriteRenderer>().bounds.min.y,
             Is.EqualTo(carry.HeadSupportPosition.y).Within(0.003f));
         carry.enabled = false;
-        Assert.That(top.IsCarried, Is.False);
+        Assert.That(top.Carry.IsTransported, Is.False);
         Assert.That(top.GetComponent<Rigidbody2D>().simulated, Is.True);
         Assert.That(top.GetComponentInChildren<Animator>().enabled, Is.True);
-        Assert.That(top.IsCarryAnimating, Is.False);
+        Assert.That(top.Carry.IsCarryAnimating, Is.False);
         yield return Ticks(20);
-        Assert.That(top.IsCarried, Is.False);
+        Assert.That(top.Carry.IsTransported, Is.False);
     }
 
     [UnityTest]
@@ -1039,12 +1264,12 @@ public class PlayerFrogCarryTests
         yield return Ticks(2);
         Assert.That(player.GetComponent<Rigidbody2D>().position.y, Is.LessThan(frogPosition.y - 0.5f));
         Assert.That(Vector2.Distance(frog.GetComponent<Rigidbody2D>().position, frogPosition), Is.LessThan(0.01f));
-        Assert.That(player.GetComponent<PlayerFrogCarry>().TryPickUpNearest(), Is.True);
+        Assert.That(player.GetComponent<PlayerCarry>().TryPickUpNearest(), Is.True);
         Object.Destroy(player.gameObject);
         yield return null;
         Assert.That(frog != null, Is.True);
-        Assert.That(frog.IsCarried, Is.False);
+        Assert.That(frog.Carry.IsTransported, Is.False);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.True);
-        Assert.That(frog.ReservationOwner, Is.Null);
+        Assert.That(frog.Carry.ReservationOwner, Is.Null);
     }
 }

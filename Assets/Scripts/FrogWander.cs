@@ -1,20 +1,17 @@
 using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
 
 /// <summary>Random ground-plane hops with a separate visual arc and pauses between hops.</summary>
 [DisallowMultipleComponent]
-[RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
+[RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(Carryable))]
 public partial class FrogWander : MonoBehaviour
 {
     private const float HopSoundVolume = 0.25f;
-    private const float CarrySoundVolume = 0.33f;
     private const float TakeoffPitch = 1.5f;
     private const float LandingPitch = 1f;
 
     [SerializeField] private FrogWanderArea wanderArea;
     [SerializeField] private Transform visual;
-    [SerializeField] private Transform anchorPoint;
     [SerializeField] private Vector2 hopDistance = new Vector2(0.5f, 1f);
     [SerializeField] private Vector2 hopDuration = new Vector2(0.25f, 0.4f);
     [SerializeField] private Vector2 idleDuration = new Vector2(0.6f, 1.8f);
@@ -22,12 +19,6 @@ public partial class FrogWander : MonoBehaviour
     [SerializeField] private LayerMask obstacleLayers = ~0;
     [SerializeField, Min(0.001f)] private float obstaclePadding = 0.03f;
     [SerializeField] private FootstepSounds footstepSounds;
-
-    [Header("Carry animation")]
-    [SerializeField, Min(0.05f)] private float pickupTweenDuration = 0.3f;
-    [SerializeField, Min(0.05f)] private float dropTweenDuration = 0.3f;
-    [SerializeField, Min(0.05f)] private float settleTweenDuration = 0.22f;
-    [SerializeField, Min(0f)] private float carryHopHeight = 0.3f;
 
     private static readonly int Hopping = Animator.StringToHash("IsHopping");
     private static readonly int HopSpeed = Animator.StringToHash("HopAnimationSpeed");
@@ -46,347 +37,34 @@ public partial class FrogWander : MonoBehaviour
     private float idleRemaining;
     private float jumpClipLength = 1f;
     private static readonly List<FrogWander> activeFrogs = new List<FrogWander>();
-    private static readonly List<FrogWander> activeCollectibles = new List<FrogWander>();
-    private Object reservationOwner;
-    private Transform carryAnchor;
-    private Transform carrier;
-    private bool carried;
-    private bool previousSimulated;
-    private float groundZ;
-    private Vector2 carriedExtents;
-    private Vector2 carriedColliderOffset;
-    private Vector2 lastCarrierPosition;
-    private SpriteRenderer[] carriedSprites;
-    private int[] originalSortingOrders;
-    private float carriedHeight;
-    private enum CarryMotion { None, Pickup, Drop, Settle, Deposit }
-    private CarryMotion carryMotion;
-    private Tween carryTween;
-    private float carryProgress;
-    private Vector3 carryMotionStart;
-    private Vector3 settleOffset;
-    private Vector3 dropTarget;
-    private Mailbox depositMailbox;
-    private RunData depositRun;
-    private bool animatorEnabledBeforeCarry;
-    private Quaternion rotationBeforeCarry;
-
+    public Carryable Carry { get; private set; }
     public bool IsHopping { get; private set; }
     public FrogWanderArea WanderArea { get => wanderArea; set => wanderArea = value; }
     public static IReadOnlyList<FrogWander> ActiveFrogs => activeFrogs;
-    internal static IReadOnlyList<FrogWander> ActiveCollectibles => activeCollectibles;
-    public bool IsCarried => carried;
     public bool IsDuck => duck != null;
-    public Object ReservationOwner => reservationOwner;
-    public LayerMask BlockingLayers => obstacleLayers;
-    public float CarriedHeight => carriedHeight;
-    public Transform AnchorPoint => anchorPoint;
-    public bool IsCarryAnimating => carryMotion != CarryMotion.None;
-    public bool IsDropping => carryMotion == CarryMotion.Drop;
-    public Vector2 DropPosition => dropTarget;
-    public Transform LastPlayerDropper { get; private set; }
-    public float LastPlayerDropTime { get; private set; } = -1f;
+    public bool IsOutsideAssignedHabitat => wanderArea != null && Carry.IsGrounded &&
+        !wanderArea.Contains(body.position);
 
-    internal bool WasRecentlyDroppedBy(Transform player, float memory) =>
-        player != null && LastPlayerDropper != null && LastPlayerDropTime >= 0f &&
-        Time.time - LastPlayerDropTime <= memory &&
-        (player == LastPlayerDropper || player.IsChildOf(LastPlayerDropper));
-    public Vector3 StackSupportPosition => anchorPoint != null ? anchorPoint.position :
-        sprite != null ? new Vector3(sprite.bounds.center.x, sprite.bounds.max.y, transform.position.z) : transform.position;
-    public Vector3 PickupPromptPosition => anchorPoint != null && visual != null
-        ? anchorPoint.position + visual.position - transform.TransformPoint(visualRestPosition)
-        : StackSupportPosition;
-    public bool IsOutsideAssignedHabitat => wanderArea != null && !carried &&
-        !wanderArea.Contains(body != null ? body.position : (Vector2)transform.position);
-    public Vector2 GroundExtents => carried ? carriedExtents : (Vector2)groundCollider.bounds.extents;
-    public Vector2 GroundColliderOffset => carried ? carriedColliderOffset :
-        (Vector2)groundCollider.bounds.center - body.position;
+    private void LateUpdate() => UpdateRibbit();
 
-    public bool TryReserve(Object owner)
+    private void CarryStateChanged(CarryState state)
     {
-        if (owner == null || !isActiveAndEnabled || carried || (reservationOwner != null && reservationOwner != owner))
-            return false;
-        reservationOwner = owner;
-        return true;
-    }
-
-    public void ReleaseReservation(Object owner)
-    {
-        if (!carried && reservationOwner == owner)
-            reservationOwner = null;
-    }
-
-    public bool TryCarry(Transform anchor, Component owner, bool takeGroundReservation = false)
-    {
-        if (anchor == null || owner == null)
-            return false;
-        if (takeGroundReservation && owner != null && isActiveAndEnabled && !carried)
-            reservationOwner = owner;
-        if (anchor == null || !TryReserve(owner))
-            return false;
-        LastPlayerDropper = null;
-        LastPlayerDropTime = -1f;
-        carriedExtents = groundCollider.bounds.extents;
-        carriedColliderOffset = (Vector2)groundCollider.bounds.center - body.position;
-        groundZ = transform.position.z;
-        rotationBeforeCarry = transform.rotation;
-        previousSimulated = body.simulated;
-        FinishHop();
-        animatorEnabledBeforeCarry = animator != null && animator.enabled;
-        body.linearVelocity = Vector2.zero;
-        body.angularVelocity = 0f;
-        body.simulated = false;
-        carryAnchor = anchor;
-        carrier = owner.transform;
-        lastCarrierPosition = carrier.position;
-        carried = true;
-        carriedSprites = GetComponentsInChildren<SpriteRenderer>();
-        Bounds visualBounds = groundCollider.bounds;
-        if (carriedSprites.Length > 0)
+        if (state == CarryState.Held || state == CarryState.Thrown)
+            HideRibbitReaction();
+        if (state == CarryState.Held)
+            FinishHop();
+        else if (state == CarryState.Grounded)
         {
-            visualBounds = carriedSprites[0].bounds;
-            foreach (var renderer in carriedSprites)
-                visualBounds.Encapsulate(renderer.bounds);
+            idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
+            FrogCollisionRules.RegisterFrog(this);
         }
-        carriedHeight = Mathf.Max(carriedExtents.y * 2f, visualBounds.size.y);
-        originalSortingOrders = new int[carriedSprites.Length];
-        for (int i = 0; i < carriedSprites.Length; i++)
-        {
-            originalSortingOrders[i] = carriedSprites[i].sortingOrder;
-            carriedSprites[i].sortingOrder = 3;
-        }
-        BeginCarryMotion(CarryMotion.Pickup, pickupTweenDuration);
-        footsteps.PlayNearby(CarrySoundVolume, body.position, TakeoffPitch);
-        if (owner is PlayerFrogCarry)
-            UIAudio.PlayPress(0.8f, 1f);
-        return true;
     }
-
-    public bool PutDown(Vector2 position, Object owner, bool animate = true)
-    {
-        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Deposit)
-            return false;
-        LastPlayerDropper = owner is PlayerFrogCarry player ? player.transform : null;
-        LastPlayerDropTime = LastPlayerDropper != null ? Time.time : -1f;
-        transform.rotation = rotationBeforeCarry;
-        if (animate)
-        {
-            dropTarget = new Vector3(position.x, position.y, groundZ);
-            BeginCarryMotion(CarryMotion.Drop, dropTweenDuration);
-        }
-        else
-            LandFromCarry(position);
-        return true;
-    }
-
-    internal bool TryDeposit(Mailbox mailbox, Object owner)
-    {
-        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Deposit || !mailbox.isActiveAndEnabled)
-            return false;
-        depositMailbox = mailbox;
-        var session = GameSession.instance;
-        depositRun = session != null ? session.CurrentRun : null;
-        transform.rotation = rotationBeforeCarry;
-        BeginCarryMotion(CarryMotion.Deposit, mailbox.ScheduleLanding());
-        return true;
-    }
-
-    internal void CompletePendingDeposit(RunData run)
-    {
-        if (carryMotion != CarryMotion.Deposit || depositRun != run) return;
-        carryTween?.Kill();
-        CompleteCarryMotion();
-    }
-
-    public void SettleOnCarryAnchor(Object owner)
-    {
-        if (!carried || reservationOwner != owner || carryMotion == CarryMotion.Drop ||
-            carryMotion == CarryMotion.Pickup || carryMotion == CarryMotion.Deposit)
-            return;
-        BeginCarryMotion(CarryMotion.Settle, settleTweenDuration);
-    }
-
-    public void SetCarryWobble(float degrees, Object owner)
-    {
-        if (carried && reservationOwner == owner && carryMotion != CarryMotion.Drop && carryMotion != CarryMotion.Deposit)
-            transform.rotation = Quaternion.Euler(0f, 0f, degrees) * rotationBeforeCarry;
-    }
-
-    private Vector3 AlignToSupport(Vector3 position)
-    {
-        if (sprite != null)
-        {
-            // A sprite's pivot need not be centered. Align its bottom-center to the support.
-            position.x -= sprite.bounds.center.x - transform.position.x;
-            position.y -= sprite.bounds.min.y - transform.position.y;
-        }
-        return position;
-    }
-
-    private void BeginCarryMotion(CarryMotion motion, float seconds)
-    {
-        KillCarryTween();
-        carryMotionStart = transform.position;
-        ShowCarryJumpFrame();
-        carryMotion = motion;
-        carryProgress = 0f;
-        if (motion == CarryMotion.Settle)
-            settleOffset = transform.position - AlignToSupport(carryAnchor.position);
-        // Tween progress instead of a fixed endpoint: a carried target can move every frame.
-        carryTween = DOTween.To(() => carryProgress, value => carryProgress = value, 1f, seconds)
-            .SetEase(motion == CarryMotion.Settle ? Ease.InOutSine : Ease.Linear)
-            .SetTarget(this)
-            .OnComplete(CompleteCarryMotion);
-    }
-
-    private void CompleteCarryMotion()
-    {
-        CarryMotion completed = carryMotion;
-        carryTween = null;
-        if (completed == CarryMotion.Deposit)
-        {
-            if (depositMailbox == null || !depositMailbox.isActiveAndEnabled)
-            {
-                CancelDeposit();
-                return;
-            }
-
-            transform.position = AlignToSupport(depositMailbox.LandingPosition);
-            RestoreCarryIdleFrame();
-            var depositor = reservationOwner is PlayerFrogCarry playerCarry
-                ? playerCarry.GetComponent<UnityEngine.InputSystem.PlayerInput>() : null;
-            if (duck != null) depositMailbox.ReceiveDuck(duck, depositRun, depositor);
-            else depositMailbox.ReceiveFrog(GetComponent<Frog>(), depositRun, depositor);
-            carried = false;
-            carryMotion = CarryMotion.None;
-            gameObject.SetActive(false);
-            Destroy(gameObject);
-            return;
-        }
-
-        carryMotion = CarryMotion.None;
-        RestoreCarryIdleFrame();
-        if (completed == CarryMotion.Drop)
-            LandFromCarry(dropTarget);
-        else if (carried && carryAnchor != null)
-            transform.position = AlignToSupport(carryAnchor.position);
-    }
-
-    private void ShowCarryJumpFrame()
-    {
-        if (animator == null || animator.runtimeAnimatorController == null)
-            return;
-        animator.enabled = true;
-        animator.SetBool(Hopping, duck == null);
-        animator.Play(duck != null ? "Idle" : "Hop", 0, 0f);
-        animator.Update(0f);
-        // The existing Hop clip contains the jumping sprite; hold that pose during the tween.
-        animator.enabled = false;
-    }
-
-    private void RestoreCarryIdleFrame()
-    {
-        if (animator == null || animator.runtimeAnimatorController == null)
-            return;
-        animator.enabled = true;
-        animator.SetBool(Hopping, false);
-        animator.Play("Idle", 0, 0f);
-        animator.Update(0f);
-        animator.enabled = animatorEnabledBeforeCarry;
-    }
-
-    private void KillCarryTween()
-    {
-        if (carryTween != null)
-            carryTween.Kill(false);
-        carryTween = null;
-        carryMotion = CarryMotion.None;
-    }
-
-    private void LandFromCarry(Vector2 position)
-    {
-        RestoreFromCarry(position);
-        PlayLanding(position, CarrySoundVolume);
-    }
-
-    private void RestoreFromCarry(Vector2 position)
-    {
-        KillCarryTween();
-        RestoreCarryIdleFrame();
-        transform.rotation = rotationBeforeCarry;
-        transform.position = new Vector3(position.x, position.y, groundZ);
-        body.position = position;
-        body.simulated = previousSimulated;
-        body.linearVelocity = Vector2.zero;
-        body.angularVelocity = 0f;
-        for (int i = 0; carriedSprites != null && i < carriedSprites.Length; i++)
-            if (carriedSprites[i] != null)
-                carriedSprites[i].sortingOrder = originalSortingOrders[i];
-        carried = false;
-        carryAnchor = null;
-        carrier = null;
-        depositMailbox = null;
-        depositRun = null;
-        reservationOwner = null;
-        idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
-        // Unity can clear pairwise collision ignores when a rigidbody is unsimulated.
-        FrogCollisionRules.RegisterFrog(this);
-    }
-
-    private void LateUpdate()
-    {
-        UpdateCarryPosition();
-        UpdateRibbit();
-    }
-
-    public void UpdateCarryPosition()
-    {
-        if (!carried)
-            return;
-        if (carryMotion == CarryMotion.Drop)
-        {
-            transform.position = CarryHopPosition(carryMotionStart, dropTarget);
-            return;
-        }
-        if (carryMotion == CarryMotion.Deposit)
-        {
-            if (depositMailbox != null && depositMailbox.isActiveAndEnabled)
-                transform.position = CarryHopPosition(carryMotionStart, AlignToSupport(depositMailbox.LandingPosition));
-            else
-                CancelDeposit();
-            return;
-        }
-        if (carryAnchor == null || carrier == null || reservationOwner == null)
-        {
-            RestoreFromCarry(lastCarrierPosition);
-            return;
-        }
-        lastCarrierPosition = carrier.position;
-        // Keep the frog independent of the carrier hierarchy so destroying a guard cannot destroy it.
-        Vector3 target = AlignToSupport(carryAnchor.position);
-        if (carryMotion == CarryMotion.Pickup)
-            transform.position = CarryHopPosition(carryMotionStart, target);
-        else if (carryMotion == CarryMotion.Settle)
-            transform.position = target + settleOffset * (1f - carryProgress);
-        else
-            transform.position = target;
-    }
-
-    private void CancelDeposit()
-    {
-        Vector2 origin = lastCarrierPosition;
-        if (!FrogPlacement.TryFindDropPosition(this, origin, Vector2.down, 0.9f, out var landing))
-            landing = origin;
-        RestoreFromCarry(landing);
-    }
-
-    private Vector3 CarryHopPosition(Vector3 start, Vector3 end)
-        => FrogPlacement.HopPosition(start, end, carryProgress, carryHopHeight);
 
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
         duck = GetComponent<Duck>();
+        Carry = GetComponent<Carryable>();
         groundCollider = GetComponent<Collider2D>();
         footsteps = new CharacterFootsteps(transform, null, footstepSounds);
         body.gravityScale = 0f;
@@ -400,8 +78,6 @@ public partial class FrogWander : MonoBehaviour
         visualRestPosition = visual.localPosition;
         animator = visual.GetComponent<Animator>();
         sprite = visual.GetComponent<SpriteRenderer>();
-        if (anchorPoint == null)
-            anchorPoint = transform.Find("anchorPoint");
         if (animator != null && animator.runtimeAnimatorController != null)
         {
             foreach (var clip in animator.runtimeAnimatorController.animationClips)
@@ -412,7 +88,7 @@ public partial class FrogWander : MonoBehaviour
 
     private void OnEnable()
     {
-        activeCollectibles.Add(this);
+        Carry.StateChanged += CarryStateChanged;
         if (!IsDuck) activeFrogs.Add(this);
         FrogCollisionRules.RegisterFrog(this);
         idleRemaining = Random.Range(idleDuration.x, idleDuration.y);
@@ -422,7 +98,7 @@ public partial class FrogWander : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (carried || GameSession.BlocksRoundGameplay)
+        if (!Carry.IsGrounded || GameSession.BlocksRoundGameplay)
             return;
         if (!IsHopping)
         {
@@ -542,11 +218,8 @@ public partial class FrogWander : MonoBehaviour
     private void OnDisable()
     {
         StopRibbit();
-        activeCollectibles.Remove(this);
+        Carry.StateChanged -= CarryStateChanged;
         activeFrogs.Remove(this);
-        if (carried)
-            RestoreFromCarry(carryMotion == CarryMotion.Drop ? (Vector2)dropTarget : lastCarrierPosition);
-        reservationOwner = null;
         if (body != null)
             body.linearVelocity = Vector2.zero;
         if (visual != null)

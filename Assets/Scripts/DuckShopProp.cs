@@ -34,7 +34,7 @@ public sealed class DuckShopProp : MonoBehaviour
             return null;
         var point = active.interactionCollider.ClosestPoint(origin);
         return (point - origin).sqrMagnitude <= active.interactionRange * active.interactionRange &&
-            FrogPlacement.CanReach(origin, point, Physics2D.DefaultRaycastLayers, active.interactionCollider) ? active : null;
+            CarryPlacement.CanReach(origin, point, Physics2D.DefaultRaycastLayers, active.interactionCollider) ? active : null;
     }
 
     internal void Interact(PlayerInput player)

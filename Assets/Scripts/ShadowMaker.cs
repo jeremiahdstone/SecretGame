@@ -12,7 +12,7 @@ public class ShadowMaker : MonoBehaviour
     private bool previousForceRenderingOff;
     private ForestPaletteShadow.MaskStamp previousStamp;
     private uint previousTextureVersion;
-    private FrogWander frog;
+    private Carryable carryable;
     private readonly HashSet<Renderer> appliedExclusions = new HashSet<Renderer>();
 
     internal ForestPaletteShadow.MaskStamp Stamp => new ForestPaletteShadow.MaskStamp
@@ -20,8 +20,7 @@ public class ShadowMaker : MonoBehaviour
         Sprite = source.sprite,
         Matrix = transform.localToWorldMatrix * Matrix4x4.Scale(
             new Vector3(source.flipX ? -1f : 1f, source.flipY ? -1f : 1f, 1f)),
-        // IsCarried stays true throughout pickup and drop, until the frog lands.
-        Strength = source.enabled && (frog == null || !frog.IsCarried) ? strength * source.color.a : 0f,
+        Strength = source.enabled && (carryable == null || carryable.ShowsGroundShadow) ? strength * source.color.a : 0f,
         DrawMode = source.drawMode,
         RendererSize = source.size
     };
@@ -29,7 +28,7 @@ public class ShadowMaker : MonoBehaviour
     private void OnEnable()
     {
         source = GetComponent<SpriteRenderer>();
-        frog = GetComponentInParent<FrogWander>();
+        carryable = GetComponentInParent<Carryable>();
         previousForceRenderingOff = source.forceRenderingOff;
         source.forceRenderingOff = true;
         PaletteShadowExclusions.Sync(excludedRenderers, appliedExclusions);
@@ -38,7 +37,7 @@ public class ShadowMaker : MonoBehaviour
 
     private void OnTransformParentChanged()
     {
-        frog = GetComponentInParent<FrogWander>();
+        carryable = GetComponentInParent<Carryable>();
         ForestPaletteShadow.MarkDirty();
     }
 

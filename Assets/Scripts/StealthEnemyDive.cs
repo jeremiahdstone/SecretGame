@@ -17,7 +17,7 @@ public partial class StealthEnemyAI
     [Tooltip("Minimum chase time after getting up before another dive.")]
     [SerializeField, Min(0f)] private float diveCooldown = 1.5f;
 
-    private readonly HashSet<PlayerFrogCarry> diveVictims = new HashSet<PlayerFrogCarry>();
+    private readonly HashSet<PlayerCarry> diveVictims = new HashSet<PlayerCarry>();
     private readonly List<RaycastHit2D> diveHits = new List<RaycastHit2D>();
     private Vector2 diveDirection;
     private float diveElapsed;
@@ -139,11 +139,11 @@ public partial class StealthEnemyAI
         Bounds bounds = groundCollider.bounds;
         var filter = new ContactFilter2D { useTriggers = false };
         Physics2D.BoxCast(bounds.center, bounds.size, 0f, diveDirection, filter, diveHits, travel);
-        PlayerFrogCarry victim = null;
+        PlayerCarry victim = null;
         float contactDistance = travel;
         foreach (var hit in diveHits)
         {
-            var carry = hit.collider.GetComponentInParent<PlayerFrogCarry>();
+            var carry = hit.collider.GetComponentInParent<PlayerCarry>();
             if (carry != null && carry.isActiveAndEnabled && !diveVictims.Contains(carry) &&
                 hit.distance <= contactDistance)
             {

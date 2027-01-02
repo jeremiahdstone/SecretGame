@@ -95,11 +95,11 @@ public class ScreenEdgeWaypointTargetTests
             Assert.That(KindFor(waypoints, frog), Is.EqualTo(WaypointKind.LooseFrog));
             Assert.That(KindFor(waypoints, visited), Is.EqualTo(WaypointKind.EmptyFrogZone));
 
-            Assert.That(frog.TryCarry(root.transform, root.transform), Is.True);
+            Assert.That(frog.Carry.TryCarry(root.transform, root.transform), Is.True);
             Refresh(waypoints);
             Assert.That(KindFor(waypoints, frog), Is.Null, "Any carrier, including an enemy, suppresses the frog marker.");
 
-            Assert.That(frog.PutDown(visited.transform.position, root.transform, false), Is.True);
+            Assert.That(frog.Carry.PutDown(visited.transform.position, root.transform, false), Is.True);
             Refresh(waypoints);
             Assert.That(KindFor(waypoints, frog), Is.Null);
             Assert.That(KindFor(waypoints, visited), Is.EqualTo(WaypointKind.OccupiedFrogZone));

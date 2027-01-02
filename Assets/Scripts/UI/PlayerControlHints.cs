@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent, RequireComponent(typeof(LevelCameraRig))]
+[DefaultExecutionOrder(120)]
 public sealed class PlayerControlHints : MonoBehaviour
 {
     [SerializeField] private TMP_FontAsset font;
@@ -23,8 +24,13 @@ public sealed class PlayerControlHints : MonoBehaviour
         internal RectTransform Root;
         internal PlayerInput Owner;
         internal PlayerInteractionPrompts Prompts;
-        internal InputAction MapAction, PauseAction;
-        internal Hint Map, Pause;
+        internal PlayerCarry Carry;
+        internal Movement Movement;
+        internal InputAction MapAction, PauseAction, InteractAction, DropAction, ThrowAction, AttackAction;
+        internal InputAction ZoomInAction, ZoomOutAction;
+        internal Hint Map, Pause, Interact, Drop, Struggle, Throw, Attack;
+        internal Hint ZoomIn, ZoomOut;
+        internal float Clearance;
     }
 
     private sealed class Hint
@@ -33,6 +39,7 @@ public sealed class PlayerControlHints : MonoBehaviour
         internal Image Icon;
         internal TextMeshProUGUI Label;
         internal string BindingName;
+        internal string Caption;
         internal Sprite Sprite;
         internal int PixelScale;
     }
@@ -41,8 +48,16 @@ public sealed class PlayerControlHints : MonoBehaviour
 
     private static int PixelScale(Canvas hud) => Mathf.Max(1, Mathf.RoundToInt(hud.pixelRect.height / 480f));
 
-    internal float BottomClearance(Canvas hud) => isActiveAndEnabled && font != null
-        ? (Inset + BadgeHeight) * PixelScale(hud) / Mathf.Max(0.01f, hud.scaleFactor) : 0f;
+    internal float BottomClearance(Canvas hud)
+    {
+        if (!isActiveAndEnabled || overlay == null || !overlay.enabled)
+            return 0f;
+        float clearance = 0f;
+        foreach (var view in views)
+            if (view != null && view.Root.gameObject.activeSelf)
+                clearance = Mathf.Max(clearance, view.Clearance);
+        return clearance / Mathf.Max(0.01f, hud.scaleFactor);
+    }
 
     private void LateUpdate()
     {
@@ -67,8 +82,16 @@ public sealed class PlayerControlHints : MonoBehaviour
             {
                 view.Owner = owner;
                 view.Prompts = owner.GetComponent<PlayerInteractionPrompts>();
+                view.Carry = owner.GetComponent<PlayerCarry>();
+                view.Movement = owner.GetComponent<Movement>();
                 view.MapAction = owner.actions?.FindAction("Player/Map");
                 view.PauseAction = owner.actions?.FindAction("Player/Pause");
+                view.InteractAction = owner.actions?.FindAction("Player/Interact");
+                view.DropAction = owner.actions?.FindAction("Player/Drop");
+                view.ThrowAction = owner.actions?.FindAction("Player/Throw");
+                view.AttackAction = owner.actions?.FindAction("Player/Attack");
+                view.ZoomInAction = owner.actions?.FindAction("Player/ZoomIn");
+                view.ZoomOutAction = owner.actions?.FindAction("Player/ZoomOut");
             }
             view.Root.gameObject.SetActive(view.Prompts != null);
             if (view.Prompts == null) continue;
@@ -79,24 +102,35 @@ public sealed class PlayerControlHints : MonoBehaviour
             view.Root.anchoredPosition = min;
             view.Root.sizeDelta = max - min;
 
-            float x = Inset * scale;
-            x += Draw(view.Map, view.Prompts, view.MapAction, "Map", x, scale);
-            Draw(view.Pause, view.Prompts, view.PauseAction, "Pause", x, scale);
+            Vector2 cursor = Vector2.one * (Inset * scale);
+            bool canOpenMap = !BushHideout.IsTransitioning(owner) && (view.Movement == null ||
+                (!view.Movement.IsTransported && !view.Movement.IsHitReacting && !view.Movement.IsAttacking));
+            Draw(view, view.Map, canOpenMap ? view.MapAction : null, "Map", ref cursor, scale);
+            Draw(view, view.Pause, view.PauseAction, "Pause", ref cursor, scale);
+            string interactCaption = view.Prompts.PickupTarget != null ? "Pick Up" : "Interact";
+            Draw(view, view.Interact, view.Prompts.CanInteract ? view.InteractAction : null, interactCaption, ref cursor, scale);
+            Draw(view, view.Drop, view.Carry?.CanDrop == true ? view.DropAction : null, "Drop", ref cursor, scale);
+            Draw(view, view.Throw, view.Carry?.CanThrow == true ? view.ThrowAction : null, "Throw", ref cursor, scale);
+            Draw(view, view.Struggle, view.Carry?.CanStruggle == true ? view.DropAction : null, "Struggle", ref cursor, scale);
+            Draw(view, view.Attack, view.Prompts.TakedownTarget != null ? view.AttackAction : null, "Attack", ref cursor, scale);
+            Draw(view, view.ZoomIn, view.ZoomInAction, "Zoom In", ref cursor, scale);
+            Draw(view, view.ZoomOut, view.ZoomOutAction, "Zoom Out", ref cursor, scale);
+            view.Clearance = cursor.x > Inset * scale ? cursor.y + BadgeHeight * scale : 0f;
         }
     }
 
-    private float Draw(Hint hint, PlayerInteractionPrompts prompts, InputAction action, string caption, float x, int scale)
+    private void Draw(View view, Hint hint, InputAction action, string caption, ref Vector2 cursor, int scale)
     {
-        bool bound = prompts.TryGetBindingHint(action, out var sprite, out var bindingName);
+        bool bound = view.Prompts.TryGetBindingHint(action, out var sprite, out var bindingName);
         hint.Rect.gameObject.SetActive(bound);
-        if (!bound) return 0f;
-        hint.Rect.anchoredPosition = new Vector2(x, Inset * scale);
+        if (!bound) return;
 
-        if (hint.PixelScale != scale || hint.Sprite != sprite || hint.BindingName != bindingName)
+        if (hint.PixelScale != scale || hint.Sprite != sprite || hint.BindingName != bindingName || hint.Caption != caption)
         {
             hint.PixelScale = scale;
             hint.Sprite = sprite;
             hint.BindingName = bindingName;
+            hint.Caption = caption;
             hint.Icon.sprite = sprite;
             hint.Icon.enabled = sprite != null;
             Vector2 iconSize = sprite != null ? sprite.rect.size * scale : Vector2.zero;
@@ -112,7 +146,14 @@ public sealed class PlayerControlHints : MonoBehaviour
             hint.Label.rectTransform.sizeDelta = new Vector2(textWidth, BadgeHeight * scale);
             hint.Rect.sizeDelta = new Vector2(textX + textWidth + Padding * scale, BadgeHeight * scale);
         }
-        return hint.Rect.rect.width + Gap * scale;
+        float inset = Inset * scale;
+        if (cursor.x > inset && cursor.x + hint.Rect.rect.width + inset > view.Root.rect.width)
+        {
+            cursor.x = inset;
+            cursor.y += (BadgeHeight + Gap) * scale;
+        }
+        hint.Rect.anchoredPosition = cursor;
+        cursor.x += hint.Rect.rect.width + Gap * scale;
     }
 
     private View CreateView(int index)
@@ -129,7 +170,19 @@ public sealed class PlayerControlHints : MonoBehaviour
 
         var viewRoot = NewRect($"Player {index + 1} Control Hints", overlay.transform);
         viewRoot.gameObject.AddComponent<RectMask2D>();
-        return new View { Root = viewRoot, Map = CreateHint(viewRoot, "Map"), Pause = CreateHint(viewRoot, "Pause") };
+        return new View
+        {
+            Root = viewRoot,
+            Map = CreateHint(viewRoot, "Map"),
+            Pause = CreateHint(viewRoot, "Pause"),
+            Interact = CreateHint(viewRoot, "Interact"),
+            Drop = CreateHint(viewRoot, "Drop"),
+            Throw = CreateHint(viewRoot, "Throw"),
+            Struggle = CreateHint(viewRoot, "Struggle"),
+            Attack = CreateHint(viewRoot, "Attack"),
+            ZoomIn = CreateHint(viewRoot, "Zoom In"),
+            ZoomOut = CreateHint(viewRoot, "Zoom Out")
+        };
     }
 
     private Hint CreateHint(RectTransform root, string name)

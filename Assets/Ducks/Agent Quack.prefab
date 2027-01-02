@@ -17,121 +17,121 @@ PrefabInstance:
       value: superspy-duck
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: displayName
-      value: Agent Quack
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: description
-      value: "Guards take 50% longer to spot you. Please destroy this description."
-      objectReference: {fileID: 0}
+      propertyPath: icon
+      value: 
+      objectReference: {fileID: -1113117897, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: price
       value: 250
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: ability
+      value: 
+      objectReference: {fileID: 114003}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: appearance
       value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: icon
-      value: 
-      objectReference: {fileID: -1113117897, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
+      propertyPath: description
+      value: Guards take 50% longer to spot you. Please destroy this description.
+      objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: ability
-      value: 
-      objectReference: {fileID: 114003}
-    - target: {fileID: 7326711791239933437, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: ad610f5a7a09fff3649370e251cadbd5, type: 2}
+      propertyPath: displayName
+      value: Agent Quack
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.body.b
+      value: 0.5411765
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.body.g
+      value: 0.4392157
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.body.r
+      value: 0.49803922
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.b
+      value: 0.5176471
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.g
+      value: 0.6627451
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.r
+      value: 0.57254905
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkBody.b
+      value: 0.27450982
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkBody.g
+      value: 0.20784314
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkBody.r
+      value: 0.24313726
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.b
+      value: 0.2901961
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.g
+      value: 0.30588236
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.r
+      value: 0.21568628
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.b
+      value: 0.30588236
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.g
+      value: 0.5647059
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.r
+      value: 0.9019608
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.wingsAndTail.b
+      value: 0.69803923
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.wingsAndTail.g
+      value: 0.67058825
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.wingsAndTail.r
+      value: 0.60784316
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.b
+      value: 0.5411765
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.g
+      value: 0.4392157
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.r
+      value: 0.49803922
+      objectReference: {fileID: 0}
     - target: {fileID: 3916572354454598533, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: -1113117897, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.billAndFeet.r
-      value: 0.968627451
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.billAndFeet.g
-      value: 0.588235294
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.billAndFeet.b
-      value: 0.090196078
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.head.r
-      value: 0.57254902
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.head.g
-      value: 0.662745098
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.head.b
-      value: 0.517647059
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkHead.r
-      value: 0.215686275
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkHead.g
-      value: 0.305882353
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkHead.b
-      value: 0.290196078
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.body.r
-      value: 0.498039216
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.body.g
-      value: 0.439215686
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.body.b
-      value: 0.541176471
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkBody.r
-      value: 0.243137255
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkBody.g
-      value: 0.207843137
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkBody.b
-      value: 0.274509804
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.wingsAndTail.r
-      value: 0.607843137
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.wingsAndTail.g
-      value: 0.670588235
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.wingsAndTail.b
-      value: 0.698039216
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkWingsAndTail.r
-      value: 0.282352941
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkWingsAndTail.g
-      value: 0.290196078
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkWingsAndTail.b
-      value: 0.466666667
-      objectReference: {fileID: 0}
+    - target: {fileID: 7326711791239933437, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: ad610f5a7a09fff3649370e251cadbd5, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -140,7 +140,7 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 114003}
   m_SourcePrefab: {fileID: 100100000, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
---- !u!1 &10001 stripped
+--- !u!1 &706583148311596184 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 706583148311596913, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
   m_PrefabInstance: {fileID: 1001}
@@ -150,11 +150,11 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
   m_PrefabInstance: {fileID: 1001}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10001}
+  m_GameObject: {fileID: 706583148311596184}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d57cd973c282f46e21b2c0e5eb326a5, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: SecretGame.Runtime::Duck
 --- !u!114 &114003
 MonoBehaviour:
@@ -162,7 +162,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10001}
+  m_GameObject: {fileID: 706583148311596184}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 07c8518805a6671c7ba043af8ba00a90, type: 3}

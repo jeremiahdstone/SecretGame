@@ -157,6 +157,8 @@ GameObject:
   - component: {fileID: 438244450076288959}
   - component: {fileID: 4620101820207015767}
   - component: {fileID: 3030491374809929144}
+  - component: {fileID: 783369104000010001}
+  - component: {fileID: 783369104000010002}
   - component: {fileID: 2019652813425879031}
   m_Layer: 0
   m_Name: LargeFrog
@@ -260,7 +262,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: SecretGame.Runtime::FrogWander
   wanderArea: {fileID: 0}
   visual: {fileID: 486292872839884336}
-  anchorPoint: {fileID: 8156876449874890885}
   hopDistance: {x: 0.8, y: 1.5}
   hopDuration: {x: 0.4, y: 0.6}
   idleDuration: {x: 1.2, y: 2.5}
@@ -270,10 +271,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   obstaclePadding: 0.03
-  pickupTweenDuration: 0.3
-  dropTweenDuration: 0.3
-  settleTweenDuration: 0.22
-  carryHopHeight: 0.3
   ribbitSound: {fileID: 8300000, guid: 909cb2081eb6e32429742886684196ed, type: 3}
   ribbitReaction: {fileID: 7400000, guid: bc19545b93527dd4ba78be70bf2087b1, type: 2}
   ribbitInterval: {x: 10, y: 20}
@@ -400,3 +397,46 @@ MonoBehaviour:
   m_EditorClassIdentifier: SecretGame.Runtime::ShadowMaker
   strength: 1
   excludedRenderers: []
+--- !u!114 &783369104000010001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6707085965519763098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9b2468d41304fa5b38f1c8a0928b19a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::Carryable
+  visual: {fileID: 4015244688996416888}
+  anchorPoint: {fileID: 8156876449874890885}
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  weight: 1
+  weightAffectedByToadBonus: 1
+  avoidCharactersOnLanding: 0
+  footstepSounds: {fileID: 11400000, guid: 8bb410a2659c4f2e8d1778695862731f, type: 2}
+  playCarryFootsteps: 1
+  pickupTweenDuration: 0.3
+  dropTweenDuration: 0.3
+  settleTweenDuration: 0.22
+  carryHopHeight: 0.3
+  carryPose: Hop
+  idlePose: Idle
+  hopParameter: IsHopping
+--- !u!114 &783369104000010002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6707085965519763098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72da962d747047389db85e602631f1fa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: SecretGame.Runtime::MailboxDeposit
+  frog: {fileID: 2019652813425879031}
+  duck: {fileID: 0}

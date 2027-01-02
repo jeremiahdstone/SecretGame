@@ -127,12 +127,14 @@ public class StealthEnemyTests
         Assert.That(enemy.SearchTimerStarted, Is.True, "The enemy never reached the last known position.");
     }
 
-    private FrogWanderArea MakeHabitat(Vector2 position)
+    private FrogWanderArea MakeHabitat(Vector2 position, bool registerArea = false)
     {
         var area = MakeObject("Assigned Frog Habitat", position).AddComponent<FrogWanderArea>();
         var settings = new SerializedObject(area);
         settings.FindProperty("size").vector2Value = new Vector2(6f, 4f);
         settings.ApplyModifiedPropertiesWithoutUndo();
+        // Keep hand-placed test frogs at their authored positions when the habitat starts.
+        area.enabled = registerArea;
         return area;
     }
 
@@ -199,7 +201,7 @@ public class StealthEnemyTests
         Assert.That(enemy.FrogTarget, Is.SameAs(first));
         Assert.That(enemy.GetComponent<Animator>().GetBool("IsHoldingFrog"), Is.True);
         float deadline = Time.time + 7f;
-        while (first.IsCarried && Time.time < deadline)
+        while (first.Carry.IsTransported && Time.time < deadline)
             yield return null;
         Assert.That(area.Contains(first.GetComponent<Rigidbody2D>().position), Is.True);
         Assert.That(enemy.FrogPhase, Is.EqualTo(StealthEnemyAI.FrogRetrievalPhase.ReturningToPickup));
@@ -210,11 +212,11 @@ public class StealthEnemyTests
         Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, firstPickup), Is.LessThan(0.12f));
         var second = MakeFrog(origin + new Vector2(-1f, 2.5f), area);
         deadline = Time.time + 4f;
-        while (!second.IsCarried && Time.time < deadline)
+        while (!second.Carry.IsTransported && Time.time < deadline)
             yield return null;
-        Assert.That(second.IsCarried, Is.True, "The guard failed to notice a second escaped frog during its recheck.");
+        Assert.That(second.Carry.IsTransported, Is.True, "The guard failed to notice a second escaped frog during its recheck.");
         deadline = Time.time + 7f;
-        while (second.IsCarried && Time.time < deadline)
+        while (second.Carry.IsTransported && Time.time < deadline)
             yield return null;
         Assert.That(area.Contains(second.GetComponent<Rigidbody2D>().position), Is.True);
         deadline = Time.time + 6f;
@@ -250,7 +252,8 @@ public class StealthEnemyTests
     {
         Vector2 origin = new Vector2(1000f, 1000f);
         var assigned = MakeHabitat(origin + Vector2.up * 10f);
-        var covering = MakeHabitat(origin);
+        var covering = MakeHabitat(origin, registerArea: true);
+        yield return null;
         var frog = MakeFrog(origin, assigned);
         var nearby = MakeEnemy(origin + Vector2.right * 3f);
         var distant = MakeEnemy(origin + Vector2.left * 3.25f);
@@ -293,7 +296,7 @@ public class StealthEnemyTests
             MakeHabitat(origin + new Vector2(6f, 1f)); // A nearby unrelated habitat must never be used.
             var frog = MakeFrog(origin + Vector2.up * 2.5f, area, sizes[i]);
             var parent = frog.transform.parent;
-            var sprite = frog.GetComponentInChildren<SpriteRenderer>();
+            var sprite = frog.GetComponentInChildren<Animator>().GetComponent<SpriteRenderer>();
             int originalOrder = sprite.sortingOrder;
             var enemy = MakeEnemy(origin);
             ConfigureQuickFrogTask(enemy);
@@ -310,18 +313,18 @@ public class StealthEnemyTests
             Assert.That(reaction.gameObject.activeSelf, Is.True);
             yield return WaitForCarry(enemy);
             yield return Ticks(20);
-            Assert.That(frog.IsCarried, Is.True);
+            Assert.That(frog.Carry.IsTransported, Is.True);
             Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.False);
             Assert.That(frog.IsHopping, Is.False);
             Assert.That(sprite.bounds.min.y, Is.EqualTo(enemy.transform.Find("Frog Carry Point").position.y).Within(0.003f));
             float deadline = Time.time + 7f;
-            while (frog.IsCarried && Time.time < deadline)
+            while (frog.Carry.IsTransported && Time.time < deadline)
                 yield return null;
-            Assert.That(frog.IsCarried, Is.False, $"{sizes[i]} was never put down.");
+            Assert.That(frog.Carry.IsTransported, Is.False, $"{sizes[i]} was never put down.");
             Assert.That(area.Contains(frog.GetComponent<Rigidbody2D>().position), Is.True);
             Assert.That(frog.WanderArea, Is.SameAs(area));
             Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.True);
-            Assert.That(frog.ReservationOwner, Is.Null);
+            Assert.That(frog.Carry.ReservationOwner, Is.Null);
             Assert.That(frog.enabled, Is.True);
             Assert.That(frog.transform.parent, Is.SameAs(parent));
             Assert.That(sprite.sortingOrder, Is.EqualTo(originalOrder));
@@ -345,11 +348,11 @@ public class StealthEnemyTests
         Assert.That(firstClaimed ^ secondClaimed, Is.True);
         var owner = firstClaimed ? first : second;
         var other = firstClaimed ? second : first;
-        Assert.That(frog.ReservationOwner, Is.SameAs(owner));
+        Assert.That(frog.Carry.ReservationOwner, Is.SameAs(owner));
         owner.enabled = false;
-        Assert.That(frog.ReservationOwner, Is.Null);
+        Assert.That(frog.Carry.ReservationOwner, Is.Null);
         yield return Ticks(2);
-        Assert.That(frog.ReservationOwner, Is.SameAs(other));
+        Assert.That(frog.Carry.ReservationOwner, Is.SameAs(other));
     }
 
     [UnityTest]
@@ -366,16 +369,16 @@ public class StealthEnemyTests
         Physics2D.SyncTransforms();
         yield return Ticks(4);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
-        Assert.That(inside.ReservationOwner, Is.Null);
-        Assert.That(unassigned.ReservationOwner, Is.Null);
-        Assert.That(escaped.ReservationOwner, Is.Null);
+        Assert.That(inside.Carry.ReservationOwner, Is.Null);
+        Assert.That(unassigned.Carry.ReservationOwner, Is.Null);
+        Assert.That(escaped.Carry.ReservationOwner, Is.Null);
         Object.Destroy(wall.gameObject);
         yield return Ticks(2);
         Assert.That(enemy.FrogTarget, Is.SameAs(escaped));
         escaped.GetComponent<Rigidbody2D>().position = area.transform.position;
         yield return Ticks(2);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Guarding));
-        Assert.That(escaped.ReservationOwner, Is.Null, "A frog that returns on its own should release the task.");
+        Assert.That(escaped.Carry.ReservationOwner, Is.Null, "A frog that returns on its own should release the task.");
     }
 
     [UnityTest]
@@ -509,15 +512,15 @@ public class StealthEnemyTests
         ConfigureQuickFrogTask(enemy);
         yield return WaitForCarry(enemy);
         enemy.Incapacitate(0.2f);
-        Assert.That(frog.IsCarried, Is.False);
-        Assert.That(frog.IsCarryAnimating, Is.False);
-        Assert.That(frog.ReservationOwner, Is.Null);
+        Assert.That(frog.Carry.IsTransported, Is.False);
+        Assert.That(frog.Carry.IsCarryAnimating, Is.False);
+        Assert.That(frog.Carry.ReservationOwner, Is.Null);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.True);
         Assert.That(frog.GetComponent<Collider2D>().Distance(enemy.GetComponent<Collider2D>()).isOverlapped, Is.False);
         Assert.That(enemy.FrogTarget, Is.Null);
         yield return Ticks(15);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.Searching));
-        Assert.That(frog.IsCarried, Is.False);
+        Assert.That(frog.Carry.IsTransported, Is.False);
     }
 
     [UnityTest]
@@ -531,8 +534,8 @@ public class StealthEnemyTests
         enemy.PlayerTarget = MakeObject("Player", enemy.GetComponent<Rigidbody2D>().position + Vector2.up * 2f).transform;
         yield return Ticks(30);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.RetrievingFrog));
-        Assert.That(frog.IsCarried, Is.True);
-        Assert.That(frog.ReservationOwner, Is.SameAs(enemy));
+        Assert.That(frog.Carry.IsTransported, Is.True);
+        Assert.That(frog.Carry.ReservationOwner, Is.SameAs(enemy));
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.False);
     }
 
@@ -547,9 +550,9 @@ public class StealthEnemyTests
         Object.Destroy(enemy.gameObject);
         yield return null;
         Assert.That(frog != null, Is.True);
-        Assert.That(frog.IsCarried, Is.False);
+        Assert.That(frog.Carry.IsTransported, Is.False);
         Assert.That(frog.GetComponent<Rigidbody2D>().simulated, Is.True);
-        Assert.That(frog.ReservationOwner, Is.Null);
+        Assert.That(frog.Carry.ReservationOwner, Is.Null);
         var replacement = MakeEnemy(origin + Vector2.right * 10f);
         var originalConstraints = replacement.GetComponent<Rigidbody2D>().constraints;
         replacement.Incapacitate(60f);
@@ -576,11 +579,11 @@ public class StealthEnemyTests
         settings.ApplyModifiedPropertiesWithoutUndo();
         yield return WaitForCarry(enemy);
         float deadline = Time.time + 3f;
-        while (frog.IsCarried && Time.time < deadline)
+        while (frog.Carry.IsTransported && Time.time < deadline)
             yield return null;
         enemy.enabled = false;
-        Assert.That(frog.IsCarried, Is.False);
-        Assert.That(frog.ReservationOwner, Is.Null);
+        Assert.That(frog.Carry.IsTransported, Is.False);
+        Assert.That(frog.Carry.ReservationOwner, Is.Null);
         Assert.That(area.Contains(frog.GetComponent<Rigidbody2D>().position), Is.False);
         Assert.That(frog.GetComponent<Rigidbody2D>().position.y, Is.LessThan(wall.transform.position.y));
     }
@@ -1795,7 +1798,7 @@ public class StealthEnemyTests
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab");
         var player = Object.Instantiate(prefab, origin + Vector2.up * 2f, Quaternion.identity, root.transform);
         player.GetComponent<PlayerInput>().DeactivateInput();
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         for (int i = 0; i < 5; i++)
         {
             MakeFrog((Vector2)player.transform.position + Vector2.right * 0.7f, null);
@@ -1805,7 +1808,7 @@ public class StealthEnemyTests
         var other = Object.Instantiate(prefab, origin + Vector2.up * 3.5f, Quaternion.identity, root.transform);
         other.GetComponent<PlayerInput>().DeactivateInput();
         MakeFrog((Vector2)other.transform.position + Vector2.right * 0.7f, null);
-        var otherCarry = other.GetComponent<PlayerFrogCarry>();
+        var otherCarry = other.GetComponent<PlayerCarry>();
         Assert.That(otherCarry.TryPickUpNearest(), Is.True);
         yield return Ticks(20);
         var enemy = MakeEnemy(origin);
@@ -1918,8 +1921,8 @@ public class StealthEnemyTests
         Assert.That(enemy.TrackedPlayer, Is.SameAs(enemy.PlayerTarget));
         Assert.That(enemy.HearSound(origin), Is.False);
         yield return Ticks(20);
-        Assert.That(frog.IsCarried, Is.True);
-        Assert.That(frog.ReservationOwner, Is.SameAs(enemy));
+        Assert.That(frog.Carry.IsTransported, Is.True);
+        Assert.That(frog.Carry.ReservationOwner, Is.SameAs(enemy));
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.RetrievingFrog));
     }
 
@@ -1931,15 +1934,15 @@ public class StealthEnemyTests
         var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Player/TopDownPlayer.prefab"),
             origin + Vector2.up * 3f, Quaternion.identity, root.transform);
         player.GetComponent<PlayerInput>().DeactivateInput();
-        var carry = player.GetComponent<PlayerFrogCarry>();
+        var carry = player.GetComponent<PlayerCarry>();
         var frog = MakeFrog((Vector2)player.transform.position + Vector2.right * 0.6f, area);
-        Assert.That(frog.TryCarry(player.transform, carry, true), Is.True);
+        Assert.That(frog.Carry.TryCarry(player.transform, carry, true), Is.True);
         var enemy = MakeEnemy(origin);
         enemy.PlayerTarget = player.transform;
         yield return WaitForDiveState(enemy, StealthEnemyAI.State.Chasing);
         Vector2 drop = enemy.GetComponent<Rigidbody2D>().position + enemy.FacingDirection * 1.5f;
-        Assert.That(frog.PutDown(drop, carry, false), Is.True);
-        Assert.That(frog.LastPlayerDropper, Is.SameAs(player.transform));
+        Assert.That(frog.Carry.PutDown(drop, carry, false), Is.True);
+        Assert.That(frog.Carry.LastPlayerDropper, Is.SameAs(player.transform));
         Physics2D.SyncTransforms();
         yield return Ticks(1);
         Assert.That(enemy.CurrentState, Is.EqualTo(StealthEnemyAI.State.AggroRetrievingFrog));
@@ -1969,7 +1972,7 @@ public class StealthEnemyTests
         Assert.That(enemy.LastKnownPlayerPosition, Is.EqualTo(remembered), "An unseen player must not be tracked remotely.");
         Assert.That(enemy.HasInterruptedPursuit, Is.False);
         Assert.That(enemy.FrogPhase, Is.EqualTo(StealthEnemyAI.FrogRetrievalPhase.None));
-        Assert.That(area.Contains(frog.IsDropping ? frog.DropPosition : (Vector2)frog.transform.position), Is.True);
+        Assert.That(area.Contains(frog.Carry.ReservesLanding ? frog.Carry.LandingPosition : (Vector2)frog.transform.position), Is.True);
     }
 
     [UnityTest]

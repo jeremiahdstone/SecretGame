@@ -137,7 +137,7 @@ public sealed class CustomizeMenu : MonoBehaviour
             FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter) return null;
         Vector2 target = menu.wardrobe.ClosestPoint(origin);
         if ((target - origin).sqrMagnitude > menu.interactionRange * menu.interactionRange ||
-            !FrogPlacement.CanReach(origin, target, Physics2D.DefaultRaycastLayers, menu.wardrobe)) return null;
+            !CarryPlacement.CanReach(origin, target, Physics2D.DefaultRaycastLayers, menu.wardrobe)) return null;
         return menu;
     }
 

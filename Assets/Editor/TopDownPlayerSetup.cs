@@ -94,8 +94,18 @@ public static class TopDownPlayerSetup
         try
         {
             var input = prefabContents.GetComponent<PlayerInput>();
-            if (prefabContents.GetComponent<PlayerFrogCarry>() == null)
-                prefabContents.AddComponent<PlayerFrogCarry>();
+            if (prefabContents.GetComponent<PlayerCarry>() == null)
+                prefabContents.AddComponent<PlayerCarry>();
+            if (prefabContents.GetComponent<Carryable>() == null)
+            {
+                var carryable = new SerializedObject(prefabContents.AddComponent<Carryable>());
+                carryable.FindProperty("avoidCharactersOnLanding").boolValue = true;
+                carryable.FindProperty("footstepSounds").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<FootstepSounds>("Assets/Audio/FootstepSounds.asset");
+                carryable.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (prefabContents.GetComponent<PlayerThrow>() == null)
+                prefabContents.AddComponent<PlayerThrow>();
             input.defaultActionMap = "Player";
             input.defaultControlScheme = "Keyboard&Mouse";
             var movement = prefabContents.GetComponent<Movement>();
