@@ -247,7 +247,7 @@ public sealed class RunResultsPanel : MonoBehaviour
 
     private void Update()
     {
-        if (Time.frameCount == lastInputFrame) return;
+        if (DeveloperConsole.BlocksInput || Time.frameCount == lastInputFrame) return;
         foreach (var action in actions)
         {
             if (!action.WasPressedThisFrame()) continue;

@@ -93,8 +93,9 @@ public class PlayerInteractionPrompts : MonoBehaviour
         UpdateHint(ref takedown, TakedownTarget != null ? TakedownTarget.transform : null, attackControl, "Takedown Prompt",
             heightAboveTarget, enemyAnchor != null ? (Vector3?)enemyAnchor.position : null);
         var struggleControl = carry.CanStruggle ? GetPromptControl("Player/Drop") : null;
-        UpdateHint(ref struggle, transform, struggleControl, "Struggle Prompt", heightAboveTarget,
-            struggleControl != null ? (Vector3?)carry.HeadSupportPosition : null);
+        var carrierBush = struggleControl != null ? carry.CarrierBush : null;
+        UpdateHint(ref struggle, carrierBush != null ? carrierBush.transform : transform, struggleControl,
+            "Struggle Prompt", heightAboveTarget, carrierBush != null ? carrierBush.StrugglePromptPosition : carry.HeadSupportPosition);
     }
 
     internal bool OwnsRenderer(Renderer renderer) =>

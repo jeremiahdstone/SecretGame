@@ -250,6 +250,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: button-9slices_6
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 24
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 4, y: 5, z: 6, w: 10}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38dd810e63c08bd459790fa4731a3060
+      internalID: -1828854241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -272,6 +294,7 @@ TextureImporter:
       button-9slices_3: 275582324
       button-9slices_4: 141029477
       button-9slices_5: -2085108141
+      button-9slices_6: -1828854241
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

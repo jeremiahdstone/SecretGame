@@ -118,6 +118,7 @@ public sealed class PlayerMapOverlay : MonoBehaviour
 
     private void Update()
     {
+        if (DeveloperConsole.BlocksInput) return;
         for (int i = 0; i < views.Length; i++)
         {
             var view = views[i];

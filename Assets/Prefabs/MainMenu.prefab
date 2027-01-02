@@ -3288,21 +3288,7 @@ MonoBehaviour:
   musicSettings: {fileID: 11400000, guid: 5b539f0acd224a2a8391b786fca46e8b, type: 2}
   uiInput: {fileID: 117904017}
   actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  legacyVarieties:
-  - {fileID: 11400000, guid: e5749c4d6663ae54b9df9522695c10c1, type: 2}
-  - {fileID: 11400000, guid: 0d085e4b14003d0408eab97e8eaaa594, type: 2}
-  - {fileID: 11400000, guid: c67dfa78531eaed468c55285e61fceb1, type: 2}
-  - {fileID: 11400000, guid: ae0a64d491fad574ebb3f9c900093186, type: 2}
-  - {fileID: 11400000, guid: 72b44e8c4d23e274d9310fa7be8fec97, type: 2}
-  - {fileID: 11400000, guid: 375a9665edeced74081623f850758e6e, type: 2}
-  - {fileID: 11400000, guid: cb90502b5d7105b469cd625ba6c276e7, type: 2}
-  - {fileID: 11400000, guid: 9d21594f3d7cf9b478f74173e3630df6, type: 2}
-  - {fileID: 11400000, guid: 7f6db98e77adb1746a4187f300783b85, type: 2}
-  - {fileID: 11400000, guid: ab56afe3a98ee87408bfa5aa3d2b36d6, type: 2}
-  - {fileID: 11400000, guid: 625c83f37f963f2458eb7633416f6d8e, type: 2}
-  - {fileID: 11400000, guid: 0797491f04a06584580101105f7d0169, type: 2}
-  - {fileID: 11400000, guid: fad05822224f75c4fb11c6908d8e3e81, type: 2}
-  legacyPlayerTemplate: {fileID: 882937478300100011, guid: 482a45483673bcf4fbe3d65ebfb949af, type: 3}
+  progressCatalog: {fileID: 11400000, guid: a0805ea3cb8e4339b25988a9d68a8080, type: 2}
   buttonConfirmationDelay: 0.14
 --- !u!114 &8527241731139273329
 MonoBehaviour:

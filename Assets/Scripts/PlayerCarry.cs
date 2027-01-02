@@ -15,6 +15,7 @@ public sealed class PlayerCarry : MonoBehaviour
     [SerializeField, Min(0.05f)] private float struggleTimeout = 0.65f;
     [SerializeField, Range(0f, 0.4f)] private float struggleIntensity = 0.12f;
     [SerializeField, Range(0f, 30f)] private float struggleWobbleDegrees = 12f;
+    [SerializeField, Min(0f)] private float escapePickupCooldown = 0.75f;
 
     private static readonly int Holding = Animator.StringToHash("IsHoldingFrog");
     private readonly List<Carryable> stack = new();
@@ -28,6 +29,8 @@ public sealed class PlayerCarry : MonoBehaviour
     private InputAction drop;
     private int struggleCount;
     private float lastStruggle;
+    private PlayerCarry previousCarrier;
+    private float pickupBlockedUntil;
 
     public int Count => stack.Count;
     public IReadOnlyList<Carryable> Items => stack;
@@ -68,7 +71,7 @@ public sealed class PlayerCarry : MonoBehaviour
 
     private bool HasInput => input != null && input.inputIsActive && !input.hasMissingRequiredDevices;
     private bool CanUseGameplay => isActiveAndEnabled && !FadeHandler.IsTransitioning && !GameSession.RoundIsEnding &&
-        !ManholeExit.IsExtracting && !GameMenu.BlocksGameplay && !CustomizeMenu.BlocksGameplay(input) &&
+        !ManholeExit.IsExtracting && !DeveloperConsole.BlocksInput && !GameMenu.BlocksGameplay && !CustomizeMenu.BlocksGameplay(input) &&
         !PlayerMapOverlay.BlocksGameplay(input) && !OutfitPodium.BlocksGameplay(input);
     internal bool CanAct => CanUseGameplay && (self == null || self.IsGrounded) &&
         (movement == null || !movement.IsHitReacting);
@@ -76,17 +79,24 @@ public sealed class PlayerCarry : MonoBehaviour
     internal bool CanDrop => CanPickUp && HasInput && HasHeldItems();
     internal bool CanThrow => CanPickUp && HasInput && Bottom != null &&
         movement != null && movement.isActiveAndEnabled && !movement.IsAttacking;
-    internal bool CanStruggle
+    internal bool CanStruggle => HasInput && CanUseGameplay && self != null && self.IsHeld && !self.IsInFlight;
+    internal BushHideout CarrierBush => FindCarrierBush(out _);
+
+    private BushHideout FindCarrierBush(out PlayerInput hidingCarrier)
     {
-        get
+        for (var ancestor = self != null && self.IsHeld ? self.ReservationOwner as PlayerCarry : null;
+             ancestor != null;
+             ancestor = ancestor.Self != null && ancestor.Self.IsHeld ? ancestor.Self.ReservationOwner as PlayerCarry : null)
         {
-            if (!HasInput || !CanUseGameplay || self == null || !self.IsHeld || self.IsInFlight)
-                return false;
-            for (var owner = self.ReservationOwner as PlayerCarry; owner != null; owner = owner.Self?.ReservationOwner as PlayerCarry)
-                if (BushHideout.Current(owner.input) != null)
-                    return false;
-            return true;
+            var bush = BushHideout.Current(ancestor.input);
+            if (bush != null)
+            {
+                hidingCarrier = ancestor.input;
+                return bush;
+            }
         }
+        hidingCarrier = null;
+        return null;
     }
 
     private void Awake()
@@ -98,7 +108,8 @@ public sealed class PlayerCarry : MonoBehaviour
         self = GetComponent<Carryable>();
         if (self != null)
         {
-            self.CanBePickedUp = () => HasInput && CanPickUp && (body == null || body.simulated);
+            self.CanBePickedUp = owner => HasInput && CanPickUp && (body == null || body.simulated) &&
+                (owner != previousCarrier || Time.time >= pickupBlockedUntil);
             self.StateChanged += OnCarryStateChanged;
         }
         if (headAnchor == null)
@@ -149,10 +160,22 @@ public sealed class PlayerCarry : MonoBehaviour
             return;
         struggleCount = Time.time - lastStruggle <= struggleTimeout ? struggleCount + 1 : 1;
         lastStruggle = Time.time;
-        float direction = struggleCount % 2 == 1 ? 1f : -1f;
-        self.PlaySquash(struggleIntensity, direction * struggleWobbleDegrees);
-        if (struggleCount >= strugglePresses)
-            owner.TryDrop(self, movement != null ? movement.FacingDirection : Vector2.down);
+        var bush = FindCarrierBush(out var hidingCarrier);
+        float wobble = struggleCount % 2 == 1 ? struggleWobbleDegrees : -struggleWobbleDegrees;
+        if (bush != null)
+            bush.PlayStruggleFeedback(wobble);
+        else
+            self.PlaySquash(struggleIntensity, wobble);
+        if (struggleCount < strugglePresses)
+            return;
+        bool released = bush != null
+            ? bush.TryReleasePassenger(hidingCarrier, self, owner, Facing)
+            : owner.TryDrop(self, Facing);
+        if (released)
+        {
+            previousCarrier = owner;
+            pickupBlockedUntil = Time.time + escapePickupCooldown;
+        }
     }
 
     private bool InteractWithScenery()
@@ -236,7 +259,7 @@ public sealed class PlayerCarry : MonoBehaviour
         float distance = pickupRadius * pickupRadius;
         foreach (var item in Carryable.Active)
         {
-            if (item == null || item.gameObject.scene != gameObject.scene || !item.CanCarry(this))
+            if (item == null || item.gameObject.scene != gameObject.scene || !item.CanCarry(this, allowCatch: true))
                 continue;
             float candidateDistance = (item.GroundPosition - Position).sqrMagnitude;
             if (candidateDistance <= distance && CarryPlacement.CanReach(Position, item))
@@ -253,7 +276,7 @@ public sealed class PlayerCarry : MonoBehaviour
         var anchor = new GameObject($"Stack Support {Count + 1}").transform;
         anchor.SetParent(transform, false);
         anchor.position = StackTopPosition;
-        if (!item.TryCarry(anchor, this, takeGroundReservation: true))
+        if (!item.TryCarry(anchor, this, takeGroundReservation: true, allowCatch: true))
         {
             Destroy(anchor.gameObject);
             return false;

@@ -9,6 +9,7 @@ public class GameSession : MonoBehaviour
 {
     internal const string BankedMoneyKey = "BankedMoney";
     private const string CollectedFrogKeyPrefix = "CollectedFrog.";
+    private const string FrogArrivalKeyPrefix = "FrogArrival.";
     internal const string DefaultHubScene = "Assets/Scenes/Hub.unity";
     internal const string MainMenuScene = "Assets/Scenes/MainMenu.unity";
     private const int RoundCountdownBeats = 3;
@@ -48,6 +49,22 @@ public class GameSession : MonoBehaviour
     public GameSettings MenuSettings { get; private set; }
     public RunResult LastRunResult { get; private set; }
     public static int BankedMoney => SaveSlots.Progress?.money ?? PlayerPrefs.GetInt(BankedMoneyKey);
+    internal static event Action WalletChanged;
+
+    internal static void SetBankedMoney(int balance)
+    {
+        if (SaveSlots.Progress is GameData progress)
+        {
+            progress.money = balance;
+            SaveSlots.Checkpoint();
+        }
+        else
+        {
+            PlayerPrefs.SetInt(BankedMoneyKey, balance);
+            PlayerPrefs.Save();
+        }
+        WalletChanged?.Invoke();
+    }
 
     internal static bool HasCollectedFrog(FrogData data, FrogSize size)
     {
@@ -66,12 +83,19 @@ public class GameSession : MonoBehaviour
         if (instance?.CurrentRun == null || instance.CurrentRun.Result != null || data == null || string.IsNullOrEmpty(data.id))
             return false;
 
+        bool discovered = RecordFrogDiscovery(data, frog.Size, instance.CurrentRun);
+        if (discovered && SaveSlots.Progress == null) PlayerPrefs.Save();
+        return discovered;
+    }
+
+    private static bool RecordFrogDiscovery(FrogData data, FrogSize size, RunData run = null)
+    {
+        if (HasCollectedFrog(data, size)) return false;
         if (SaveSlots.Progress is GameData progress)
         {
-            if (HasCollectedFrog(data, frog.Size)) return false;
             if (!progress.discoveredFrogs.Exists(entry => entry.varietyId == data.id))
-                instance.CurrentRun.DiscoverSpecies(data);
-            progress.discoveredFrogs.Add(new DepositedFrog { varietyId = data.id, size = frog.Size });
+                run?.DiscoverSpecies(data);
+            progress.discoveredFrogs.Add(new DepositedFrog { varietyId = data.id, size = size, hubArrivalPending = true });
             return true;
         }
 
@@ -79,22 +103,87 @@ public class GameSession : MonoBehaviour
         // The existing values (1 = small, 2 = large) are also independent size flags.
         // Keep both discoveries instead of replacing the small frog with the large one.
         int saved = PlayerPrefs.GetInt(key);
-        int sizeFlag = frog.Size == FrogSize.Large ? 2 : 1;
-        int collected = saved | sizeFlag;
-        if (saved == collected) return false;
-        if (saved == 0) instance.CurrentRun.DiscoverSpecies(data);
+        int sizeFlag = size == FrogSize.Large ? 2 : 1;
+        if (saved == 0) run?.DiscoverSpecies(data);
 
-        PlayerPrefs.SetInt(key, collected);
-        PlayerPrefs.Save();
+        PlayerPrefs.SetInt(key, saved | sizeFlag);
+        string arrivalKey = FrogArrivalKeyPrefix + data.id;
+        PlayerPrefs.SetInt(arrivalKey, PlayerPrefs.GetInt(arrivalKey) | sizeFlag);
+        return true;
+    }
+
+    internal static int DiscoverFrogCollection(IEnumerable<FrogData> varieties)
+    {
+        int count = 0;
+        foreach (var data in varieties)
+        {
+            if (data == null || string.IsNullOrEmpty(data.id)) continue;
+            if (RecordFrogDiscovery(data, FrogSize.Small)) count++;
+            if (RecordFrogDiscovery(data, FrogSize.Large)) count++;
+        }
+        if (count == 0) return 0;
+        SaveSlots.Checkpoint();
+        foreach (var area in FrogWanderArea.ActiveAreas)
+            area.RefreshCollection();
+        return count;
+    }
+
+    internal static bool HasPendingFrogArrival(FrogData data, FrogSize size)
+    {
+        if (data == null || string.IsNullOrEmpty(data.id)) return false;
+        if (SaveSlots.Progress is GameData progress)
+            return progress.discoveredFrogs.Exists(frog => frog.varietyId == data.id &&
+                frog.size == size && frog.hubArrivalPending);
+        return (PlayerPrefs.GetInt(FrogArrivalKeyPrefix + data.id) & (size == FrogSize.Large ? 2 : 1)) != 0;
+    }
+
+    internal static bool TryConsumeFrogArrival(Frog frog)
+    {
+        if (!HasPendingFrogArrival(frog.Data, frog.Size)) return false;
+        if (SaveSlots.Progress is GameData progress)
+        {
+            int index = progress.discoveredFrogs.FindIndex(entry => entry.varietyId == frog.Data.id &&
+                entry.size == frog.Size && entry.hubArrivalPending);
+            var entry = progress.discoveredFrogs[index];
+            entry.hubArrivalPending = false;
+            progress.discoveredFrogs[index] = entry;
+            SaveSlots.Checkpoint();
+        }
+        else
+        {
+            string key = FrogArrivalKeyPrefix + frog.Data.id;
+            int remaining = PlayerPrefs.GetInt(key) & ~(frog.Size == FrogSize.Large ? 2 : 1);
+            if (remaining == 0) PlayerPrefs.DeleteKey(key);
+            else PlayerPrefs.SetInt(key, remaining);
+            PlayerPrefs.Save();
+        }
         return true;
     }
     private bool timeoutRequested;
     private double returnToHubAt;
     private bool timedRun;
+    private bool timerFrozen;
+    internal bool CanEditRunTimer => CurrentRun != null && !RoundIsEnding &&
+        !FadeHandler.IsTransitioning && !ManholeExit.IsExtracting;
+
+    internal bool ToggleRunTimer() => timerFrozen = !timerFrozen;
+
+    internal void SetRunTime(float seconds)
+    {
+        CurrentRun.remainingTime = seconds;
+        timedRun = true;
+    }
     private int activeTackleTimePenalty;
     private Scene runScene;
-    public Material ForestMaterial => CurrentRun == null ? forestMaterial : CurrentRun.forestMaterial;
-    public Material DarkForestMaterial => CurrentRun == null ? darkForestMaterial : CurrentRun.darkForestMaterial;
+    private DuckSeason hubSeason;
+    public Material ForestMaterial => CurrentRun == null ? (hubSeason?.Forest ?? forestMaterial) : CurrentRun.forestMaterial;
+    public Material DarkForestMaterial => CurrentRun == null ? (hubSeason?.DarkForest ?? darkForestMaterial) : CurrentRun.darkForestMaterial;
+
+    internal void RefreshHubSeason()
+    {
+        hubSeason = DuckCatalog.Load()?.EquippedSeason;
+        ForestMaterialsChanged?.Invoke();
+    }
 
 #if UNITY_EDITOR
     private static Material editorDarkForestMaterial;
@@ -136,7 +225,7 @@ public class GameSession : MonoBehaviour
         if (hubMode)
         {
             music?.EnterHub();
-            ForestMaterialsChanged?.Invoke();
+            RefreshHubSeason();
         }
         else BeginRun(initialRunDuration, secondsPerFrog, tackleTimePenalty, 75, startingScene, countdown: true);
     }
@@ -156,7 +245,8 @@ public class GameSession : MonoBehaviour
         if (UpdateRoundCountdown() || ManholeExit.IsExtracting)
             return;
 
-        CurrentRun.remainingTime = Mathf.Max(0f, CurrentRun.remainingTime - Time.deltaTime);
+        if (!timerFrozen)
+            CurrentRun.remainingTime = Mathf.Max(0f, CurrentRun.remainingTime - Time.deltaTime);
         if (music?.HasLevelMusic == true)
         {
             bool pursuing = false;
@@ -169,7 +259,7 @@ public class GameSession : MonoBehaviour
             music.UpdateLevelSpeed(CurrentRun.remainingTime, pursuing);
         }
 
-        if (CurrentRun.remainingTime == 0f && timedRun)
+        if (!timerFrozen && CurrentRun.remainingTime == 0f && timedRun)
         {
             timeoutRequested = true;
             returnToHubAt = Time.unscaledTimeAsDouble + TimeoutDisplayDuration;
@@ -250,7 +340,7 @@ public class GameSession : MonoBehaviour
             timeoutRequested = false;
             timedRun = false;
             music?.EnterHub();
-            ForestMaterialsChanged?.Invoke();
+            RefreshHubSeason();
         });
         if (leaving) PlayRoundEnding(timedOut: false, quotaMet: false);
         return leaving;
@@ -270,16 +360,7 @@ public class GameSession : MonoBehaviour
         if (!run.TryBank(timedOut)) return;
         LastRunResult = run.Result;
         int balance = (int)Math.Min(int.MaxValue, (long)BankedMoney + run.Result.FinalEarnings);
-        if (SaveSlots.Progress is GameData progress)
-        {
-            progress.money = balance;
-            SaveSlots.Checkpoint();
-        }
-        else
-        {
-            PlayerPrefs.SetInt(BankedMoneyKey, balance);
-            PlayerPrefs.Save();
-        }
+        SetBankedMoney(balance);
     }
 
     internal bool TryGoToMainMenu()
@@ -303,7 +384,7 @@ public class GameSession : MonoBehaviour
         timeoutRequested = false;
         timedRun = false;
         music?.EnterHub();
-        ForestMaterialsChanged?.Invoke();
+        RefreshHubSeason();
     }
 
     internal void RememberMenuSettings(GameSettings settings) => MenuSettings = settings.Copy();
@@ -327,6 +408,7 @@ public class GameSession : MonoBehaviour
         bool countdown = false, int? musicTrack = null)
     {
         timeoutRequested = false;
+        timerFrozen = false;
         timedRun = duration > 0f;
         activeTackleTimePenalty = Mathf.Max(0, tacklePenalty);
         runScene = scene;
@@ -336,6 +418,19 @@ public class GameSession : MonoBehaviour
         ClearRoundCountdown();
         roundStarting = countdown;
         if (!countdown) music?.BeginLevel(CurrentRun.remainingTime, levelMusicTrack);
+        ForestMaterialsChanged?.Invoke();
+    }
+
+    internal void RefreshDuckEquipment(DuckCatalog catalog)
+    {
+        if (CurrentRun == null || CurrentRun.Result != null)
+        {
+            RefreshHubSeason();
+            return;
+        }
+
+        CurrentRun.ResetDuckModifiers();
+        catalog.ApplyEnabledAbilities(CurrentRun);
         ForestMaterialsChanged?.Invoke();
     }
 
@@ -370,8 +465,8 @@ public class GameSession : MonoBehaviour
         }
         else
         {
-            CurrentRun.forestMaterial = forest != null ? forest : forestMaterial;
-            CurrentRun.darkForestMaterial = darkForest != null ? darkForest : darkForestMaterial;
+            CurrentRun.SetBaseForestMaterials(forest != null ? forest : forestMaterial,
+                darkForest != null ? darkForest : darkForestMaterial);
         }
         ForestMaterialsChanged?.Invoke();
     }

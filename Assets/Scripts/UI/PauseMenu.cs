@@ -28,7 +28,8 @@ public sealed class PauseMenu : MonoBehaviour
     public bool IsConfirmingExtraction { get; private set; }
     private ManholeExit extractionExit;
     private float previousTimeScale;
-    internal bool AcceptingInput => activeMenu == this && acceptingInput && confirmation == null && !FadeHandler.IsTransitioning;
+    internal bool AcceptingInput => activeMenu == this && acceptingInput && confirmation == null &&
+        !FadeHandler.IsTransitioning && !DeveloperConsole.BlocksInput;
 
     private PlayerInput owner;
     private PlayerInputManager playerManager;
@@ -142,6 +143,7 @@ public sealed class PauseMenu : MonoBehaviour
 
     private void Update()
     {
+        if (DeveloperConsole.BlocksInput) return;
         if (!extractionOnly && !IsOpen)
         {
             foreach (var player in PlayerInput.all)

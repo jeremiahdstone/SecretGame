@@ -5,6 +5,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-10), DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
 public sealed class PlayerCharacter : MonoBehaviour
 {
+    private const string OutfitUnlockKey = "outfits.unlocked.";
     [SerializeField] private OutfitData[] outfits = Array.Empty<OutfitData>();
     [SerializeField] private Transform headAnchor;
     [SerializeField] private Material ninaPalette;
@@ -20,6 +21,8 @@ public sealed class PlayerCharacter : MonoBehaviour
     private readonly Dictionary<Vector2, Sprite> spriteFrames = new();
 
     public CharacterData Data { get; private set; }
+    internal IReadOnlyList<OutfitData> Outfits => outfits;
+    internal static event Action OutfitCollectionOverridden;
     internal OutfitData EquippedOutfit => Data != null ? ResolveOutfit(Data.characterId, Data.equippedOutfitId) : null;
     public Sprite MapIcon => EquippedOutfit?.mapIcon;
 
@@ -91,15 +94,52 @@ public sealed class PlayerCharacter : MonoBehaviour
         else
         {
             if (price > 0) PlayerPrefs.SetInt(GameSession.BankedMoneyKey, GameSession.BankedMoney - price);
-            PlayerPrefs.SetInt("outfits.unlocked." + outfitId, 1);
+            PlayerPrefs.SetInt(OutfitUnlockKey + outfitId, 1);
             PlayerPrefs.Save();
         }
+    }
+
+    internal static bool IsStandardOutfit(OutfitData outfit) =>
+        outfit.outfitId == CharacterData.DefaultOutfitId(outfit.character);
+
+    internal static int OverrideOutfitUnlocks(IEnumerable<OutfitData> targets, bool unlocked)
+    {
+        var progress = SaveSlots.Progress;
+        var changed = new HashSet<string>();
+        foreach (var outfit in targets)
+        {
+            if (IsStandardOutfit(outfit) || IsUnlocked(outfit) == unlocked) continue;
+            string id = outfit.outfitId;
+            changed.Add(id);
+            if (progress != null)
+            {
+                if (unlocked) progress.unlockedOutfitIds.Add(id);
+                else progress.unlockedOutfitIds.RemoveAll(saved => saved == id);
+            }
+            else if (unlocked) PlayerPrefs.SetInt(OutfitUnlockKey + id, 1);
+            else PlayerPrefs.DeleteKey(OutfitUnlockKey + id);
+        }
+        if (changed.Count == 0) return 0;
+        if (!unlocked)
+        {
+            CharacterData.UnequipLockedOutfits(changed);
+            foreach (var player in FindObjectsByType<PlayerCharacter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (player.Data == null || !changed.Contains(player.Data.equippedOutfitId)) continue;
+                player.Data.equippedOutfitId = CharacterData.DefaultOutfitId(player.Data.characterId);
+                var preview = player.ApplyOutfitAnimation();
+                if (preview != null) player.spriteRenderer.sprite = preview;
+            }
+        }
+        SaveSlots.Checkpoint();
+        OutfitCollectionOverridden?.Invoke();
+        return changed.Count;
     }
 
     internal void ReadLegacyOutfits(List<string> unlocked)
     {
         foreach (var outfit in outfits)
-            if (outfit != null && PlayerPrefs.GetInt("outfits.unlocked." + outfit.outfitId) != 0 && !unlocked.Contains(outfit.outfitId))
+            if (outfit != null && PlayerPrefs.GetInt(OutfitUnlockKey + outfit.outfitId) != 0 && !unlocked.Contains(outfit.outfitId))
                 unlocked.Add(outfit.outfitId);
     }
 
@@ -110,9 +150,9 @@ public sealed class PlayerCharacter : MonoBehaviour
     }
 
     internal static bool IsUnlocked(OutfitData outfit) => outfit != null && outfit.controller != null &&
-        (outfit.outfitId == CharacterData.DefaultOutfitId(outfit.character) ||
+        (IsStandardOutfit(outfit) ||
          (SaveSlots.Progress?.unlockedOutfitIds.Contains(outfit.outfitId) ??
-             (PlayerPrefs.GetInt("outfits.unlocked." + outfit.outfitId) != 0)));
+             (PlayerPrefs.GetInt(OutfitUnlockKey + outfit.outfitId) != 0)));
 
     internal OutfitData PickLockedOutfit(CharacterId character)
     {

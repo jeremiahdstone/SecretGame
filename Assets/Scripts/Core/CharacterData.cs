@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum CharacterId
@@ -47,6 +48,27 @@ public class CharacterData
             Load((CharacterId)PlayerPrefs.GetInt($"characters.custom.{number}.base"), number);
 
     internal static string DefaultOutfitId(CharacterId id) => id == CharacterId.Nina ? "nina-standard" : "jeremiah-standard";
+
+    internal static void UnequipLockedOutfits(HashSet<string> locked)
+    {
+        if (SaveSlots.Progress is GameData progress)
+        {
+            foreach (var profile in progress.characters)
+                if (locked.Contains(profile.equippedOutfitId))
+                    profile.equippedOutfitId = DefaultOutfitId(profile.characterId);
+            return;
+        }
+
+        ResetLegacyOutfit(Load(CharacterId.Nina));
+        ResetLegacyOutfit(Load(CharacterId.Jeremiah));
+        for (int i = 1; i <= CustomCount; i++) ResetLegacyOutfit(LoadCustom(i));
+
+        void ResetLegacyOutfit(CharacterData profile)
+        {
+            if (locked.Contains(profile.equippedOutfitId))
+                PlayerPrefs.SetString(profile.SaveKey, DefaultOutfitId(profile.characterId));
+        }
+    }
 
     public static CharacterData Load(CharacterId id, int profileNumber = 0)
     {

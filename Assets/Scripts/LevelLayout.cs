@@ -86,6 +86,7 @@ public sealed class LevelLayout : MonoBehaviour
         }
         if (spawnDuck) SpawnDuck(grid, firstSpawn.node, level);
         prepared = true;
+        if (TryGetComponent<HubDucks>(out var hubDucks)) hubDucks.Initialize(grid, firstSpawn.node);
         return true;
     }
 
@@ -94,14 +95,24 @@ public sealed class LevelLayout : MonoBehaviour
         var random = new System.Random(level != null ? level.Seed ^ 0x5d2ca7 : Guid.NewGuid().GetHashCode());
         var duck = DuckCatalog.Load()?.ChooseUndiscovered(random);
         if (duck == null) return;
+        if (TryFindDuckPosition(grid, playerSpawn, duck, random, level != null ? level.IsDryGround : null, out var position))
+        {
+            Instantiate(duck, position, Quaternion.identity, transform);
+            Physics2D.SyncTransforms();
+        }
+        else Debug.LogError($"No accessible duck spawn in {gameObject.scene.name}.", this);
+    }
 
+    internal static bool TryFindDuckPosition(GridGraph grid, GraphNode playerSpawn, Duck duck,
+        System.Random random, Predicate<Vector2> dryGround, out Vector2 result)
+    {
         // Use the player's connected navigation area after bridge and scenery colliders are ready.
         var candidates = new List<Vector2>();
         grid.GetNodes(node =>
         {
             if (!node.Walkable || node.Area != playerSpawn.Area) return;
             Vector2 position = (Vector3)node.position;
-            if (level == null || level.IsDryGround(position)) candidates.Add(position);
+            if (dryGround == null || dryGround(position)) candidates.Add(position);
         });
 
         var collider = duck.GetComponent<CircleCollider2D>();
@@ -117,11 +128,11 @@ public sealed class LevelLayout : MonoBehaviour
             if (Physics2D.OverlapCircle(position + collider.offset, collider.radius + 0.03f, filter, overlaps) != 0)
                 continue;
 
-            Instantiate(duck, position, Quaternion.identity, transform);
-            Physics2D.SyncTransforms();
-            return;
+            result = position;
+            return true;
         }
-        Debug.LogError($"No accessible duck spawn in {gameObject.scene.name}.", this);
+        result = default;
+        return false;
     }
 
     internal void PrepareBackdropNavigation()

@@ -64,6 +64,7 @@ public sealed class LevelCameraRig : MonoBehaviour
         internal CinemachinePositionComposer Composer;
         internal LevelCameraFraming Framing;
         internal PlayerInput Owner;
+        internal PlayerCarry Carry;
         internal InputAction ZoomIn;
         internal InputAction ZoomOut;
         internal float DefaultSize;
@@ -97,7 +98,7 @@ public sealed class LevelCameraRig : MonoBehaviour
         view.FocusZoomVelocity = 0f;
         view.Framing.BeginFocusTransition(focusPanDamping);
         UpdatePanDamping(view);
-        view.Tracking.Follow = player.transform;
+        view.Tracking.Follow = FollowTarget(view);
         view.Framing.Configure(view.Output, confineToLevel ? levelLayout : null, snapToOutputPixels);
     }
 
@@ -183,7 +184,24 @@ public sealed class LevelCameraRig : MonoBehaviour
     private void Update()
     {
         if (FadeHandler.IsTransitioning || GameMenu.BlocksGameplay) return;
-        foreach (var view in views) UpdateZoom(view);
+        foreach (var view in views)
+        {
+            Transform target = FollowTarget(view);
+            if (view.Tracking.Follow != target)
+            {
+                view.Framing.BeginFocusTransition(focusPanDamping);
+                view.Tracking.Follow = target;
+            }
+            UpdateZoom(view);
+        }
+    }
+
+    private static Transform FollowTarget(View view)
+    {
+        if (view.FocusTarget != null)
+            return view.FocusTarget;
+        var bush = view.Carry != null ? view.Carry.CarrierBush : null;
+        return bush != null ? bush.transform : view.Owner != null ? view.Owner.transform : null;
     }
 
     private void UpdateZoom(View view)
@@ -203,7 +221,7 @@ public sealed class LevelCameraRig : MonoBehaviour
             SetViewSize(view, size);
             return;
         }
-        if (view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices || PlayerMapOverlay.BlocksGameplay(view.Owner))
+        if (DeveloperConsole.BlocksInput || view.Owner == null || !view.Owner.inputIsActive || view.Owner.hasMissingRequiredDevices || PlayerMapOverlay.BlocksGameplay(view.Owner))
             return;
 
         float zoomIn = view.ZoomIn?.ReadValue<float>() ?? 0f;
@@ -319,6 +337,7 @@ public sealed class LevelCameraRig : MonoBehaviour
             view.RestoringZoom = false;
             view.FocusZoomVelocity = 0f;
             view.Owner = owner;
+            view.Carry = owner != null ? owner.GetComponent<PlayerCarry>() : null;
             view.ZoomIn = owner != null ? owner.actions?.FindAction("Player/ZoomIn") : null;
             view.ZoomOut = owner != null ? owner.actions?.FindAction("Player/ZoomOut") : null;
         }
@@ -327,7 +346,7 @@ public sealed class LevelCameraRig : MonoBehaviour
         if (view.FocusTarget == null && !view.RestoringZoom) ApplyZoom(view, GetZoomScale(owner));
         UpdatePanDamping(view);
         view.Framing.Configure(view.Output, confineToLevel && view.FocusTarget == null ? levelLayout : null, snapToOutputPixels);
-        Transform target = view.FocusTarget != null ? view.FocusTarget : owner != null ? owner.transform : null;
+        Transform target = FollowTarget(view);
         view.Tracking.Follow = target;
         view.Tracking.enabled = target != null;
         view.Brain.enabled = target != null;

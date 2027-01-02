@@ -99,7 +99,17 @@ public sealed class OutfitPodium : MonoBehaviour
         UpdateFocusPoint();
     }
 
-    private void OnEnable() => Active.Add(this);
+    private void OnEnable()
+    {
+        Active.Add(this);
+        PlayerCharacter.OutfitCollectionOverridden += RefreshOverrideStock;
+    }
+
+    private void RefreshOverrideStock()
+    {
+        if (catalog != null && restock == null && (stock == null || PlayerCharacter.IsUnlocked(stock)))
+            RefreshStock();
+    }
 
     internal static OutfitPodium FindTarget(PlayerInput player, Vector2 origin)
     {
@@ -167,6 +177,12 @@ public sealed class OutfitPodium : MonoBehaviour
                 FadeHandler.IsTransitioning || LocalMultiplayer.IsChoosingCharacter)
             {
                 Close(view);
+                continue;
+            }
+            if (DeveloperConsole.BlocksInput)
+            {
+                if (view.Popup != null && stock != null)
+                    view.Popup.SetPrice(Price, GameSession.BankedMoney >= Price);
                 continue;
             }
             if (GameMenu.BlocksGameplay) continue;
@@ -359,6 +375,7 @@ public sealed class OutfitPodium : MonoBehaviour
 
     private void OnDisable()
     {
+        PlayerCharacter.OutfitCollectionOverridden -= RefreshOverrideStock;
         Active.Remove(this);
         for (int i = viewers.Count - 1; i >= 0; i--) Close(viewers[i]);
         if (restock == null) return;

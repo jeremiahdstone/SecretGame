@@ -17,125 +17,122 @@ PrefabInstance:
       value: evil-duck
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: displayName
-      value: Count Quackula
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: description
-      value: "Guards move 25% faster and take 25% less time to spot you. He insists this is funny."
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: price
       value: 66
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: appearance
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: icon
-      value: 
-      objectReference: {fileID: -567525340, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: ability
       value: 
       objectReference: {fileID: 114003}
-    - target: {fileID: 7326711791239933437, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 9f1a85ea3bee1c37f84fb64c26ff3302, type: 2}
-    - target: {fileID: 3916572354454598533, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: -567525340, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
-    - target: {fileID: 5865071870050059803, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.8125
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: appearance
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.billAndFeet.r
-      value: 0.917647059
+      propertyPath: description
+      value: Guards move 25% faster and take 25% less time to spot you. He insists
+        this is funny.
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.billAndFeet.g
-      value: 0.309803922
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.billAndFeet.b
-      value: 0.211764706
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.head.r
-      value: 0.811764706
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.head.g
-      value: 0.396078431
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.head.b
-      value: 0.498039216
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkHead.r
-      value: 0.458823529
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkHead.g
-      value: 0.235294118
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkHead.b
-      value: 0.329411765
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.body.r
-      value: 0.682352941
-      objectReference: {fileID: 0}
-    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.body.g
-      value: 0.137254902
+      propertyPath: displayName
+      value: Evil Duck
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: palette.body.b
-      value: 0.203921569
+      value: 0.20392157
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkBody.r
-      value: 0.431372549
+      propertyPath: palette.body.g
+      value: 0.13725491
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkBody.g
-      value: 0.152941176
+      propertyPath: palette.body.r
+      value: 0.68235296
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.b
+      value: 0.49803922
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.g
+      value: 0.39607844
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.head.r
+      value: 0.8117647
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: palette.darkBody.b
-      value: 0.152941176
+      value: 0.15294118
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.wingsAndTail.r
-      value: 0.658823529
+      propertyPath: palette.darkBody.g
+      value: 0.15294118
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.wingsAndTail.g
-      value: 0.517647059
+      propertyPath: palette.darkBody.r
+      value: 0.43137255
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.b
+      value: 0.32941177
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.g
+      value: 0.23529412
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkHead.r
+      value: 0.45882353
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.b
+      value: 0.21176471
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.g
+      value: 0.30980393
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.billAndFeet.r
+      value: 0.91764706
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: palette.wingsAndTail.b
-      value: 0.952941176
+      value: 0.9529412
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkWingsAndTail.r
-      value: 0.419607843
+      propertyPath: palette.wingsAndTail.g
+      value: 0.5176471
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-      propertyPath: palette.darkWingsAndTail.g
-      value: 0.243137255
+      propertyPath: palette.wingsAndTail.r
+      value: 0.65882355
       objectReference: {fileID: 0}
     - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
       propertyPath: palette.darkWingsAndTail.b
-      value: 0.458823529
+      value: 0.45882353
       objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.g
+      value: 0.24313726
+      objectReference: {fileID: 0}
+    - target: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: palette.darkWingsAndTail.r
+      value: 0.41960785
+      objectReference: {fileID: 0}
+    - target: {fileID: 3916572354454598533, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -812736009, guid: de35caa921c9cbe4b95a14dd7d79c17f, type: 3}
+    - target: {fileID: 5865071870050059803, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.4375
+      objectReference: {fileID: 0}
+    - target: {fileID: 7326711791239933437, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 3c11fa7c95533203d8a40f59f48307f4, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -144,29 +141,18 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 114003}
   m_SourcePrefab: {fileID: 100100000, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
---- !u!1 &10001 stripped
+--- !u!1 &706583148311596184 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 706583148311596913, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
   m_PrefabInstance: {fileID: 1001}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &114002 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2019652813425879031, guid: 2e62738901467a6b9b6ad13384cc4dc3, type: 3}
-  m_PrefabInstance: {fileID: 1001}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9d57cd973c282f46e21b2c0e5eb326a5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SecretGame.Runtime::Duck
 --- !u!114 &114003
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10001}
+  m_GameObject: {fileID: 706583148311596184}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 56b6631bbdfd50fbd3e1b36779a070f6, type: 3}

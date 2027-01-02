@@ -64,8 +64,9 @@ public sealed class CustomizeMenu : MonoBehaviour
     private GameObject lastSelection;
     private Tab tab;
     private int facing, openedFrame;
-    private bool acceptingInput;
-    private static bool InputBlocked => GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter;
+    private bool acceptingInput, outfitRefreshPending;
+    private static bool InputBlocked => GameMenu.BlocksGameplay || LocalMultiplayer.IsChoosingCharacter ||
+        DeveloperConsole.BlocksInput;
     private bool AcceptingInput => acceptingInput && !InputBlocked;
     private Vector3 wardrobeRestScale;
     private Sequence wardrobeBounce;
@@ -127,7 +128,10 @@ public sealed class CustomizeMenu : MonoBehaviour
     private void OnEnable()
     {
         if (hubMenu == null) hubMenu = this;
+        PlayerCharacter.OutfitCollectionOverridden += QueueOutfitRefresh;
     }
+
+    private void QueueOutfitRefresh() => outfitRefreshPending = owner != null;
 
     internal static CustomizeMenu FindTarget(PlayerInput player, Vector2 origin)
     {
@@ -228,6 +232,11 @@ public sealed class CustomizeMenu : MonoBehaviour
         {
             acceptingInput = false;
             return;
+        }
+        if (outfitRefreshPending)
+        {
+            outfitRefreshPending = false;
+            ShowTab(tab);
         }
         if (!acceptingInput)
         {
@@ -555,6 +564,7 @@ public sealed class CustomizeMenu : MonoBehaviour
 
     private void OnDisable()
     {
+        PlayerCharacter.OutfitCollectionOverridden -= QueueOutfitRefresh;
         choicesFade?.Kill();
         scrollTween?.Kill();
         previewTween?.Kill();

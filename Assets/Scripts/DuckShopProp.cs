@@ -6,23 +6,55 @@ using UnityEngine.InputSystem;
 public sealed class DuckShopProp : MonoBehaviour
 {
     [SerializeField] private DuckShop shop;
+    [SerializeField] private Transform discoveryMarker;
     [SerializeField, Min(.1f)] private float interactionRange = .9f;
     private static DuckShopProp active;
     private Collider2D interactionCollider;
     private Vector3 restScale;
     private Sequence bounce;
+    private Tween markerBob;
+    private Vector3 markerRest;
+    private DuckCatalog catalog;
 
     private void Awake()
     {
         interactionCollider = GetComponent<Collider2D>();
         restScale = transform.localScale;
+        if (discoveryMarker != null) markerRest = discoveryMarker.localPosition;
+        catalog = DuckCatalog.Load();
     }
 
-    private void OnEnable() => active = this;
+    private void OnEnable()
+    {
+        active = this;
+        DuckCatalog.DiscoveriesChanged += RefreshDiscoveryMarker;
+        RefreshDiscoveryMarker();
+    }
+
+    private void RefreshDiscoveryMarker()
+    {
+        if (discoveryMarker == null) return;
+        bool show = catalog != null && catalog.HasUnviewed;
+        discoveryMarker.gameObject.SetActive(show);
+        if (show)
+        {
+            if (markerBob == null)
+                markerBob = discoveryMarker.DOLocalMoveY(markerRest.y + .16f, .65f)
+                    .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
+            return;
+        }
+        markerBob?.Kill();
+        markerBob = null;
+        discoveryMarker.localPosition = markerRest;
+    }
 
     private void OnDisable()
     {
         if (active == this) active = null;
+        DuckCatalog.DiscoveriesChanged -= RefreshDiscoveryMarker;
+        markerBob?.Kill();
+        markerBob = null;
+        if (discoveryMarker != null) discoveryMarker.localPosition = markerRest;
         bounce?.Kill();
         transform.localScale = restScale;
     }

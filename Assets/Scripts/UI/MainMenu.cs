@@ -18,8 +18,7 @@ public sealed class MainMenu : MonoBehaviour
     [SerializeField] private MusicSettings musicSettings;
     [SerializeField] private InputSystemUIInputModule uiInput;
     [SerializeField] private InputActionAsset actions;
-    [SerializeField] private FrogData[] legacyVarieties;
-    [SerializeField] private PlayerCharacter legacyPlayerTemplate;
+    [SerializeField] private ProgressCatalog progressCatalog;
     [SerializeField, Min(0f)] private float buttonConfirmationDelay = 0.14f;
 
     private readonly List<InputActionReference> inputReferences = new();
@@ -68,7 +67,10 @@ public sealed class MainMenu : MonoBehaviour
         confirmation = null;
     }
 
-    private void OnSubmitPerformed(InputAction.CallbackContext context) => submitDevice = context.control.device;
+    private void OnSubmitPerformed(InputAction.CallbackContext context)
+    {
+        if (!DeveloperConsole.BlocksInput) submitDevice = context.control.device;
+    }
 
     private void OnDestroy()
     {
@@ -88,13 +90,14 @@ public sealed class MainMenu : MonoBehaviour
         FadeHandler.Instance.RevealOnStart();
         if (musicSettings != null)
             new RunMusic(gameObject, musicSettings).EnterMainMenu();
-        SaveSlots.ImportLegacy(legacyVarieties, legacyPlayerTemplate);
+        if (progressCatalog != null)
+            SaveSlots.ImportLegacy(progressCatalog.Frogs, progressCatalog.PlayerTemplate);
         // The screen fade reveals the title panel and backdrop together.
         Show(homePanel, immediately: true);
     }
 
     private bool CanAct => currentGroup != null && currentGroup.interactable && confirmation == null &&
-        !leaving && !FadeHandler.IsTransitioning;
+        !leaving && !FadeHandler.IsTransitioning && !DeveloperConsole.BlocksInput;
 
     internal bool Accepts(MainMenuItem item) => CanAct && item.isActiveAndEnabled &&
         item.IsInteractable() && item.transform.IsChildOf(currentPanel.transform);

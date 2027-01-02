@@ -107,7 +107,9 @@ public sealed class Carryable : MonoBehaviour
     internal Vector3 PickupPromptPosition => visual != null && visual.transform != transform
         ? SupportPosition + visual.transform.position - transform.TransformPoint(visualRestPosition)
         : SupportPosition;
-    internal Func<bool> CanBePickedUp { private get; set; }
+    internal Func<Component, bool> CanBePickedUp { private get; set; }
+    internal bool CatchableInFlight { private get; set; }
+    internal bool IsMotionRenderer(Renderer renderer) => renderer == animatedVisual;
     public event Action<CarryState> StateChanged;
     public event Action<Vector2> Landed;
 
@@ -136,9 +138,10 @@ public sealed class Carryable : MonoBehaviour
         player != null && LastPlayerDropper != null && Time.time - LastPlayerDropTime <= memory &&
         (player == LastPlayerDropper || player.IsChildOf(LastPlayerDropper));
 
-    internal bool CanCarry(Component owner)
+    internal bool CanCarry(Component owner, bool allowCatch = false)
     {
-        if (!isActiveAndEnabled || !IsGrounded || owner == null || CanBePickedUp?.Invoke() == false)
+        if (!isActiveAndEnabled || (!IsGrounded && !(allowCatch && CatchableInFlight && State == CarryState.Thrown)) ||
+            owner == null || CanBePickedUp?.Invoke(owner) == false)
             return false;
         // Ownership is independent of the Transform hierarchy.
         for (Transform ancestor = owner.transform; ancestor != null;)
@@ -164,45 +167,63 @@ public sealed class Carryable : MonoBehaviour
             reservationOwner = null;
     }
 
-    public bool TryCarry(Transform anchor, Component owner, bool takeGroundReservation = false)
+    public bool TryCarry(Transform anchor, Component owner, bool takeGroundReservation = false, bool allowCatch = false)
     {
-        if (anchor == null || !CanCarry(owner))
+        if (anchor == null || !CanCarry(owner, allowCatch))
             return false;
-        if (!takeGroundReservation && !TryReserve(owner))
+        bool catching = State == CarryState.Thrown;
+        if (!catching && !takeGroundReservation && !TryReserve(owner))
             return false;
 
         reservationOwner = owner;
         LastPlayerDropper = null;
         LastPlayerDropTime = -1f;
-        storedExtents = footprint.bounds.extents;
-        storedColliderOffset = (Vector2)footprint.bounds.center - body.position;
-        groundZ = transform.position.z;
-        groundRotation = transform.rotation;
-        wasSimulated = body.simulated;
-        animatorWasEnabled = animator != null && animator.enabled;
+        Vector2 soundPosition = body.position;
+        if (catching)
+        {
+            motion?.Kill();
+            motion = null;
+            transform.position += flightOffset;
+            flightOffset = Vector3.zero;
+            flightAngle = 0f;
+        }
+        else
+        {
+            storedExtents = footprint.bounds.extents;
+            storedColliderOffset = (Vector2)footprint.bounds.center - body.position;
+            groundZ = transform.position.z;
+            groundRotation = transform.rotation;
+            wasSimulated = body.simulated;
+            animatorWasEnabled = animator != null && animator.enabled;
+            if (visual != null)
+                groundSortingOrder = visual.sortingOrder;
+        }
         CancelSquash();
         carrier = owner;
         carrierItem = owner.GetComponent<Carryable>();
         carryAnchor = anchor;
         lastCarrierPosition = carrierItem != null ? carrierItem.GroundPosition : (Vector2)owner.transform.position;
         SetState(CarryState.Held);
+        UpdateVisual();
         body.linearVelocity = Vector2.zero;
         body.angularVelocity = 0f;
         body.simulated = false;
         if (visual != null)
         {
-            groundSortingOrder = visual.sortingOrder;
             visual.sortingOrder = 3;
         }
         heldMotion = HeldMotion.Pickup;
         ShowCarryPose();
         BeginMotion(pickupTweenDuration, Ease.Linear, FinishHeldMotion);
         if (playCarryFootsteps)
-            footsteps.PlayNearby(0.33f, body.position, 1.5f);
+            footsteps.PlayNearby(0.33f, soundPosition, 1.5f);
         return true;
     }
 
     public bool PutDown(Vector2 position, UnityEngine.Object owner, bool animate = true)
+        => PutDown(position, owner, animate, dropTweenDuration, carryHopHeight);
+
+    internal bool PutDown(Vector2 position, UnityEngine.Object owner, bool animate, float duration, float height)
     {
         if (!IsHeld || reservationOwner != owner)
             return false;
@@ -213,12 +234,15 @@ public sealed class Carryable : MonoBehaviour
         if (animate)
         {
             ShowCarryPose();
-            BeginMotion(dropTweenDuration, Ease.Linear, () => RestoreGround(position, playCarryFootsteps));
+            dropArcHeight = height;
+            BeginMotion(duration, Ease.Linear, () => RestoreGround(position, playCarryFootsteps));
         }
         else
             RestoreGround(position, playCarryFootsteps);
         return true;
     }
+
+    private float dropArcHeight;
 
     internal bool BeginTransfer(UnityEngine.Object owner, float seconds, Func<Vector3?> target, Action completed)
     {
@@ -445,7 +469,7 @@ public sealed class Carryable : MonoBehaviour
         if (State == CarryState.Dropping)
         {
             var target = new Vector3(LandingPosition.x, LandingPosition.y, groundZ);
-            transform.position = CarryPlacement.HopPosition(motionStart, target, progress, carryHopHeight);
+            transform.position = CarryPlacement.HopPosition(motionStart, target, progress, dropArcHeight);
             return;
         }
         if (State == CarryState.Transferring)

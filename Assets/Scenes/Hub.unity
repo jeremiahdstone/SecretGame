@@ -662,6 +662,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::DuckShopProp
   shop: {fileID: 100200002}
+  discoveryMarker: {fileID: 100200012}
   interactionRange: 0.9
 --- !u!114 &100200002 stripped
 MonoBehaviour:
@@ -674,6 +675,115 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3c597b2e41a4a96b13af5dc7759f959, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SecretGame.Runtime::DuckShop
+--- !u!1 &100200011
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 100200012}
+  - component: {fileID: 100200013}
+  m_Layer: 0
+  m_Name: Duck Discovery Marker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &100200012
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100200011}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.15, y: 1.65, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 610574280}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &100200013
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100200011}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 12
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -3869573998888767500, guid: 7e33f423ca09c494f802a0fd54a069a9, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1.5, y: 1.5}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 0
+  m_SpriteSortPoint: 0
+--- !u!114 &100200014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1070130525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2ddadc1c4354257baadcb04c897e72a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SecretGame.Runtime::HubDucks
+  ground: {fileID: 1801179804}
+  water: {fileID: 1312466253}
+  smoke: {fileID: 7400000, guid: cd8903576353f7c45b9aa2b9d86ff61c, type: 2}
+  smokeSound: {fileID: 8300000, guid: ddbe9f5480b0dbb40a31d58c9e8f68d1, type: 3}
+  smokeVolume: 0.12
+  soundOutput: {fileID: 24300003, guid: fbf960d70c414f089899d791624f6829, type: 2}
 --- !u!1 &117904016
 GameObject:
   m_ObjectHideFlags: 0
@@ -3538,6 +3648,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &238250019
@@ -3841,6 +3952,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &293731120
@@ -5831,6 +5943,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &523846026
@@ -6748,6 +6861,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1824086799}
+  - {fileID: 100200012}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &611177973
@@ -9613,6 +9727,7 @@ GameObject:
   - component: {fileID: 1070130527}
   - component: {fileID: 1070130526}
   - component: {fileID: 1070130528}
+  - component: {fileID: 100200014}
   m_Layer: 0
   m_Name: Enemy Navigation
   m_TagString: Untagged
@@ -11112,6 +11227,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 0
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!222 &1222844384
@@ -30701,6 +30817,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &2004431370
@@ -33182,6 +33299,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!1 &7901000120
@@ -33344,6 +33462,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!1 &7901000140
@@ -33506,6 +33625,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!1 &7901000160
@@ -33668,6 +33788,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!1 &7901000180
@@ -33828,6 +33949,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &7901000300
@@ -34206,6 +34328,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &7901000405
@@ -34439,6 +34562,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &7901000415
@@ -34944,6 +35068,7 @@ MonoBehaviour:
   worldPixelsPerUnit: 16
   overlayReferenceOrthographicSize: 5
   preserveTransformScale: 1
+  respectTextLayout: 0
   useScreenPixelGrid: 0
   outlineInGlyphPixels: 0
 --- !u!114 &1110819746120612675
@@ -35158,7 +35283,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 232822872285186516, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 791.74426
+      value: 361.91428
       objectReference: {fileID: 0}
     - target: {fileID: 232822872285186516, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -35212,6 +35337,18 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -260.74573
       objectReference: {fileID: 0}
+    - target: {fileID: 2504310788353012845, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2504310788353012845, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 104.84949
+      objectReference: {fileID: 0}
+    - target: {fileID: 2504310788353012845, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -499.18124
+      objectReference: {fileID: 0}
     - target: {fileID: 2951106265631844593, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_AnchorMax.y
       value: 1
@@ -35236,37 +35373,25 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -36.585
       objectReference: {fileID: 0}
-    - target: {fileID: 3491644103022874615, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 4632290298030580728, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 5575341383375020761, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
+    - target: {fileID: 5426301386935714793, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 5575341383375020761, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 1
+    - target: {fileID: 5426301386935714793, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 656.81
       objectReference: {fileID: 0}
-    - target: {fileID: 5575341383375020761, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+    - target: {fileID: 5426301386935714793, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 50
-      objectReference: {fileID: 0}
-    - target: {fileID: 5575341383375020761, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -50
+      value: 348.4002
       objectReference: {fileID: 0}
     - target: {fileID: 6327880287417275904, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_Name
       value: DuckShop
-      objectReference: {fileID: 0}
-    - target: {fileID: 6587801655123523598, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_Color.a
-      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8165208563930465900, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_Pivot.x
@@ -35349,27 +35474,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8660670751471105503, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8660670751471105503, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8660670751471105503, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
       propertyPath: m_SizeDelta.x
       value: 510.01
       objectReference: {fileID: 0}
-    - target: {fileID: 8660670751471105503, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 355.005
-      objectReference: {fileID: 0}
-    - target: {fileID: 8660670751471105503, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -42
-      objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 7315480279643139333, guid: 99921ae576bf0334c9823f11a74386c0, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

@@ -752,6 +752,76 @@ public class PlayerFrogCarryTests
         yield return Ticks(20);
         Assert.That(passenger.IsGrounded, Is.True);
         Assert.That(second.GetComponent<Rigidbody2D>().simulated, Is.True);
+        Assert.That(firstCarry.FindPickupTarget(), Is.Null);
+        yield return Ticks(24);
+        Assert.That(firstCarry.FindPickupTarget(), Is.SameAs(passenger));
+    }
+
+    [UnityTest]
+    public IEnumerator PickupCatchesThrownFrogAndCancelsItsLanding()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        secondPad = InputSystem.AddDevice<Gamepad>();
+        var thrower = MakePlayer(origin, firstPad);
+        var catcher = MakePlayer(origin + new Vector2(0.8f, -1f), secondPad);
+        var frog = MakeFrog(origin + Vector2.left * 0.65f).Carry;
+        int landings = 0;
+        frog.Landed += _ => landings++;
+        yield return null;
+        Assert.That(thrower.GetComponent<PlayerCarry>().TryPickUpNearest(), Is.True);
+        yield return Ticks(18);
+        yield return Tap(BoundButton(thrower, "Throw", firstPad));
+        Assert.That(frog.State, Is.EqualTo(CarryState.Thrown));
+        yield return Tap(BoundButton(catcher, "Interact", secondPad));
+        Assert.That(catcher.GetComponent<PlayerCarry>().Items, Is.EqualTo(new[] { frog }));
+        Assert.That(thrower.GetComponent<PlayerCarry>().TryPickUpNearest(), Is.False);
+        yield return Ticks(30);
+        Assert.That(frog.IsHeld, Is.True);
+        Assert.That(landings, Is.Zero);
+    }
+
+    [UnityTest]
+    public IEnumerator PassengerCanStruggleOutOfBushWhileCarrierRemainsHidden()
+    {
+        Vector2 origin = new Vector2(1000f, 1000f);
+        firstPad = InputSystem.AddDevice<Gamepad>();
+        secondPad = InputSystem.AddDevice<Gamepad>();
+        var carrier = MakePlayer(origin, firstPad);
+        var passenger = MakePlayer(origin + Vector2.right, secondPad);
+        var item = passenger.GetComponent<Carryable>();
+        yield return null;
+        var interact = BoundButton(carrier, "Interact", firstPad);
+        yield return Tap(interact);
+        Assert.That(item.IsHeld, Is.True);
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bush.prefab");
+        var bush = Object.Instantiate(prefab, origin + Vector2.up, Quaternion.identity, root.transform);
+        yield return Tap(interact);
+        yield return Ticks(22);
+        Assert.That(BushHideout.IsHidden(carrier.transform), Is.True);
+        var glyph = passenger.transform.Find("Struggle Prompt");
+        var bushVisual = bush.transform.Find("Visual");
+        Assert.That(glyph.gameObject.activeSelf, Is.True);
+        Assert.That(glyph.position.x, Is.EqualTo(bushVisual.position.x).Within(0.01f));
+        var struggle = BoundButton(passenger, "Drop", secondPad);
+        Write(struggle, 1f);
+        yield return Ticks(2);
+        Assert.That(Quaternion.Angle(bushVisual.localRotation, Quaternion.identity), Is.GreaterThan(0.1f));
+        Assert.That(passenger.GetComponent<SpriteRenderer>().enabled, Is.False);
+        Assert.That(passenger.transform.Find("Carry Motion Visual"), Is.Null);
+        Write(struggle, 0f);
+        yield return Ticks(2);
+        for (int i = 1; i < 5; i++)
+            yield return Tap(struggle);
+        Assert.That(item.State, Is.EqualTo(CarryState.Dropping));
+        yield return Ticks(22);
+        Assert.That(item.IsGrounded, Is.True);
+        Assert.That(passenger.GetComponent<SpriteRenderer>().enabled, Is.True);
+        Assert.That(passenger.GetComponent<Rigidbody2D>().simulated, Is.True);
+        Assert.That(passenger.inputIsActive, Is.True);
+        Assert.That(BushHideout.IsHidden(carrier.transform), Is.True);
+        Assert.That(bush.GetComponent<BushHideout>().OccupantCount, Is.EqualTo(1));
     }
 
     [UnityTest]

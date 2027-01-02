@@ -28,6 +28,7 @@ public class FrogWanderArea : MonoBehaviour
     public FrogRarity Rarity => rarity;
     public int PopulationValue { get; private set; }
     private int? spawnSeed;
+    private readonly HashSet<(string Id, FrogSize Size)> collectedResidents = new();
     private static readonly List<FrogWanderArea> activeAreas = new List<FrogWanderArea>();
     internal static IReadOnlyList<FrogWanderArea> ActiveAreas => activeAreas;
 
@@ -59,7 +60,7 @@ public class FrogWanderArea : MonoBehaviour
     {
         if (collectionFrogPrefab != null)
         {
-            SpawnCollectedFrogs();
+            RefreshCollection();
             return;
         }
 
@@ -197,15 +198,17 @@ public class FrogWanderArea : MonoBehaviour
         }
     }
 
-    private void SpawnCollectedFrogs()
+    internal void RefreshCollection()
     {
-        var spawned = new HashSet<(string, FrogSize)>();
+        if (collectionFrogPrefab == null) return;
+        var hubAnimals = FindFirstObjectByType<HubDucks>();
+        if (hubAnimals != null && hubAnimals.gameObject.scene != gameObject.scene) hubAnimals = null;
         var sizes = new[] { FrogSize.Small, FrogSize.Large };
         foreach (var data in spawnPool)
         {
             foreach (var size in sizes)
             {
-                if (!GameSession.HasCollectedFrog(data, size) || !spawned.Add((data.id, size))) continue;
+                if (!GameSession.HasCollectedFrog(data, size) || !collectedResidents.Add((data.id, size))) continue;
 
                 var prefab = size == FrogSize.Large ? largeCollectionFrogPrefab : collectionFrogPrefab;
                 if (prefab == null)
@@ -215,9 +218,11 @@ public class FrogWanderArea : MonoBehaviour
                 }
                 var wanderer = Instantiate(prefab, Bounds.center, Quaternion.identity, transform);
                 wanderer.WanderArea = this;
-                wanderer.GetComponent<Frog>().Data = data;
+                var frog = wanderer.GetComponent<Frog>();
+                frog.Data = data;
                 Physics2D.SyncTransforms();
-                RandomizePosition(wanderer);
+                if (RandomizePosition(wanderer) && hubAnimals != null)
+                    hubAnimals.QueueFrogArrival(frog);
             }
         }
     }

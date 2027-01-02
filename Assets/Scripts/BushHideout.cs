@@ -25,6 +25,8 @@ public sealed class BushHideout : MonoBehaviour
     private readonly List<RaycastHit2D> hits = new();
     private Collider2D bushCollider;
     private Vector3 restScale;
+    private Quaternion restRotation;
+    private SpriteRenderer bushSprite;
     private Tween squash;
     private NearbyAudio rustleAudio;
 
@@ -46,6 +48,8 @@ public sealed class BushHideout : MonoBehaviour
     public int OccupantCount => occupants.Count;
     public Vector2 InvestigationPosition => (Vector2)transform.position + hidingOffset;
     public float GroundRadius => bushCollider.bounds.extents.magnitude;
+    internal Vector3 StrugglePromptPosition => new Vector3(visual.position.x,
+        bushSprite != null ? bushSprite.bounds.max.y : bushCollider.bounds.max.y, visual.position.z);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetRegistry()
@@ -60,6 +64,8 @@ public sealed class BushHideout : MonoBehaviour
         if (visual == null) visual = transform.Find("Visual");
         if (visual == null) visual = transform;
         restScale = visual.localScale;
+        restRotation = visual.localRotation;
+        bushSprite = visual.GetComponent<SpriteRenderer>();
         rustleAudio = new NearbyAudio(transform, gameplaySounds != null ? gameplaySounds.Output : null);
     }
 
@@ -156,10 +162,7 @@ public sealed class BushHideout : MonoBehaviour
         Occupants.Add(player, occupant); // Reserve capacity before starting the hop.
         RecordEntryWitnesses(occupant, starting: true);
         movement.enabled = false;
-        var prompts = player.GetComponent<PlayerInteractionPrompts>();
-        foreach (var renderer in player.GetComponentsInChildren<Renderer>(true))
-            if (prompts == null || !prompts.OwnsRenderer(renderer))
-                occupant.Renderers.Add((renderer, renderer.enabled));
+        SaveRenderers(player, occupant);
         SaveStackRenderers(carry, occupant);
         body.linearVelocity = Vector2.zero;
         body.simulated = false;
@@ -188,13 +191,53 @@ public sealed class BushHideout : MonoBehaviour
         {
             if (item == null)
                 continue;
-            var prompts = item.GetComponent<PlayerInteractionPrompts>();
-            foreach (var renderer in item.GetComponentsInChildren<Renderer>(true))
-                if (prompts == null || !prompts.OwnsRenderer(renderer))
-                    occupant.Renderers.Add((renderer, renderer.enabled));
+            SaveRenderers(item, occupant);
             if (item.NestedStack != null)
                 SaveStackRenderers(item.NestedStack, occupant);
         }
+    }
+
+    private static void SaveRenderers(Component source, Occupant occupant)
+    {
+        var prompts = source.GetComponent<PlayerInteractionPrompts>();
+        var item = source.GetComponent<Carryable>();
+        foreach (var renderer in source.GetComponentsInChildren<Renderer>(true))
+            if ((prompts == null || !prompts.OwnsRenderer(renderer)) &&
+                (item == null || !item.IsMotionRenderer(renderer)))
+                occupant.Renderers.Add((renderer, renderer.enabled));
+    }
+
+    internal bool TryReleasePassenger(PlayerInput hidingCarrier, Carryable passenger, PlayerCarry owner, Vector2 direction)
+    {
+        if (!Occupants.TryGetValue(hidingCarrier, out var occupant) || occupant.Bush != this)
+            return false;
+        Vector2 footprint = passenger.GroundExtents * 2f + Vector2.one * 0.06f;
+        if (!TryFindExit(footprint, passenger.GroundColliderOffset, direction, passenger.GetComponent<Rigidbody2D>(),
+                passenger, out var destination) ||
+            !passenger.PutDown(destination, owner, animate: true, duration: hopDuration, height: hopHeight))
+            return false;
+
+        owner.RemoveReleased(passenger);
+        RestorePassengerRenderers(occupant, passenger);
+        ForestPaletteShadow.MarkDirty();
+        rustleAudio.PlayNearby(gameplaySounds?.BushExit, 0.15f, InvestigationPosition);
+        return true;
+    }
+
+    private static void RestorePassengerRenderers(Occupant occupant, Carryable passenger)
+    {
+        for (int i = occupant.Renderers.Count - 1; i >= 0; i--)
+        {
+            var (renderer, enabled) = occupant.Renderers[i];
+            if (renderer == null || !renderer.transform.IsChildOf(passenger.transform))
+                continue;
+            renderer.enabled = enabled;
+            occupant.Renderers.RemoveAt(i);
+        }
+        if (passenger.NestedStack != null)
+            foreach (var item in passenger.NestedStack.Items)
+                if (item != null)
+                    RestorePassengerRenderers(occupant, item);
     }
 
     private Tween Hop(Occupant occupant, Vector3 start, Vector3 end, bool entering = false) =>
@@ -252,19 +295,26 @@ public sealed class BushHideout : MonoBehaviour
 
     private bool TryFindExit(Occupant occupant, Vector2 preferredDirection, out Vector2 destination)
     {
-        Vector2 center = (Vector2)transform.position + hidingOffset;
-        Vector2 direction = (Vector2)occupant.EntryPosition - center;
+        Vector2 direction = (Vector2)occupant.EntryPosition - InvestigationPosition;
         if (preferredDirection != Vector2.zero) direction = preferredDirection;
         Vector2 inputDirection = occupant.Movement.ReadMoveInput();
         if (inputDirection != Vector2.zero) direction = inputDirection;
+        return TryFindExit(occupant.Footprint, occupant.ColliderOffset, direction, occupant.Body,
+            occupant.Player.GetComponent<Carryable>(), out destination);
+    }
+
+    private bool TryFindExit(Vector2 footprint, Vector2 colliderOffset, Vector2 direction, Rigidbody2D body,
+        Carryable item, out Vector2 destination)
+    {
+        Vector2 center = InvestigationPosition;
         direction = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.down;
         for (int i = 0; i < 16; i++)
         {
             int step = i / 2;
             float angle = step == 0 ? 0f : (step + 1) / 2 * 45f * (step % 2 == 0 ? -1f : 1f);
             Vector2 candidate = center + (Vector2)(Quaternion.Euler(0f, 0f, angle) * direction) *
-                (Mathf.Max(exitDistance, bushCollider.bounds.extents.magnitude + occupant.Footprint.magnitude * 0.5f + 0.1f) + i % 2 * 0.4f);
-            if (!CanLand(occupant, center, candidate)) continue;
+                (Mathf.Max(exitDistance, bushCollider.bounds.extents.magnitude + footprint.magnitude * 0.5f + 0.1f) + i % 2 * 0.4f);
+            if (!CanLand(footprint, colliderOffset, body, item, center, candidate)) continue;
             destination = candidate;
             return true;
         }
@@ -272,23 +322,27 @@ public sealed class BushHideout : MonoBehaviour
         return false;
     }
 
-    private bool CanLand(Occupant occupant, Vector2 origin, Vector2 destination)
+    private bool CanLand(Vector2 footprint, Vector2 colliderOffset, Rigidbody2D body, Carryable item,
+        Vector2 origin, Vector2 destination)
     {
+        Vector2 center = destination + colliderOffset;
+        if (item != null && CarryPlacement.LandingIsReserved(item, center, footprint * 0.5f))
+            return false;
         foreach (var other in Occupants.Values)
         {
-            if (other == occupant || !other.Exiting) continue;
-            Vector2 delta = destination + occupant.ColliderOffset - other.ExitPosition - other.ColliderOffset;
-            Vector2 size = (occupant.Footprint + other.Footprint) * 0.5f;
+            if (other.Body == body || !other.Exiting) continue;
+            Vector2 delta = center - other.ExitPosition - other.ColliderOffset;
+            Vector2 size = (footprint + other.Footprint) * 0.5f;
             if (Mathf.Abs(delta.x) < size.x && Mathf.Abs(delta.y) < size.y) return false;
         }
         var filter = new ContactFilter2D { useTriggers = false };
         filter.SetLayerMask(Physics2D.DefaultRaycastLayers);
-        Physics2D.OverlapBox(destination + occupant.ColliderOffset, occupant.Footprint, 0f, filter, overlaps);
+        Physics2D.OverlapBox(center, footprint, 0f, filter, overlaps);
         foreach (var hit in overlaps)
-            if (!FrogCollisionRules.IsFrog(hit) && hit.attachedRigidbody != occupant.Body)
+            if (!FrogCollisionRules.IsFrog(hit) && hit.attachedRigidbody != body)
                 return false;
         Vector2 travel = destination - origin;
-        Physics2D.BoxCast(origin + occupant.ColliderOffset, occupant.Footprint, 0f,
+        Physics2D.BoxCast(origin + colliderOffset, footprint, 0f,
             travel.normalized, filter, hits, travel.magnitude);
         foreach (var hit in hits)
             if (hit.collider != bushCollider && !FrogCollisionRules.IsCharacter(hit.collider) &&
@@ -297,14 +351,25 @@ public sealed class BushHideout : MonoBehaviour
         return true;
     }
 
-    private void Pulse()
+    internal void PlayStruggleFeedback(float degrees)
+    {
+        Pulse(degrees);
+        rustleAudio.PlayNearby(gameplaySounds?.BushEnter, 0.15f, InvestigationPosition);
+    }
+
+    private void Pulse(float degrees = 0f)
     {
         squash?.Kill();
         visual.localScale = restScale;
-        squash = DOTween.Sequence()
+        if (visual != transform)
+            visual.localRotation = restRotation;
+        var pulse = DOTween.Sequence()
             .Append(visual.DOScale(Vector3.Scale(restScale, new Vector3(1.13f, 0.83f, 1f)), 0.075f).SetEase(Ease.OutQuad))
             .Append(visual.DOScale(Vector3.Scale(restScale, new Vector3(0.96f, 1.08f, 1f)), 0.1f).SetEase(Ease.OutQuad))
             .Append(visual.DOScale(restScale, 0.12f).SetEase(Ease.OutCubic));
+        if (visual != transform && degrees != 0f)
+            pulse.Insert(0f, visual.DOPunchRotation(Vector3.forward * degrees, 0.295f, 4));
+        squash = pulse;
     }
 
     private static void SetVisible(Occupant occupant, bool visible)
@@ -366,6 +431,7 @@ public sealed class BushHideout : MonoBehaviour
         Active.Remove(this);
         squash?.Kill();
         if (visual != null) visual.localScale = restScale;
+        if (visual != null && visual != transform) visual.localRotation = restRotation;
         while (occupants.Count > 0)
         {
             var occupant = occupants[occupants.Count - 1];

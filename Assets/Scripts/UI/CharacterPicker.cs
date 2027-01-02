@@ -68,12 +68,14 @@ public sealed class CharacterPicker : MonoBehaviour
         nina.onClick.AddListener(ChooseNina);
         jeremiah.onClick.AddListener(ChooseJeremiah);
         addPlayer.onClick.AddListener(BeginCreation);
+        PlayerCharacter.OutfitCollectionOverridden += RefreshOutfits;
         panel.HideImmediately();
     }
 
     internal void StopListening()
     {
         if (join == null) return;
+        PlayerCharacter.OutfitCollectionOverridden -= RefreshOutfits;
         rosterSlide?.Kill();
         if (confirmation != null) StopCoroutine(confirmation);
         confirmation = null;
@@ -93,7 +95,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void OnJoin(InputAction.CallbackContext context)
     {
-        if (!FadeHandler.IsTransitioning) RequestJoin(context.control.device);
+        if (!DeveloperConsole.BlocksInput && !FadeHandler.IsTransitioning) RequestJoin(context.control.device);
     }
 
     // Scene entry may queue the initiating device while the fade is still covering the Hub.
@@ -110,7 +112,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void OpenNext()
     {
-        if (GameMenu.BlocksGameplay || FadeHandler.IsTransitioning) return;
+        if (DeveloperConsole.BlocksInput || GameMenu.BlocksGameplay || FadeHandler.IsTransitioning) return;
         while (!IsChoosing && manager.playerCount < manager.maxPlayerCount && waiting.Count > 0)
         {
             var initiator = waiting.Dequeue();
@@ -212,6 +214,11 @@ public sealed class CharacterPicker : MonoBehaviour
         lastSelection = null;
     }
 
+    private void RefreshOutfits()
+    {
+        if (IsChoosing && confirmation == null) RefreshRoster();
+    }
+
     private void AddRosterButton(Button button)
     {
         if (button.gameObject.activeSelf) rosterButtons.Add(button);
@@ -245,7 +252,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!IsChoosing || confirmation != null || navigation.Count == 0) return;
+        if (DeveloperConsole.BlocksInput || !IsChoosing || confirmation != null || navigation.Count == 0) return;
         // Let the pointer take over the row for clicks, drags, and wheel scrolling.
         if (uiInput.leftClick?.action?.IsPressed() == true ||
             uiInput.scrollWheel?.action?.ReadValue<Vector2>().sqrMagnitude > 0f)
@@ -351,7 +358,7 @@ public sealed class CharacterPicker : MonoBehaviour
 
     private void OnCancel(InputAction.CallbackContext context)
     {
-        if (IsChoosing && confirmation == null)
+        if (!DeveloperConsole.BlocksInput && IsChoosing && confirmation == null)
         {
             if (!choosingBase) Close();
             else BackToRoster();

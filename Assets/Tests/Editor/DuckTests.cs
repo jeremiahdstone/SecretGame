@@ -24,7 +24,7 @@ public sealed class DuckTests
         var ids = new HashSet<string>();
         foreach (var duck in catalog.Ducks)
         {
-            Assert.That(duck, Is.Not.Null);
+            Assert.That(duck != null, Is.True, "The catalog contains a missing duck prefab reference.");
             Assert.That(PrefabUtility.GetPrefabAssetType(duck.gameObject), Is.EqualTo(PrefabAssetType.Variant));
             Assert.That(duck.Id, Is.Not.Empty);
             Assert.That(ids.Add(duck.Id), Is.True, duck.Id);
@@ -76,10 +76,10 @@ public sealed class DuckTests
         var ducks = DuckCatalog.Load().Ducks.ToDictionary(duck => duck.Id);
         var modified = new RunData(60f, null, null);
         var next = new RunData(60f, null, null);
-        foreach (string id in new[] { "golden-goose", "winter-duck", "superspy-duck", "speedy-duck", "evil-duck" })
+        foreach (string id in new[] { "silver-goose", "golden-goose", "winter-duck", "superspy-duck", "speedy-duck", "evil-duck" })
             ducks[id].Ability.Apply(modified);
 
-        Assert.That(modified.ToadPayoutMultiplier, Is.EqualTo(4));
+        Assert.That(modified.ToadPayoutMultiplier, Is.EqualTo(8));
         Assert.That(modified.forestMaterial.name, Is.EqualTo("Snow"));
         Assert.That(modified.darkForestMaterial.name, Is.EqualTo("DarkSnow"));
         Assert.That(modified.IgnoreToadCarrySlowdown, Is.True);
@@ -91,7 +91,8 @@ public sealed class DuckTests
         Assert.That(next.EnemySpeedMultiplier, Is.EqualTo(1f));
         Assert.That(next.EnemyDetectionTimeMultiplier, Is.EqualTo(1f));
         Assert.That(ducks["winter-duck"].Ability.ExclusiveGroup, Is.EqualTo(ducks["autumn-duck"].Ability.ExclusiveGroup));
-        Assert.That(ducks["golden-goose"].Ability.ExclusiveGroup, Is.EqualTo(ducks["silver-goose"].Ability.ExclusiveGroup));
+        Assert.That(ducks["golden-goose"].Ability.ExclusiveGroup, Is.Null);
+        Assert.That(ducks["silver-goose"].Ability.ExclusiveGroup, Is.Null);
     }
 
     [Test]
@@ -108,6 +109,35 @@ public sealed class DuckTests
         Assert.That(serialized, Does.Contain("\"discovered\":true"));
         Assert.That(serialized, Does.Contain("\"purchased\":true"));
         Assert.That(serialized, Does.Contain("\"enabled\":false"));
+        Assert.That(serialized, Does.Contain("\"discoveryUnviewed\":false"));
+        var newDiscovery = JsonUtility.FromJson<GameData>(serialized.Replace(
+            "\"discoveryUnviewed\":false", "\"discoveryUnviewed\":true"));
+        Assert.That(JsonUtility.ToJson(newDiscovery), Does.Contain("\"discoveryUnviewed\":true"));
+    }
+
+    [Test]
+    public void ShopDescriptionFitsEveryDuckAndTheHiddenLabel()
+    {
+        var canvas = new GameObject("Shop sizing test", typeof(Canvas));
+        try
+        {
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1920f, 1080f);
+            var shop = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/DuckShop.prefab").GetComponent<DuckShop>(),
+                canvas.transform);
+            var description = (TMP_Text)new SerializedObject(shop).FindProperty("description").objectReferenceValue;
+            var panel = (GameObject)new SerializedObject(shop).FindProperty("panel").objectReferenceValue;
+            panel.SetActive(true);
+            foreach (string text in DuckCatalog.Load().Ducks.Select(duck => duck.Description).Append("???"))
+            {
+                description.text = text;
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)panel.transform);
+                Canvas.ForceUpdateCanvases();
+                description.ForceMeshUpdate();
+                Assert.That(description.rectTransform.rect.height, Is.Positive);
+                Assert.That(description.isTextOverflowing, Is.False, text);
+            }
+        }
+        finally { Object.DestroyImmediate(canvas); }
     }
 }
 
@@ -125,6 +155,80 @@ public sealed class DuckLevelTests
     public IEnumerator ExitGame()
     {
         yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator HubRestoresEquippedDuckAndReconcilesAfterTheShopCloses()
+    {
+        const string key = "saves.legacyDucks";
+        const string checkpoint = "saves.legacyCheckpoint";
+        const string wallet = "BankedMoney";
+        bool hadSave = PlayerPrefs.HasKey(key);
+        string oldSave = PlayerPrefs.GetString(key);
+        bool hadCheckpoint = PlayerPrefs.HasKey(checkpoint);
+        int oldCheckpoint = PlayerPrefs.GetInt(checkpoint);
+        bool hadWallet = PlayerPrefs.HasKey(wallet);
+        int oldWallet = PlayerPrefs.GetInt(wallet);
+        var pad = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            PlayerPrefs.SetString(key, "{\"entries\":["
+                + "{\"id\":\"winter-duck\",\"discovered\":true,\"purchased\":true,\"enabled\":true},"
+                + "{\"id\":\"autumn-duck\",\"discovered\":true,\"purchased\":true},"
+                + "{\"id\":\"silver-goose\",\"discovered\":true,\"discoveryUnviewed\":true}]}");
+            PlayerPrefs.SetInt(wallet, 1500);
+            yield return SceneManager.LoadSceneAsync("Hub");
+            yield return new WaitForSecondsRealtime(.65f);
+            var original = Object.FindObjectsByType<Duck>(FindObjectsSortMode.None).Single();
+            Assert.That(original.Id, Is.EqualTo("winter-duck"));
+            Assert.That(GameSession.instance.ForestMaterial.name, Is.EqualTo("Snow"));
+            var shop = Object.FindFirstObjectByType<DuckShop>();
+            var owner = PlayerInputManager.instance.JoinPlayer(pairWithDevice: pad);
+            yield return null;
+            original.transform.position = owner.transform.position;
+            original.GetComponent<Rigidbody2D>().position = owner.transform.position;
+            Physics2D.SyncTransforms();
+            var carry = owner.GetComponent<PlayerCarry>();
+            Assert.That(carry.TryPickUpNearest(), Is.True);
+            Assert.That(original.GetComponent<Carryable>().IsHeld, Is.True);
+            var open = typeof(DuckShop).GetMethod("Open", BindingFlags.Instance | BindingFlags.NonPublic);
+            var close = typeof(DuckShop).GetMethod("BeginClose", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(open.Invoke(shop, new object[] { owner }), Is.True);
+            yield return new WaitForSecondsRealtime(.45f);
+            var catalog = DuckCatalog.Load();
+            var money = (TMP_Text)new SerializedObject(shop).FindProperty("moneyText").objectReferenceValue;
+            Assert.That(money.text, Is.EqualTo("$1500"));
+            Assert.That(PlayerPrefs.GetString(key), Does.Contain("\"discoveryUnviewed\":true"));
+            typeof(DuckShop).GetMethod("Activate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(shop, null);
+            var silver = catalog.Ducks.Single(duck => duck.Id == "silver-goose");
+            int newBalance = 1500 - silver.Price;
+            Assert.That(GameSession.BankedMoney, Is.EqualTo(newBalance));
+            Assert.That(money.text, Is.EqualTo("$1500"));
+            Assert.That(PlayerPrefs.GetString(key), Does.Not.Contain("\"discoveryUnviewed\":true"));
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(money.text, Is.EqualTo($"${newBalance}"));
+            Assert.That(catalog.TrySetEnabled("autumn-duck", true), Is.True);
+            Assert.That(GameSession.instance.ForestMaterial.name, Is.EqualTo("Fall"));
+            Assert.That(Object.FindObjectsByType<Duck>(FindObjectsSortMode.None).Single(), Is.SameAs(original));
+            close.Invoke(shop, null);
+            yield return new WaitForSecondsRealtime(.55f);
+            var replacement = Object.FindObjectsByType<Duck>(FindObjectsSortMode.None).Single();
+            Assert.That(replacement.Id, Is.EqualTo("autumn-duck"));
+            Assert.That(carry.Count, Is.Zero);
+            Assert.That(open.Invoke(shop, new object[] { owner }), Is.True);
+            yield return new WaitForSecondsRealtime(.45f);
+            close.Invoke(shop, null);
+            yield return new WaitForSecondsRealtime(.55f);
+            Assert.That(Object.FindObjectsByType<Duck>(FindObjectsSortMode.None).Single(), Is.SameAs(replacement));
+        }
+        finally
+        {
+            if (pad.added) InputSystem.RemoveDevice(pad);
+            if (hadSave) PlayerPrefs.SetString(key, oldSave); else PlayerPrefs.DeleteKey(key);
+            if (hadCheckpoint) PlayerPrefs.SetInt(checkpoint, oldCheckpoint); else PlayerPrefs.DeleteKey(checkpoint);
+            if (hadWallet) PlayerPrefs.SetInt(wallet, oldWallet); else PlayerPrefs.DeleteKey(wallet);
+            PlayerPrefs.Save();
+        }
     }
 
     [UnityTest]

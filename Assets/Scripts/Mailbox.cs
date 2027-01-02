@@ -95,7 +95,8 @@ public sealed class Mailbox : MonoBehaviour
 
     internal void ReceiveDuck(Duck duck, RunData run, PlayerInput depositor)
     {
-        if (run == GameSession.instance?.CurrentRun && run?.Result == null && DuckCatalog.Discover(duck))
+        if (duck != null && !duck.IsHubResident && run == GameSession.instance?.CurrentRun &&
+            run?.Result == null && DuckCatalog.Discover(duck))
             NewToadNotifications.Notify(depositor, duck);
         Bounce();
     }

@@ -10,7 +10,6 @@ public sealed class Duck : MonoBehaviour
     [SerializeField, TextArea] private string description;
     [SerializeField, Min(0)] private int price;
     [SerializeField] private DuckAppearance appearance;
-    [SerializeField] private Sprite icon;
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private DuckAbility ability;
     [SerializeField] private DuckPalette palette;
@@ -22,17 +21,30 @@ public sealed class Duck : MonoBehaviour
     public string Description => description;
     public int Price => price;
     public DuckAppearance Appearance => appearance;
-    public Sprite Icon => icon;
+    public Sprite Icon => Visual.Icon;
+    internal DuckVisual Visual => DuckCatalog.Load().VisualFor(appearance);
+    internal SpriteRenderer VisualRenderer => spriteRenderer;
     public DuckAbility Ability => ability;
     internal DuckPalette Palette => palette;
     internal float QuackPitch => quackPitch;
     public bool Discovered => SaveSlots.Ducks.Find(id)?.discovered == true;
+    internal bool DiscoveryUnviewed => Discovered && SaveSlots.Ducks.Find(id)?.discoveryUnviewed == true;
+    internal bool IsHubResident { get; set; }
     public bool Purchased => SaveSlots.Ducks.Find(id)?.purchased == true;
     public bool Enabled => Purchased && SaveSlots.Ducks.Find(id)?.enabled == true;
 
     private MaterialPropertyBlock properties;
 
     private void OnEnable() => ApplyPalette();
+
+    internal void ApplyAppearance()
+    {
+        if (spriteRenderer == null) return;
+        var visual = Visual;
+        spriteRenderer.sprite = visual.Icon;
+        if (spriteRenderer.TryGetComponent<Animator>(out var animator))
+            animator.runtimeAnimatorController = visual.Controller;
+    }
 
 #if UNITY_EDITOR
     private bool refreshQueued;
@@ -41,6 +53,7 @@ public sealed class Duck : MonoBehaviour
     {
         if (!refreshQueued) return;
         refreshQueued = false;
+        if (!Application.isPlaying && gameObject.scene.IsValid()) ApplyAppearance();
         ApplyPalette();
     }
 #endif

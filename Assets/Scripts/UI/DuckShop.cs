@@ -18,8 +18,7 @@ public sealed class DuckShop : MonoBehaviour
     [SerializeField] private DuckShopItem template;
     [SerializeField] private DuckCatalog catalog;
     [SerializeField] private Image preview, glyph;
-    [SerializeField] private PreviewWalk[] walks;
-    [SerializeField] private TMP_Text duckName, description, price;
+    [SerializeField] private TMP_Text duckName, description, price, moneyText;
     [SerializeField] private Button purchase;
     [SerializeField] private Material palette;
     [Header("Animation")]
@@ -33,11 +32,14 @@ public sealed class DuckShop : MonoBehaviour
     [SerializeField, Range(0f, .5f)] private float selectionStretch = .09f;
     [SerializeField, Min(.01f)] private float confirmationDuration = .23f;
     [SerializeField, Range(0f, .5f)] private float confirmationStretch = .13f;
+    [SerializeField, Min(.01f)] private float moneyDuration = .48f;
+    [SerializeField, Min(.01f)] private float previewWalkSpeed = .5f;
 
     private static DuckShop active;
     private static int closedFrame = -1;
     internal static bool BlocksGameplay => active != null || closedFrame == Time.frameCount;
     internal static bool IsOpen => active != null;
+    internal static event System.Action<DuckShop> Closed;
     private static readonly Color32 Silhouette = new(0x0e, 0x07, 0x1b, 255);
     private static readonly string[] Replacements = { "Red", "Green", "Blue", "Yellow", "White", "Black", "Purple" };
     private readonly List<DuckShopItem> items = new();
@@ -62,20 +64,16 @@ public sealed class DuckShop : MonoBehaviour
     private Quaternion purchaseRotation;
     private bool closing;
     private InputControl openingControl;
-
-    [System.Serializable]
-    private sealed class PreviewWalk
-    {
-        internal float FrameRate => clip.frameRate;
-        [SerializeField] private AnimationClip clip;
-        [SerializeField] internal Sprite[] frames;
-    }
+    private Tween moneyTween;
+    private int displayedMoney;
+    private DuckVisual selectedAppearance;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         active = null;
         closedFrame = -1;
+        Closed = null;
     }
 
     private void Awake()
@@ -126,11 +124,12 @@ public sealed class DuckShop : MonoBehaviour
         openedFrame = Time.frameCount;
         accepting = false;
         SetVisible(true);
+        DisplayMoney(GameSession.BankedMoney);
         Populate();
         RefreshItems();
         scroll.StopMovement();
         scroll.verticalNormalizedPosition = 1f;
-        if (items.Count > 0) Select(items[0]);
+        if (items.Count > 0) Select(items[0], viewed: false);
         GameSession.instance?.EnterDuckShopMusic();
         AnimatePanel(true);
         return true;
@@ -165,7 +164,7 @@ public sealed class DuckShop : MonoBehaviour
             return;
         }
         AnimatePreview();
-        if (panelTween != null) return;
+        if (panelTween != null || DeveloperConsole.BlocksInput) return;
         if (!accepting)
         {
             accepting = Time.frameCount > openedFrame && !submit.IsPressed() && !jump.IsPressed() &&
@@ -193,18 +192,26 @@ public sealed class DuckShop : MonoBehaviour
             MoveDirection.Down => index + columns,
             _ => index
         };
-        if (target >= 0 && target < items.Count) Select(items[target]);
+        if (target != index && target >= 0 && target < items.Count) Select(items[target]);
         movement.Use();
     }
 
     internal bool OwnsPointer(PointerEventData pointer) => active == this && accepting &&
+        !DeveloperConsole.BlocksInput &&
         pointer is ExtendedPointerEventData extended && owner.devices.ContainsReference(extended.device);
 
-    internal void Select(DuckShopItem item)
+    internal void Select(DuckShopItem item, bool viewed = true)
     {
-        if (active != this || item == selected) return;
+        if (active != this) return;
+        if (viewed && item.Duck.DiscoveryUnviewed)
+        {
+            DuckCatalog.MarkViewed(item.Duck);
+            item.Refresh();
+        }
+        if (item == selected) return;
         selected?.SetSelected(false);
         selected = item;
+        selectedAppearance = item.Duck.Visual;
         selected.SetSelected(true);
         events.SetSelectedGameObject(item.gameObject);
         previewStarted = Time.unscaledTime;
@@ -235,9 +242,8 @@ public sealed class DuckShop : MonoBehaviour
     private void AnimatePreview()
     {
         if (selected == null) return;
-        var walk = walks[(int)selected.Duck.Appearance];
-        int frame = Mathf.FloorToInt((Time.unscaledTime - previewStarted) * walk.FrameRate) % walk.frames.Length;
-        if (preview.sprite != walk.frames[frame]) preview.sprite = walk.frames[frame];
+        var frame = selectedAppearance.WalkFrame((Time.unscaledTime - previewStarted) * previewWalkSpeed);
+        if (preview.sprite != frame) preview.sprite = frame;
     }
 
     private void RefreshItems()
@@ -251,6 +257,7 @@ public sealed class DuckShop : MonoBehaviour
         bool discovered = duck.Discovered;
         duckName.text = discovered ? duck.DisplayName : "???";
         description.text = discovered ? duck.Description : "???";
+        LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)description.transform.parent);
         purchase.interactable = discovered;
         price.text = !discovered ? "???" : duck.Purchased ? (duck.Enabled ? "Unequip" : "Equip") : $"${duck.Price}";
         price.color = !discovered || duck.Purchased ? Color.white :
@@ -270,11 +277,16 @@ public sealed class DuckShop : MonoBehaviour
 
     private void Activate()
     {
-        if (active != this || !accepting || selected == null || activationFrame == Time.frameCount ||
+        if (active != this || !accepting || DeveloperConsole.BlocksInput || selected == null || activationFrame == Time.frameCount ||
             (confirmationTween != null && confirmationTween.IsActive())) return;
         activationFrame = Time.frameCount;
         var duck = selected.Duck;
         if (!duck.Discovered) return;
+        if (duck.DiscoveryUnviewed)
+        {
+            DuckCatalog.MarkViewed(duck);
+            selected.Refresh();
+        }
         bool purchasing = !duck.Purchased;
         bool changed = purchasing ? catalog.TryPurchase(duck.Id) : catalog.TrySetEnabled(duck.Id, !duck.Enabled);
         ResetConfirmationTween();
@@ -285,11 +297,23 @@ public sealed class DuckShop : MonoBehaviour
                 .SetUpdate(true).SetRecyclable(false);
             return;
         }
-        if (purchasing) UIAudio.PlayPurchase();
+        if (purchasing)
+        {
+            UIAudio.PlayPurchase();
+            moneyTween?.Kill();
+            moneyTween = DOTween.To(() => displayedMoney, DisplayMoney, GameSession.BankedMoney, moneyDuration)
+                .SetEase(Ease.OutCubic).SetUpdate(true).SetRecyclable(false);
+        }
         else UIAudio.PlayBigPress();
         confirmationTween = Bounce(purchaseVisual, purchaseScale, confirmationDuration, confirmationStretch);
         RefreshItems();
         RefreshSelection();
+    }
+
+    private void DisplayMoney(int amount)
+    {
+        displayedMoney = amount;
+        moneyText.text = $"${amount}";
     }
 
     private static Vector3 Squash(Vector3 scale, float strength) =>
@@ -349,6 +373,21 @@ public sealed class DuckShop : MonoBehaviour
         canvas.enabled = raycaster.enabled = visible;
     }
 
+    private void OnEnable()
+    {
+        GameSession.WalletChanged += RefreshOverriddenProgress;
+        DuckCatalog.ProgressOverridden += RefreshOverriddenProgress;
+    }
+
+    private void RefreshOverriddenProgress()
+    {
+        if (active != this) return;
+        moneyTween?.Kill();
+        DisplayMoney(GameSession.BankedMoney);
+        RefreshItems();
+        if (selected != null) RefreshSelection();
+    }
+
     private void BeginClose()
     {
         if (closing || panelTween != null) return;
@@ -390,12 +429,16 @@ public sealed class DuckShop : MonoBehaviour
         openingControl = null;
         ResetSelectionTween();
         ResetConfirmationTween();
+        moneyTween?.Kill();
         SetVisible(false);
         GameSession.instance?.ExitDuckShopMusic();
+        Closed?.Invoke(this);
     }
 
     private void OnDisable()
     {
+        GameSession.WalletChanged -= RefreshOverriddenProgress;
+        DuckCatalog.ProgressOverridden -= RefreshOverriddenProgress;
         panelTween?.Kill();
         panelTween = null;
         FinishClose();

@@ -42,6 +42,8 @@ public class RunData
 
     public Material forestMaterial;
     public Material darkForestMaterial;
+    private Material baseForestMaterial;
+    private Material baseDarkForestMaterial;
 
     public float remainingTime;
 
@@ -69,10 +71,25 @@ public class RunData
         int quotaPercent = 75)
     {
         remainingTime = duration;
-        this.forestMaterial = forestMaterial;
-        this.darkForestMaterial = darkForestMaterial;
+        SetBaseForestMaterials(forestMaterial, darkForestMaterial);
         this.secondsPerFrog = Mathf.Max(0, secondsPerFrog);
         QuotaPercent = Mathf.Clamp(quotaPercent, 0, 100);
+    }
+
+    internal void SetBaseForestMaterials(Material forest, Material darkForest)
+    {
+        baseForestMaterial = forestMaterial = forest;
+        baseDarkForestMaterial = darkForestMaterial = darkForest;
+    }
+
+    internal void ResetDuckModifiers()
+    {
+        forestMaterial = baseForestMaterial;
+        darkForestMaterial = baseDarkForestMaterial;
+        ToadPayoutMultiplier = 1;
+        IgnoreToadCarrySlowdown = false;
+        EnemySpeedMultiplier = 1f;
+        EnemyDetectionTimeMultiplier = 1f;
     }
 
     /// <summary>Called once after the level's habitats have assigned their frog species.</summary>
@@ -146,4 +163,5 @@ public struct DepositedFrog
 {
     public string varietyId;
     public FrogSize size;
+    public bool hubArrivalPending;
 }

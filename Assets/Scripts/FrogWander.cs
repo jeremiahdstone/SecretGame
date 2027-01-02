@@ -64,7 +64,9 @@ public partial class FrogWander : MonoBehaviour
     {
         body = GetComponent<Rigidbody2D>();
         duck = GetComponent<Duck>();
+        if (duck != null) duck.ApplyAppearance();
         Carry = GetComponent<Carryable>();
+        Carry.CatchableInFlight = duck == null;
         groundCollider = GetComponent<Collider2D>();
         footsteps = new CharacterFootsteps(transform, null, footstepSounds);
         body.gravityScale = 0f;

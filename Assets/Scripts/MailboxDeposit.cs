@@ -24,7 +24,8 @@ public sealed class MailboxDeposit : MonoBehaviour
     public bool TryDeposit(Mailbox mailbox, PlayerCarry owner)
     {
         if (!isActiveAndEnabled || mailbox == null || !mailbox.isActiveAndEnabled ||
-            !carryable.IsHeld || carryable.ReservationOwner != owner || (frog == null && duck == null))
+            !carryable.IsHeld || carryable.ReservationOwner != owner || (frog == null && duck == null) ||
+            (duck != null && duck.IsHubResident))
             return false;
 
         var run = GameSession.instance?.CurrentRun;

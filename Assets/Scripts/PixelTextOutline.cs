@@ -15,6 +15,8 @@ public sealed class PixelTextOutline : MonoBehaviour
     private float overlayReferenceOrthographicSize;
     [SerializeField, Tooltip("Size glyphs against the parent grid so local squash/stretch affects the lettering and outline together.")]
     private bool preserveTransformScale;
+    [SerializeField, Tooltip("Keep TextMeshPro's fitted glyph sizes and only snap their placement.")]
+    private bool respectTextLayout;
 
     private TextMeshProUGUI text;
     private bool refreshPending;
@@ -179,6 +181,7 @@ public sealed class PixelTextOutline : MonoBehaviour
             gridSize = 1f;
         }
 
+        if (respectTextLayout) glyphScale = Vector3.one;
         if (snapToPixelGrid || glyphScale != Vector3.one)
             AdjustGlyphPixels(info, gridRect, gridOffset, camera, glyphScale, snapToPixelGrid, gridOrigin, gridSize,
                 usesScreenGrid);

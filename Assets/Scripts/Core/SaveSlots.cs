@@ -111,9 +111,11 @@ internal static class SaveSlots
         {
             if (variety == null || string.IsNullOrEmpty(variety.id)) continue;
             if (GameSession.HasCollectedFrog(variety, FrogSize.Small))
-                progress.discoveredFrogs.Add(new DepositedFrog { varietyId = variety.id, size = FrogSize.Small });
+                progress.discoveredFrogs.Add(new DepositedFrog { varietyId = variety.id, size = FrogSize.Small,
+                    hubArrivalPending = GameSession.HasPendingFrogArrival(variety, FrogSize.Small) });
             if (GameSession.HasCollectedFrog(variety, FrogSize.Large))
-                progress.discoveredFrogs.Add(new DepositedFrog { varietyId = variety.id, size = FrogSize.Large });
+                progress.discoveredFrogs.Add(new DepositedFrog { varietyId = variety.id, size = FrogSize.Large,
+                    hubArrivalPending = GameSession.HasPendingFrogArrival(variety, FrogSize.Large) });
         }
         if (playerTemplate != null) playerTemplate.ReadLegacyOutfits(progress.unlockedOutfitIds);
         hasLegacy |= progress.unlockedOutfitIds.Count > 0 || progress.discoveredFrogs.Count > 0;
